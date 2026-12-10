@@ -34,7 +34,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 - O bot tenta falar com o token do aplicativo, que dá o **selo de Chat Bot** da Twitch. Ele aparece nos canais onde o bot é moderador (ou onde o streamer autorizou `channel:bot`).
 - Onde a Twitch recusa, o bot volta a falar como antes, com o token de usuário, e só tenta de novo naquele canal uma hora depois. Nenhuma mensagem se perde por causa do selo. No canal do próprio bot o selo nunca aparece, então lá ele nem tenta.
 - `CHAT_BADGE=0` no `.env` desliga a tentativa.
-- [Jogos grátis](https://braybotinho.com.br/gratis): o preço original aparece riscado e cada jogo tem a imagem dele ao lado do nome e a lista vai do mais caro para o mais barato (o `%jogosgratis` no chat continua com os 5 mais populares). As listas por data e de jogos grátis deixam de destacar os 3 primeiros, que só fazem sentido nos rankings.
+- [Jogos grátis](https://braybotinho.com.br/gratis): o preço original aparece riscado e cada jogo tem a imagem dele ao lado do nome, as categorias embaixo (da Steam, ou do IGDB traduzidas) e o preço em reais: o oficial da Steam no Brasil, ou o preço em dólar convertido pela cotação do dia, marcado com ≈ (AwesomeAPI, sem chave). A lista vai do mais caro para o mais barato (o `%jogosgratis` no chat continua com os 5 mais populares). As listas por data e de jogos grátis deixam de destacar os 3 primeiros, que só fazem sentido nos rankings.
 
 ### v0.31.1 (10/12/2026): desligamento sem falha, de verdade
 

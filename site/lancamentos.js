@@ -79,7 +79,10 @@ function detalhe_gratis(i) {
   if (i.loja) partes.push(document.createTextNode(i.loja));
   if (i.preco) {
     const preco = document.createDocumentFragment();
-    preco.append(el("s", "placar__antigo", i.preco), " grátis");
+    // "≈" (preço em dólar convertido) fica fora do risco, para não parecer parte do valor
+    const aprox = i.preco.startsWith("≈ ");
+    if (aprox) preco.append("≈ ");
+    preco.append(el("s", "placar__antigo", aprox ? i.preco.slice(2) : i.preco), " grátis");
     partes.push(preco);
   } else partes.push(document.createTextNode("grátis"));
   if (i.ate) partes.push(el("span", "placar__ate", `até ${i.ate}`));
@@ -159,6 +162,13 @@ async function desenhar() {
       steam.setAttribute("aria-label", `${i.nome} na Steam`);
       nome.append(" ", steam);
     }
+    if (i.categorias && i.categorias.length) {
+      // categorias do jogo, em texto menor, embaixo do nome
+      const bloco = el("span", "placar__jogo");
+      bloco.append(...nome.childNodes);
+      bloco.append(el("span", "placar__categorias", i.categorias.join(", ")));
+      nome.append(bloco);
+    }
     li.append(nome, "loja" in i ? detalhe_gratis(i) : el("span", "placar__valor", i.detalhe));
     return li;
   }) : [el("li", "placar__vazio", "Nada por aqui agora. Volte mais tarde.")]));
@@ -166,7 +176,7 @@ async function desenhar() {
   $("#lanc-rodape").textContent = ano
     ? `Os 20 mais bem avaliados de ${ano}. A lista de cada ano é atualizada toda semana.`
     : PAGINA_GRATIS
-      ? `Do mais caro para o mais barato, pelo preço original. No chat: ${cfg.comando} (os 5 mais populares). Atualizado às ${hora}, de hora em hora.`
+      ? `Do mais caro para o mais barato, pelo preço original: o da Steam no Brasil ou, com ≈, o preço em dólar convertido. No chat: ${cfg.comando} (os 5 mais populares). Atualizado às ${hora}, de hora em hora.`
       : `No chat: ${cfg.comando} (o top 5). Atualizado às ${hora}, de hora em hora.`;
 }
 

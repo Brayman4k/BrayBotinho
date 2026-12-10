@@ -11,6 +11,11 @@ from aiohttp import ClientSession
 
 __all__ = ("IGDB",)
 
+
+def _plain(text: str) -> str:
+    """Nome sem pontuação, símbolos e maiúsculas, para comparar títulos."""
+    return "".join(c for c in text.lower() if c.isalnum())
+
 # tipos de jogo do IGDB: 0 jogo principal, 8 remake, 9 remaster (fora DLC, mods, edições...)
 GAME_TYPES = "(0,8,9)"
 
@@ -68,6 +73,16 @@ class IGDB:
             f"& total_rating_count >= {min_ratings} & game_type = {GAME_TYPES} & version_parent = null; "
             f"sort total_rating desc; limit {limit};",
         )
+
+    async def genres(self, name: str) -> list[str]:
+        """Gêneros (em inglês, nomes do IGDB) do jogo com esse nome, ou [] se não achar."""
+        safe = name.replace('"', "")
+        games = await self.query("games", f'search "{safe}"; fields name,genres.name; limit 5;')
+        wanted = _plain(name)
+        for game in games:
+            if _plain(game.get("name", "")) == wanted:
+                return [g["name"] for g in game.get("genres", []) if g.get("name")]
+        return []
 
     @staticmethod
     def steam_url(game: dict) -> str:

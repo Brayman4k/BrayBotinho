@@ -241,31 +241,41 @@ def lancamentos() -> None:
                 if listas:
                     write("lancamentos/topfilmes.json", {"atualizado": agora, "listas": listas})
 
-            # jogos de graça, por loja: do mais caro para o mais barato (preço original), para a página
-            # mostrar o preço riscado; o chat continua com os mais populares
-            def gratis(j: dict, mostrar_loja: bool) -> dict:
+            # jogos de graça, por loja: do mais caro para o mais barato (preço original em reais), com as
+            # categorias; o chat continua com os mais populares
+            from braybotinho.services.gameinfo import GameInfo
+
+            info = GameInfo(igdb=igdb)
+
+            async def gratis(j: dict, mostrar_loja: bool) -> dict:
                 nome, loja = GamerPower.split_title(j.get("title", "?"))
                 valor = j.get("worth") or ""
-                preco = float(valor[1:]) if re.fullmatch(r"\$\d+(\.\d+)?", valor) else 0.0
+                usd = float(valor[1:]) if re.fullmatch(r"\$\d+(\.\d+)?", valor) else 0.0
+                extra = await info.info(nome, usd)
                 fim = j.get("end_date") or ""
                 dados = item(nome, "", j.get("open_giveaway_url", ""))
                 dados.update({
                     "loja": loja if mostrar_loja else "",
-                    "preco": f"US$ {preco:.2f}".replace(".", ",") if preco else "",
-                    "valor": preco,
+                    "preco": extra["reais"] or (f"US$ {usd:.2f}".replace(".", ",") if usd else ""),
+                    "valor": extra["valor"] or usd,
+                    "categorias": extra["categorias"],
                     "ate": f"{fim[8:10]}/{fim[5:7]}" if fim[:4].isdigit() else "",
                     "imagem": j.get("thumbnail", "") if str(j.get("thumbnail", "")).startswith("https://") else "",
                 })
                 return dados
 
             listas = {}
-            for plataforma in ("", "steam", "epic", "gog", "itch", "celular", "console"):
-                consulta, _ = PLATFORMS[plataforma]
-                jogos = await tentar(f"gratis {plataforma or 'lojas'}", gamerpower.giveaways(consulta, limit=100))
-                if jogos is not None:
-                    unica = plataforma in ("steam", "epic", "gog", "itch")
-                    lista = sorted((gratis(j, not unica) for j in jogos), key=lambda i: (-i["valor"], i["nome"].lower()))
-                    listas[plataforma or "lojas"] = lista[:LIMITE_LISTA]
+            try:
+                for plataforma in ("", "steam", "epic", "gog", "itch", "celular", "console"):
+                    consulta, _ = PLATFORMS[plataforma]
+                    jogos = await tentar(f"gratis {plataforma or 'lojas'}", gamerpower.giveaways(consulta, limit=100))
+                    if jogos is not None:
+                        unica = plataforma in ("steam", "epic", "gog", "itch")
+                        itens = [await gratis(j, not unica) for j in jogos]
+                        lista = sorted(itens, key=lambda i: (-i["valor"], i["nome"].lower()))
+                        listas[plataforma or "lojas"] = lista[:LIMITE_LISTA]
+            finally:
+                await info.close()
             if listas:
                 write("lancamentos/gratis.json", {"atualizado": agora, "listas": listas})
 
