@@ -319,6 +319,19 @@ class UserModel(DateTimeMixin):
         return [row["name"] for row in rows]
 
     @staticmethod
+    def badges(names: list[str]) -> dict[str, str]:
+        """Badge (%setbadge) de cada nome que tiver uma, para mostrar nos rankings."""
+        if not names:
+            return {}
+        marks = ",".join("?" * len(names))
+        rows = db.fetchall(
+            f"SELECT u.name, s.badge FROM users u JOIN user_settings s ON s.user_id = u.id "
+            f"WHERE u.name IN ({marks}) AND s.badge IS NOT NULL AND s.badge != ''",
+            tuple(names),
+        )
+        return {row["name"]: row["badge"] for row in rows}
+
+    @staticmethod
     def top_cookies(limit: int = 5, order_by: str = "count") -> list[tuple[str, int]]:
         """Maiores comedores (`count`), doadores (`donated`) ou ganhadores (`received`) de cookies."""
         if order_by not in ("count", "donated", "received"):

@@ -30,6 +30,15 @@ class Rand(Cog):
         option = random_choice(content, sep=sep)
         return await ctx.reply(f"eu escolhi: {option}")
 
+    @helper("receba um killer aleatório do Dead by Daylight")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["dbd"])
+    async def killer(self, ctx: Context) -> None:
+        # lista em bobotinho/data/killers.txt ("título|nome"), atualizada até The Terrifier (patch 10.3, nov/2026)
+        title, _, name = random_line_from_txt("bobotinho//data//killers.txt").partition("|")
+        killer = f"{title} ({name})" if name else title
+        return await ctx.reply(f"seu killer é {killer} 🔪")
+
     @helper("jogue uma moeda e veja se deu cara ou coroa")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["coinflip", "cf"])

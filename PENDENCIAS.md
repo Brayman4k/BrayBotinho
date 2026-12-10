@@ -8,7 +8,7 @@ Implementados na v0.6.0 (10/12/2026).
 
 - [x] `cookie.top`: ranking de cookies comidos, doados ou recebidos
 - [x] `dungeon.rank`: ranking da dungeon por nível ou vitórias
-- [x] `profile.setbadge`: salva a badge, mas ela ainda não aparece em nenhum outro comando
+- [x] `profile.setbadge`: salva a badge, que aparece na frente do nome nos rankings
 - [x] `profile.setcity`: o `%wt` sem cidade usa a cidade salva
 - [x] `profile.setcolor`: salva até 10 cores, que aparecem no `%color`
 - [x] `stalker.firstfollow` (`ff`): não tem como funcionar (a Twitch não deixa mais ver os follows de ninguém). Agora explica isso em vez de dizer "temporariamente desativado"

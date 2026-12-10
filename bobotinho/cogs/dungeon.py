@@ -3,6 +3,7 @@ import asyncio
 
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.cogs.interact import with_badge
 from bobotinho.models.user import UserModel
 from bobotinho.utils.convert import json_to_dict
 from bobotinho.utils.rand import random_choice, random_choices, random_number
@@ -219,12 +220,13 @@ class Dungeon(Cog):
         top = await asyncio.to_thread(UserModel.top_dungeons, 5, column)
         if not top:
             return await ctx.reply(f"ainda ninguém entrou em uma dungeon, use {ctx.prefix}ed para começar")
+        badges = await asyncio.to_thread(UserModel.badges, [row[0] for row in top])
         if column == "level":
             title = "melhores da dungeon"
-            entries = [f"{i}º {name} (LVL {level})" for i, (name, level, _, _) in enumerate(top, start=1)]
+            entries = [f"{i}º {with_badge(name, badges)} (LVL {level})" for i, (name, level, _, _) in enumerate(top, start=1)]
         else:
             title = "mais vitórias na dungeon"
-            entries = [f"{i}º {name} ({wins} vitórias)" for i, (name, _, _, wins) in enumerate(top, start=1)]
+            entries = [f"{i}º {with_badge(name, badges)} ({wins} vitórias)" for i, (name, _, _, wins) in enumerate(top, start=1)]
         return await ctx.reply(f"{title}: {' | '.join(entries)} ♦")
 
 

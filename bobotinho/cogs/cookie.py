@@ -3,6 +3,7 @@ import asyncio
 
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.cogs.interact import with_badge
 from bobotinho.models.user import UserModel
 from bobotinho.utils.rand import random_line_from_txt, random_choices
 
@@ -124,7 +125,10 @@ class Cookie(Cog):
         if not top:
             return await ctx.reply(f"ainda não tem ninguém nesse ranking, use {ctx.prefix}cookie para começar")
         # sem "@" para não notificar todo mundo do ranking
-        entries = " | ".join(f"{i}º {name} ({total} {label})" for i, (name, total) in enumerate(top, start=1))
+        badges = await asyncio.to_thread(UserModel.badges, [name for name, _ in top])
+        entries = " | ".join(
+            f"{i}º {with_badge(name, badges)} ({total} {label})" for i, (name, total) in enumerate(top, start=1)
+        )
         return await ctx.reply(f"{title}: {entries} 🥠")
 
 

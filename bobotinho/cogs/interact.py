@@ -19,6 +19,11 @@ BOGA_RANKS = [
     (13, "arrombado 🕳️"),
 ]
 
+def with_badge(name: str, badges: dict[str, str]) -> str:
+    """Nome com a badge do %setbadge na frente, se a pessoa tiver uma."""
+    return f"{badges[name]} {name}" if badges.get(name) else name
+
+
 # parâmetros aceitos pelos rankings
 RANKING_SMALLEST = ("menores", "menor", "min", "inverso", "invertido", "reverso")
 RANKING_LARGEST = ("maiores", "maior", "max")
@@ -286,7 +291,10 @@ class Interact(Cog):
         ranked = sorted(names, key=lambda name: (measure(name) if smallest else -measure(name), name))
         top = 3 if config.site_url else 5
         # sem "@" para não notificar todo mundo do ranking
-        entries = " | ".join(f"{i}º {name} {describe(measure(name))}" for i, name in enumerate(ranked[:top], start=1))
+        badges = await asyncio.to_thread(UserModel.badges, ranked[:top])
+        entries = " | ".join(
+            f"{i}º {with_badge(name, badges)} {describe(measure(name))}" for i, name in enumerate(ranked[:top], start=1)
+        )
         reply = f"{title}: {entries}"
         if config.site_url:
             reply += f" | ranking completo: {config.site_url.rstrip('/')}/{path}"
