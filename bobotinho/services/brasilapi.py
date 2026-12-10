@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Feriados nacionais pela BrasilAPI (brasilapi.com.br), gratuita e sem chave."""
+"""Feriados nacionais e DDDs pela BrasilAPI (brasilapi.com.br), gratuita e sem chave."""
 from datetime import date
+from typing import Optional
 
-from aiohttp import ClientSession
+from aiohttp import ClientResponseError, ClientSession
 
 __all__ = ("BrasilAPI",)
 
@@ -32,3 +33,13 @@ class BrasilAPI:
         if len(upcoming) < limit:
             upcoming += await self.holidays(today.year + 1)
         return sorted(upcoming, key=lambda h: h["date"])[:limit]
+
+    async def ddd(self, code: str) -> Optional[dict]:
+        """{"state": "SP", "cities": [...]} do DDD, ou None se ele não existir."""
+        try:
+            async with self.session.get(f"https://brasilapi.com.br/api/ddd/v1/{code}") as response:
+                return await response.json()
+        except ClientResponseError as error:
+            if error.status in (400, 404):
+                return None
+            raise

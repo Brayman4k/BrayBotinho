@@ -49,13 +49,19 @@ Participe de um mini RPG com os outros usuários, escolha sua classe e aumente s
 
 ## Extras
 
-Futebol, música e Wikipédia
+Futebol, música, Wikipédia, dicionário, DDD, lua, Steam e Minecraft
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%brasileirao` | `%brasileirão`, `%seriea`, `%sériea`, `%tabela` | veja o topo da tabela do Brasileirão |
+| `%brasileirao` | `%brasileirão`, `%seriea`, `%sériea`, `%tabela` | veja o topo (ou a zona de rebaixamento) da tabela do Brasileirão <br>_uso: %brasileirao <z4>_ |
+| `%ddd` | - | veja de que estado e de quais cidades é um DDD <br>_uso: %ddd <número>_ |
 | `%hoje` | `%historia`, `%história`, `%hojenahistoria`, `%hojenahistória`, `%nestedia` | descubra algo que aconteceu num dia como hoje na história |
+| `%lua` | `%fasedalua`, `%luacheia` | veja a fase da lua hoje |
+| `%mc` | `%minecraft`, `%servidormc` | veja se um servidor de Minecraft está online e quantos jogadores tem <br>_uso: %mc <endereço do servidor> <bedrock>_ |
 | `%musica` | `%música`, `%som`, `%song` | procure uma música: artista, álbum, duração e link para ouvir <br>_uso: %musica <nome da música ou artista>_ |
+| `%significado` | `%def`, `%definicao`, `%definição`, `%dicionario`, `%dicionário` | veja o significado de uma palavra em português <br>_uso: %significado <palavra>_ |
+| `%steam` | `%preco`, `%preço` | veja o preço de um jogo na Steam, em reais <br>_uso: %steam <nome do jogo>_ |
+| `%time` | `%clube`, `%meutime` | veja posição, pontos, últimos jogos e o próximo jogo de um time do Brasileirão <br>_uso: %time <nome do time>_ |
 | `%topmusicas` | `%hits`, `%paradas`, `%rankmusicas`, `%topmúsicas` | veja as músicas mais tocadas no Brasil agora (Deezer) |
 | `%wiki` | `%oque`, `%oqueé`, `%wikipedia`, `%wikipédia` | veja o resumo de um assunto na Wikipédia <br>_uso: %wiki <assunto>_ |
 

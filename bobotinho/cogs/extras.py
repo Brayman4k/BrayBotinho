@@ -1,12 +1,20 @@
 # -*- coding: utf-8 -*-
+import re
+import unicodedata
 from zoneinfo import ZoneInfo
 
 from bobotinho import config
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.services.brasilapi import BrasilAPI
 from bobotinho.services.deezer import Deezer
+from bobotinho.services.dicionario_aberto import DicionarioAberto
+from bobotinho.services.mcstatus import MinecraftStatus
+from bobotinho.services.steam import Steam
+from bobotinho.services.footballdata import FootballData, find_team, team_name
 from bobotinho.services.sportsdb import SportsDB
 from bobotinho.services.wikipedia import Wikipedia
+from bobotinho.utils.moon import moon
 from bobotinho.utils.time import datetime
 
 FORM = {"W": "✅", "D": "➖", "L": "❌"}
@@ -29,7 +37,7 @@ def shorten(text: str, limit: int = WIKI_LIMIT) -> str:
 class Extras(Cog):
     """Extras
 
-    Futebol, música e Wikipédia
+    Futebol, música, Wikipédia, dicionário, DDD, lua, Steam e Minecraft
     """
 
     def __init__(self, bot: Bobotinho) -> None:
@@ -37,20 +45,28 @@ class Extras(Cog):
         self.sportsdb_api = SportsDB()
         self.deezer_api = Deezer()
         self.wikipedia_api = Wikipedia(contact=config.bot_contact)
+        self.football_api = FootballData(key=config.football_data_key)
+        self.dictionary_api = DicionarioAberto()
+        self.brasil_api = BrasilAPI()
+        self.steam_api = Steam()
+        self.minecraft_api = MinecraftStatus()
 
     async def component_teardown(self) -> None:
         await self.sportsdb_api.close()
         await self.deezer_api.close()
         await self.wikipedia_api.close()
+        await self.football_api.close()
+        await self.dictionary_api.close()
+        await self.brasil_api.close()
+        await self.steam_api.close()
+        await self.minecraft_api.close()
 
     @staticmethod
     def today():
         return datetime.now(ZoneInfo(config.timezone)).date()
 
-    @helper("veja o topo da tabela do Brasileirão")
-    @cooldown(rate=1, per=30, bucket=Bucket.channel)
-    @command(aliases=["brasileirão", "tabela", "seriea", "sériea"])
-    async def brasileirao(self, ctx: Context) -> None:
+    async def brasileirao_sportsdb(self, ctx: Context) -> None:
+        """Sem a chave do football-data: só o top 5, pela chave de teste da TheSportsDB."""
         season = self.today().year
         table = await self.sportsdb_api.table(season)
         if not table:  # entre o fim de um campeonato e o começo do outro
@@ -67,6 +83,70 @@ class Extras(Cog):
         finished = all(team.get("intPlayed") == "38" for team in table[:5])
         status = f" 🏆 {leader['strTeam']} campeão!" if finished else f" (rodada {leader.get('intPlayed', '?')})"
         return await ctx.reply(f"Brasileirão {season}{status} {entries} ⚽")
+
+    @helper("veja o topo (ou a zona de rebaixamento) da tabela do Brasileirão")
+    @usage("para usar: %brasileirao <z4>")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["brasileirão", "tabela", "seriea", "sériea"])
+    async def brasileirao(self, ctx: Context, *, option: str = "") -> None:
+        option = option.strip().lower()
+        if option not in ("", "z4", "rebaixamento", "zona", "top", "g4"):
+            return await ctx.reply(f"para usar: {ctx.prefix}brasileirao (topo) ou {ctx.prefix}brasileirao z4")
+        if not config.football_data_key:
+            if option in ("z4", "rebaixamento", "zona"):
+                return await ctx.reply("a zona de rebaixamento precisa da chave do football-data.org (FOOTBALL_DATA_KEY)")
+            return await self.brasileirao_sportsdb(ctx)
+        season, table = await self.football_api.standings()
+        if not table:
+            return await ctx.reply("não consegui ver a tabela do Brasileirão agora")
+        year = (season.get("startDate") or "")[:4]
+        bottom = option in ("z4", "rebaixamento", "zona")
+        rows = table[-4:] if bottom else table[:5]
+        entries = " | ".join(f"{row['position']}º {team_name(row['team'])} {row['points']} pts" for row in rows)
+        finished = all(row["playedGames"] >= 38 for row in table)
+        if bottom:
+            title = f"Brasileirão {year}, {'rebaixados' if finished else 'zona de rebaixamento'} ⬇️"
+        elif finished:
+            title = f"Brasileirão {year} 🏆 {team_name(table[0]['team'])} campeão!"
+        else:
+            title = f"Brasileirão {year} (rodada {season.get('currentMatchday', '?')})"
+        return await ctx.reply(f"{title} {entries} ⚽")
+
+    @staticmethod
+    def result_for(match: dict, team_id: int) -> str:
+        winner = match["score"].get("winner")
+        if winner == "DRAW":
+            return "D"
+        home = match["homeTeam"]["id"] == team_id
+        return "W" if (winner == "HOME_TEAM") == home else "L"
+
+    @helper("veja posição, pontos, últimos jogos e o próximo jogo de um time do Brasileirão")
+    @usage("para usar: %time <nome do time>")
+    @cooldown(rate=2, per=20, bucket=Bucket.channel)
+    @command(aliases=["clube", "meutime"])
+    async def time(self, ctx: Context, *, name: str = "") -> None:
+        if not config.football_data_key:
+            return await ctx.reply("esse comando precisa da chave do football-data.org (FOOTBALL_DATA_KEY)")
+        if not name.strip():
+            return await ctx.reply(f"para usar: {ctx.prefix}time <nome do time>")
+        season, table = await self.football_api.standings()
+        row = find_team(table, name)
+        if not row:
+            return await ctx.reply("não achei esse time na Série A do Brasileirão")
+        team = row["team"]
+        parts = [
+            f"{team_name(team)}: {row['position']}º lugar, {row['points']} pts em {row['playedGames']} jogos "
+            f"({row['won']}V {row['draw']}E {row['lost']}D, saldo {row['goalDifference']:+d})".replace("saldo +0", "saldo 0")
+        ]
+        matches, upcoming = await self.football_api.team_matches(team["id"], limit=5)
+        if matches:
+            parts.append("últimos: " + "".join(FORM[self.result_for(m, team["id"])] for m in matches))
+        if upcoming:
+            home = upcoming["homeTeam"]["id"] == team["id"]
+            rival = team_name(upcoming["awayTeam" if home else "homeTeam"])
+            start = datetime.fromisoformat(upcoming["utcDate"].replace("Z", "+00:00")).astimezone(ZoneInfo(config.timezone))
+            parts.append(f"próximo: {'x' if home else '@'} {rival}, {start:%d/%m %H:%M}")
+        return await ctx.reply(" | ".join(parts) + " ⚽")
 
     @helper("veja as músicas mais tocadas no Brasil agora (Deezer)")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
@@ -125,6 +205,131 @@ class Extras(Cog):
         if not event:
             return await ctx.reply("não achei nada que aconteceu num dia como hoje")
         return await ctx.reply(f"📅 em {today:%d/%m}/{event['year']}: {shorten(event['text'], 400)}")
+
+    @helper("veja o significado de uma palavra em português")
+    @usage("para usar: %significado <palavra>")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command(aliases=["dicionario", "dicionário", "definicao", "definição", "def"])
+    async def significado(self, ctx: Context, *, word: str = "") -> None:
+        word = word.strip()
+        if not word:
+            return await ctx.reply(f"para usar: {ctx.prefix}significado <palavra>")
+        entry = await self.dictionary_api.define(word)
+        if not entry:
+            return await ctx.reply("não achei essa palavra no dicionário")
+        meanings = " | ".join(f"{i}. {meaning}" for i, meaning in enumerate(entry["meanings"], start=1))
+        word_class = f" ({entry['class']})" if entry["class"] else ""
+        return await ctx.reply(shorten(f"📚 {entry['word']}{word_class}: {meanings}", 400))
+
+    @helper("veja de que estado e de quais cidades é um DDD")
+    @usage("para usar: %ddd <número>")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command()
+    async def ddd(self, ctx: Context, code: str = "") -> None:
+        code = code.strip().lstrip("0").strip("()")
+        if not (code.isdigit() and len(code) == 2):
+            return await ctx.reply(f"para usar: {ctx.prefix}ddd <número com 2 dígitos>, por exemplo {ctx.prefix}ddd 11")
+        data = await self.brasil_api.ddd(code)
+        if not data or not data.get("cities"):
+            return await ctx.reply(f"o DDD {code} não existe")
+        cities = [pretty_city(city) for city in data["cities"]]
+        capital = CAPITALS.get(data["state"])
+        if capital in cities:  # a capital primeiro, o resto em ordem alfabética
+            cities.remove(capital)
+            cities = [capital] + sorted(cities, key=plain)
+        else:
+            cities.sort(key=plain)
+        shown = ", ".join(cities[:6]) + ("..." if len(cities) > 6 else "")
+        plural = "cidade" if len(cities) == 1 else "cidades"
+        return await ctx.reply(f"☎️ DDD {code}: {STATES.get(data['state'], data['state'])}, {len(cities)} {plural} ({shown})")
+
+    @helper("veja a fase da lua hoje")
+    @cooldown(rate=1, per=10, bucket=Bucket.channel)
+    @command(aliases=["fasedalua", "luacheia"])
+    async def lua(self, ctx: Context) -> None:
+        now = datetime.now(ZoneInfo(config.timezone))
+        info = moon(now)
+        def days(value: float) -> str:
+            value = round(value)
+            return "hoje" if value == 0 else "amanhã" if value == 1 else f"em {value} dias"
+        if info["phase"] == "lua cheia":
+            extra = f"a próxima lua nova é {days(info['to_new'])}"
+        else:
+            extra = f"a próxima lua cheia é {days(info['to_full'])}"
+        return await ctx.reply(f"{info['emoji']} hoje é {info['phase']}, com {info['illumination']}% iluminada; {extra}")
+
+    @helper("veja o preço de um jogo na Steam, em reais")
+    @usage("para usar: %steam <nome do jogo>")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command(aliases=["preco", "preço"])
+    async def steam(self, ctx: Context, *, game: str = "") -> None:
+        game = game.strip()
+        if not game:
+            return await ctx.reply(f"para usar: {ctx.prefix}steam <nome do jogo>")
+        found = await self.steam_api.search(game)
+        if not found:
+            return await ctx.reply("não achei esse jogo na Steam")
+        price = found["price"]
+        link = f"https://store.steampowered.com/app/{found['id']}"
+        if not price:
+            text = "não está à venda (ou ainda não foi lançado)"
+        elif price.get("free"):
+            text = "é de graça 🆓"
+        elif price.get("discount_percent"):
+            text = f"{price['final_formatted']} 🔥 -{price['discount_percent']}% (era {price['initial_formatted']})"
+        else:
+            text = price["final_formatted"]
+        return await ctx.reply(f"🎮 {found['name']}: {text} {link}")
+
+    @helper("veja se um servidor de Minecraft está online e quantos jogadores tem")
+    @usage("para usar: %mc <endereço do servidor> <bedrock>")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command(aliases=["minecraft", "servidormc"])
+    async def mc(self, ctx: Context, host: str = "", edition: str = "") -> None:
+        host = host.strip().lower()
+        if not host or not re.fullmatch(r"[a-z0-9.-]+(:\d{1,5})?", host):
+            return await ctx.reply(f"para usar: {ctx.prefix}mc <endereço do servidor>, por exemplo {ctx.prefix}mc mc.hypixel.net")
+        bedrock = edition.lower() in ("bedrock", "be", "pe")
+        data = await self.minecraft_api.status(host, "bedrock" if bedrock else "java")
+        if not data.get("online"):
+            return await ctx.reply(f"⛏️ {host} está offline (ou não existe)")
+        players = data.get("players") or {}
+        version = ((data.get("version") or {}).get("name_clean") or (data.get("version") or {}).get("name") or "").strip()
+        motd = " ".join(((data.get("motd") or {}).get("clean") or "").split())
+        parts = [f"⛏️ {host} está online: {players.get('online', 0)}/{players.get('max', 0)} jogadores"]
+        if version:
+            parts.append(f"versão {shorten(version, 40)}")
+        if motd:
+            parts.append(shorten(motd, 120))
+        return await ctx.reply(" | ".join(parts))
+
+
+STATES = {
+    "AC": "Acre", "AL": "Alagoas", "AP": "Amapá", "AM": "Amazonas", "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal",
+    "ES": "Espírito Santo", "GO": "Goiás", "MA": "Maranhão", "MT": "Mato Grosso", "MS": "Mato Grosso do Sul",
+    "MG": "Minas Gerais", "PA": "Pará", "PB": "Paraíba", "PR": "Paraná", "PE": "Pernambuco", "PI": "Piauí",
+    "RJ": "Rio de Janeiro", "RN": "Rio Grande do Norte", "RS": "Rio Grande do Sul", "RO": "Rondônia", "RR": "Roraima",
+    "SC": "Santa Catarina", "SP": "São Paulo", "SE": "Sergipe", "TO": "Tocantins",
+}
+CAPITALS = {
+    "AC": "Rio Branco", "AL": "Maceió", "AP": "Macapá", "AM": "Manaus", "BA": "Salvador", "CE": "Fortaleza", "DF": "Brasília",
+    "ES": "Vitória", "GO": "Goiânia", "MA": "São Luís", "MT": "Cuiabá", "MS": "Campo Grande", "MG": "Belo Horizonte",
+    "PA": "Belém", "PB": "João Pessoa", "PR": "Curitiba", "PE": "Recife", "PI": "Teresina", "RJ": "Rio de Janeiro",
+    "RN": "Natal", "RS": "Porto Alegre", "RO": "Porto Velho", "RR": "Boa Vista", "SC": "Florianópolis", "SP": "São Paulo",
+    "SE": "Aracaju", "TO": "Palmas",
+}
+LOWERCASE = {"de", "da", "do", "das", "dos", "e", "d"}
+
+
+def plain(text: str) -> str:
+    """Sem acentos, para ordenar em ordem alfabética (Açailândia antes de Aldeias Altas)."""
+    return unicodedata.normalize("NFKD", text.lower()).encode("ascii", "ignore").decode()
+
+
+def pretty_city(name: str) -> str:
+    """"SÃO JOÃO DE MERITI" -> "São João de Meriti"."""
+    words = name.lower().split()
+    return " ".join(word if i and word in LOWERCASE else word.capitalize() for i, word in enumerate(words))
 
 
 async def setup(bot: Bobotinho) -> None:

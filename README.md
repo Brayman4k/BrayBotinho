@@ -17,6 +17,16 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.17.0 (10/12/2026): times, dicionário, DDD, lua, Steam e Minecraft
+
+- **`%time <time>`** (`%clube`, `%meutime`): posição, pontos, campanha, saldo, os últimos 5 jogos e o próximo jogo de um time da Série A. Entende apelidos como mengão, verdão, timão, galo, furacão e fogão.
+- **`%brasileirao z4`**: a zona de rebaixamento. A tabela agora vem do football-data.org, com fallback para a TheSportsDB sem a chave.
+- **`%significado <palavra>`** (`%dicionario`, `%def`): até 3 significados pelo Dicionário Aberto.
+- **`%ddd <número>`**: o estado e as cidades de um DDD, com a capital primeiro (BrasilAPI).
+- **`%lua`** (`%fasedalua`): a fase da lua, quanto está iluminada e quando é a próxima lua cheia. É calculada no próprio bot, sem API.
+- **`%steam <jogo>`** (`%preco`): o preço em reais na Steam, com o desconto quando está em promoção.
+- **`%mc <servidor>`** (`%minecraft`): se um servidor de Minecraft está online, quantos jogadores tem e a versão. Use `%mc <servidor> bedrock` para servidores Bedrock (mcstatus.io).
+
 ### v0.16.0 (10/12/2026): amor e ódio do dia
 
 - **`%love`** e **`%hate`**: a porcentagem fica fixa durante o dia e muda à meia-noite (horário de Brasília). Cada dia tem o seu valor. A porcentagem do `%tinder` segue a mesma regra.
@@ -197,7 +207,7 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
 - [**GamerPower**](https://www.gamerpower.com/api-read): jogos de graça (`%jogosgratis`), sem chave
 - [**PokéAPI**](https://pokeapi.co/): Pokémon (`%pokemon`, `%quempokemon`), sem chave
-- [**BrasilAPI**](https://brasilapi.com.br/): feriados nacionais (`%feriado`), sem chave
+- [**BrasilAPI**](https://brasilapi.com.br/): feriados nacionais e DDDs (`%feriado`, `%ddd`), sem chave
 - [**Jolpica F1**](https://github.com/jolpica/jolpica-f1): Fórmula 1 (`%f1`), sucessora da Ergast, sem chave
 - [**AniList**](https://docs.anilist.co/): animes (`%anime`, `%topanime`), sem chave
 - [**IBGE**](https://servicodados.ibge.gov.br/api/docs/nomes): nomes do Censo 2010 (`%nome`, `%topnomes`), sem chave
@@ -205,9 +215,13 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**Cataas**](https://cataas.com/): fotos de gatos (`%gato`), sem chave
 - [**HP-API**](https://hp-api.onrender.com/): personagens de Harry Potter (`%hp`), sem chave
 - [**SWAPI**](https://swapi.info/): personagens de Star Wars (`%sw`), sem chave
-- [**TheSportsDB**](https://www.thesportsdb.com/): tabela do Brasileirão (`%brasileirao`), com a chave pública de teste
+- [**football-data.org**](https://www.football-data.org/): tabela, Z4 e times do Brasileirão (`%brasileirao`, `%time`), com chave gratuita (`FOOTBALL_DATA_KEY` no `.env`)
+- [**TheSportsDB**](https://www.thesportsdb.com/): tabela do Brasileirão quando não há a chave do football-data.org, com a chave pública de teste
 - [**Deezer**](https://developers.deezer.com/api): músicas (`%topmusicas`, `%musica`), sem chave
 - [**Wikipédia**](https://pt.wikipedia.org/): resumos e "neste dia" (`%wiki`, `%hoje`), sem chave, mas com `BOT_CONTACT` no `.env`
+- [**Dicionário Aberto**](https://dicionario-aberto.net/): significados (`%significado`), sem chave
+- [**Steam**](https://store.steampowered.com/): preços em reais (`%steam`), API pública da loja, sem chave
+- [**mcstatus.io**](https://mcstatus.io/): servidores de Minecraft (`%mc`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 
