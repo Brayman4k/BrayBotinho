@@ -7,6 +7,7 @@ from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, help
 from bobotinho.models.reminder import ScheduledReminder
 from bobotinho.services.brasilapi import BrasilAPI
 from bobotinho.services.currency import Currency
+from bobotinho.services.ibge import DECADES, IBGE, plain
 from bobotinho.services.jolpica import Jolpica, race_name, session_start
 from bobotinho.services.math import Math
 from bobotinho.services.open_meteo import OpenMeteo
@@ -47,6 +48,7 @@ class Tools(Cog):
         self.poke_api = PokeAPI()
         self.brasil_api = BrasilAPI()
         self.f1_api = Jolpica()
+        self.ibge_api = IBGE()
         self.witai_api = WitAI(key_duration=config.witai_duration_key, key_datetime=config.witai_datetime_key)
 
     async def component_load(self) -> None:
@@ -56,6 +58,7 @@ class Tools(Cog):
         await self.poke_api.close()
         await self.brasil_api.close()
         await self.f1_api.close()
+        await self.ibge_api.close()
         await self.currency_api.close()
         await self.math_api.close()
         await self.translator_api.close()
@@ -132,6 +135,72 @@ class Tools(Cog):
         if others:
             reply += " | depois: " + ", ".join(f"{h['name']} ({h['date']:%d/%m})" for h in others)
         return await ctx.reply(reply)
+
+    @staticmethod
+    def thousands(number: int) -> str:
+        return f"{number:,}".replace(",", ".")
+
+    @helper("veja quantas pessoas no Brasil têm um nome e quando ele bombou (Censo 2010 do IBGE)")
+    @usage("para usar: %nome <nome>")
+    @cooldown(rate=3, per=15, bucket=Bucket.member)
+    @command(aliases=["nomes"])
+    async def nome(self, ctx: Context, *, name: str = "") -> None:
+        name = name.split()[0] if name.split() else ""
+        if not name:
+            return await ctx.reply(f"para usar: {ctx.prefix}nome <nome>")
+        data = await self.ibge_api.name(name)
+        if not data:
+            return await ctx.reply("ninguém no Brasil tinha esse nome no Censo 2010 (ou menos de 20 pessoas) 🤔")
+        # o nome como a pessoa escreveu (com acento), se for o mesmo que o IBGE achou
+        shown = name.title() if not name.isascii() and plain(name) == plain(data["name"]) else data["name"]
+        reply = (
+            f"{shown}: {self.thousands(data['total'])} pessoas no Brasil, "
+            f"bombou nos {data['peak']} ({self.thousands(data['peak_count'])} registros)"
+        ).replace("nos antes de", "antes de")
+        known = data["men"] + data["women"]
+        if known:
+            men = round(100 * data["men"] / known)
+            reply += f" | {men}% homens, {100 - men}% mulheres"
+        return await ctx.reply(reply + " 📊")
+
+    @helper("veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE)")
+    @usage("para usar: %topnomes <década> <homens|mulheres>")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["ranknomes"])
+    async def topnomes(self, ctx: Context, *, options: str = "") -> None:
+        decade = sex = None
+        for word in options.lower().split():
+            digits = word.strip("s'")
+            if digits.isdigit():
+                year = int(digits)
+                year = year + 1900 if year < 100 and year >= 30 else year + 2000 if year < 100 else year
+                if year not in DECADES:
+                    return await ctx.reply("a década tem que ser de 1930 a 2000 (ex.: 1990, 90, anos90)")
+                decade = year
+            elif word.startswith("anos") and word[4:].isdigit():
+                year = int(word[4:])
+                decade = year + 1900 if 30 <= year < 100 else year + 2000 if year < 100 else year
+                if decade not in DECADES:
+                    return await ctx.reply("a década tem que ser de 1930 a 2000 (ex.: 1990, 90, anos90)")
+            elif word in ("homens", "homem", "masculino", "m", "meninos"):
+                sex = "m"
+            elif word in ("mulheres", "mulher", "feminino", "f", "meninas"):
+                sex = "f"
+            else:
+                return await ctx.reply(f"para usar: {ctx.prefix}topnomes <década> <homens|mulheres>")
+        ranking = await self.ibge_api.ranking(decade, sex)
+        if not ranking:
+            return await ctx.reply("não consegui ver o ranking de nomes agora")
+        decade_name = f"anos {str(decade)[2:] if decade != 2000 else '2000'}" if decade else ""
+        if sex == "m":
+            who = " de homens" + (f" nascidos nos {decade_name}" if decade else "")
+        elif sex == "f":
+            who = " de mulheres" + (f" nascidas nos {decade_name}" if decade else "")
+        else:
+            who = f" de quem nasceu nos {decade_name}" if decade else ""
+        when = ""
+        entries = " | ".join(f"{i}º {name} ({self.thousands(count)})" for i, (name, count) in enumerate(ranking[:5], start=1))
+        return await ctx.reply(f"nomes mais comuns{who}{when}: {entries} 📊")
 
     @helper("Fórmula 1: próxima corrida, classificação de pilotos e equipes ou o pódio da última")
     @usage("para usar: %f1 <proxima|pilotos|equipes|ultima>")

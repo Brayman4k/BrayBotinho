@@ -26,6 +26,18 @@ class TMDB:
         ) as response:
             return (await response.json()).get("results") or []
 
+    async def title(self, tmdb_id: int, *, tv: bool = False) -> str:
+        """Título em português de um filme (ou série) pelo id do TMDB ("" se não achar)."""
+        try:
+            async with self.session.get(
+                f"https://api.themoviedb.org/3/{'tv' if tv else 'movie'}/{tmdb_id}",
+                params={"api_key": self.key, "language": "pt-BR"},
+            ) as response:
+                data = await response.json()
+        except Exception:
+            return ""
+        return data.get("name" if tv else "title") or ""
+
     async def releases(self, *, start: date, end: date, region: str = "BR", limit: int = 5) -> list[dict]:
         """Estreias nos cinemas de `region` entre `start` e `end` (inclusive), as mais populares primeiro."""
         movies = await self.discover(

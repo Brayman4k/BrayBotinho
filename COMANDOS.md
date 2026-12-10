@@ -91,6 +91,7 @@ Lançamentos e os mais bem avaliados de jogos, filmes e animes
 | `%filmes` | `%estreias`, `%lancamentosfilmes` | veja os filmes que estreiam nos cinemas do Brasil nesta semana (ou na próxima) <br>_uso: %filmes <proxima>_ |
 | `%jogos` | `%lancamentosjogos` | veja os jogos que lançam nesta semana (ou na próxima) <br>_uso: %jogos <proxima>_ |
 | `%jogosgratis` | `%freegames`, `%gratis`, `%grátis`, `%jogosgratuitos`, `%jogosgrátis` | veja os jogos que estão de graça agora na Steam, na Epic, na GOG... <br>_uso: %jogosgratis <steam|epic|gog|itch|pc|celular|console|todos>_ |
+| `%marvel` | `%mcu`, `%vingadores` | veja quanto falta para o próximo filme ou série da Marvel |
 | `%topanime` | `%rankanime`, `%topanimes` | veja os animes mais bem avaliados da temporada, do ano ou de todos os tempos <br>_uso: %topanime <temporada|ano|geral>_ |
 | `%topfilmes` | `%rankfilmes` | veja os filmes mais bem avaliados da semana, do mês ou do ano <br>_uso: %topfilmes <semana|mes|ano>_ |
 | `%topjogos` | `%rankjogos` | veja os jogos mais bem avaliados da semana, do mês ou do ano <br>_uso: %topjogos <semana|mes|ano>_ |
@@ -147,6 +148,7 @@ Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
 | `%chance` | `%%` | receba uma probabilidade de 0 a 100 |
 | `%choice` | `%choose`, `%pick` | dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida <br>_uso: %choice <list_de_opcoes>_ |
 | `%coin` | `%cf`, `%coinflip` | jogue uma moeda e veja se deu cara ou coroa |
+| `%gato` | `%cat`, `%gatinho`, `%gatos`, `%randomcat` | receba uma foto aleatória de um gatinho |
 | `%jokenpo` | `%jokempo` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra|papel|tesoura>_ |
 | `%killer` | `%dbdkiller` | receba um killer aleatório do Dead by Daylight |
 | `%magicball` | `%8ball` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
@@ -183,8 +185,10 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%f1` | `%formula1`, `%fórmula1` | Fórmula 1: próxima corrida, classificação de pilotos e equipes ou o pódio da última <br>_uso: %f1 <proxima|pilotos|equipes|ultima>_ |
 | `%feriado` | `%feriados`, `%proximoferiado`, `%próximoferiado` | veja quanto falta para o próximo feriado nacional |
 | `%math` | `%calc`, `%evaluate` | saiba o resultado de alguma expressão matemática <br>_uso: %math <expressao_matematica>_ |
+| `%nome` | `%nomes` | veja quantas pessoas no Brasil têm um nome e quando ele bombou (Censo 2010 do IBGE) <br>_uso: %nome <nome>_ |
 | `%pokemon` | `%dex`, `%pokedex`, `%pokédex`, `%pokémon` | veja os dados de um Pokémon pelo nome ou número (sem nada: um aleatório) <br>_uso: %pokemon <nome|número>_ |
 | `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
 | `%remind` | `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
+| `%topnomes` | `%ranknomes` | veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE) <br>_uso: %topnomes <década> <homens|mulheres>_ |
 | `%translate` | `%t` | saiba a tradução de alguma mensagem <br>_uso: %t <mensagem>_ |
 | `%weather` | `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)_ |

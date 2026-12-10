@@ -8,6 +8,7 @@ from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, help
 from bobotinho.services.anilist import GENRES, STATUS, AniList, season_of
 from bobotinho.services.gamerpower import PLATFORMS, GamerPower
 from bobotinho.services.igdb import IGDB
+from bobotinho.services.mcu import MCU
 from bobotinho.services.tmdb import TMDB
 
 NOT_CONFIGURED = "esse comando ainda não foi configurado neste bot (falta a chave da API)"
@@ -47,12 +48,14 @@ class Releases(Cog):
         self.tmdb_api = TMDB(key=config.tmdb_key)
         self.gamerpower_api = GamerPower()
         self.anilist_api = AniList()
+        self.mcu_api = MCU()
 
     async def component_teardown(self) -> None:
         await self.igdb_api.close()
         await self.tmdb_api.close()
         await self.gamerpower_api.close()
         await self.anilist_api.close()
+        await self.mcu_api.close()
 
     @staticmethod
     def now() -> datetime:
@@ -256,6 +259,37 @@ class Releases(Cog):
         )
         path = "animes/top" + ("" if label == "da temporada" else f"?periodo={'ano' if label == 'do ano' else 'geral'}")
         return await ctx.reply(f"animes mais bem avaliados {label}: {entries} 🏆{site_link(path)}")
+
+
+    async def mcu_title(self, production: dict) -> str:
+        """Título em português pelo TMDB (se a chave estiver configurada), senão o original."""
+        tv = production.get("type") != "Movie"
+        if config.tmdb_key and production.get("id"):
+            title = await self.tmdb_api.title(production["id"], tv=tv)
+            if title:
+                return title
+        return production.get("title", "?")
+
+    @staticmethod
+    def countdown(days: int) -> str:
+        return "estreia hoje" if days <= 0 else "estreia amanhã" if days == 1 else f"faltam {days} dias"
+
+    @helper("veja quanto falta para o próximo filme ou série da Marvel")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["mcu", "vingadores"])
+    async def marvel(self, ctx: Context) -> None:
+        data = await self.mcu_api.next()
+        if not data.get("title"):
+            return await ctx.reply("não achei a próxima estreia da Marvel")
+        kind = "filme" if data.get("type") == "Movie" else "série"
+        date = data.get("release_date", "")
+        day = f" ({date[8:10]}/{date[5:7]}/{date[:4]})" if len(date) >= 10 else ""
+        reply = f"próximo {kind} da Marvel: {await self.mcu_title(data)}{day}, {self.countdown(data.get('days_until', 0))} 🦸"
+        following = data.get("following_production") or {}
+        if following.get("title"):
+            kind = "filme" if following.get("type") == "Movie" else "série"
+            reply += f" | depois: {await self.mcu_title(following)} ({kind}), em {following.get('days_until')} dias"
+        return await ctx.reply(reply)
 
 
 async def setup(bot: Bobotinho) -> None:

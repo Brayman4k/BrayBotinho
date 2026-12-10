@@ -17,6 +17,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.12.0 (10/12/2026): nomes, Marvel e gatinhos
+
+- **`%nome <nome>`**: quantas pessoas no Brasil têm o nome, em que década ele bombou e quantos são homens e mulheres (Censo 2010 do IBGE).
+- **`%topnomes`** (`%ranknomes`): os nomes mais comuns do Brasil. Aceita década (`1990`, `90`, `anos90`) e `homens`/`mulheres`, em qualquer ordem: `%topnomes 90 mulheres`.
+- **`%marvel`** (`%mcu`): quantos dias faltam para o próximo filme ou série da Marvel e qual vem depois. Com a chave do TMDB, os títulos saem em português.
+- **`%gato`** (`%gatinho`, `%cat`): foto aleatória de um gatinho 🐱. O `%sadcat` continua igual.
+
 ### v0.11.3 (10/12/2026): piadas novas
 
 - Três piadas novas no `%piada`: a da plantinha muda, a do atum e a do Pão-tera Negra.
@@ -156,6 +163,9 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**BrasilAPI**](https://brasilapi.com.br/): feriados nacionais (`%feriado`), sem chave
 - [**Jolpica F1**](https://github.com/jolpica/jolpica-f1): Fórmula 1 (`%f1`), sucessora da Ergast, sem chave
 - [**AniList**](https://docs.anilist.co/): animes (`%anime`, `%topanime`), sem chave
+- [**IBGE**](https://servicodados.ibge.gov.br/api/docs/nomes): nomes do Censo 2010 (`%nome`, `%topnomes`), sem chave
+- [**When is the next MCU film**](https://www.whenisthenextmcufilm.com/): próxima estreia da Marvel (`%marvel`), sem chave
+- [**Cataas**](https://cataas.com/): fotos de gatos (`%gato`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 

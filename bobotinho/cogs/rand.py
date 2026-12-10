@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.services.cataas import Cataas
 from bobotinho.utils.rand import random_choice, random_line_from_txt, random_number
 
 
@@ -12,6 +13,10 @@ class Rand(Cog):
 
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
+        self.cataas_api = Cataas()
+
+    async def component_teardown(self) -> None:
+        await self.cataas_api.close()
 
     @helper("receba uma probabilidade de 0 a 100")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -143,6 +148,12 @@ class Rand(Cog):
     async def randomsadcat(self, ctx: Context) -> None:
         sadcat = random_line_from_txt("bobotinho//data//sadcats.txt")
         return await ctx.reply(f"https://i.imgur.com/{sadcat} 😿")
+
+    @helper("receba uma foto aleatória de um gatinho")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["gatinho", "cat", "gatos", "randomcat"])
+    async def gato(self, ctx: Context) -> None:
+        return await ctx.reply(f"{await self.cataas_api.random_cat()} 🐱")
 
     @helper("role um dado e veja o resultado")
     @usage("para usar: %roll <quantidade_de_dados>d<quantidade_de_lados>")
