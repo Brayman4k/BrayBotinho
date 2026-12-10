@@ -5,7 +5,19 @@
 
 # BrayBotinho
 
-Bot para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, lembretes, AFK e mais de 70 comandos. A lista completa está em [`COMANDOS.md`](COMANDOS.md).
+Bot brasileiro e gratuito para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, futebol, memes, lembretes, AFK e mais de 120 comandos. A lista completa está em [`COMANDOS.md`](COMANDOS.md).
+
+## ➕ Coloque o BrayBotinho no seu canal
+
+> ### É de graça e leva 10 segundos:
+>
+> 1. Abra o chat do bot: **[twitch.tv/braybotinho/chat](https://www.twitch.tv/popout/braybotinho/chat)** (funciona com o canal offline)
+> 2. Digite **`%join`**
+> 3. Pronto! O bot entra no seu chat na hora. ✅
+>
+> **Dica:** dê moderador para o bot no seu chat com **`/mod braybotinho`**. Assim o `%followage` funciona, e o bot não cai no limite de mensagens da Twitch.
+>
+> Para tirar o bot, digite **`%leave`** em qualquer chat em que ele esteja. O canal precisa ter mais de 50 seguidores.
 
 ## 📜 A história
 
