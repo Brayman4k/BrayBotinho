@@ -253,7 +253,8 @@ def lancamentos() -> None:
                 usd = float(valor[1:]) if re.fullmatch(r"\$\d+(\.\d+)?", valor) else 0.0
                 extra = await info.info(nome, usd)
                 fim = j.get("end_date") or ""
-                dados = item(nome, "", j.get("open_giveaway_url", ""))
+                # o link vai direto para a loja onde o jogo está de graça (o GamerPower só redireciona)
+                dados = item(nome, "", await info.store_url(j.get("open_giveaway_url", "")))
                 dados.update({
                     "loja": loja if mostrar_loja else "",
                     "preco": extra["reais"] or (f"US$ {usd:.2f}".replace(".", ",") if usd else ""),

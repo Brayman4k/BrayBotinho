@@ -77,6 +77,17 @@ class GameInfo:
             "centavos": price.get("initial") if price.get("currency", "BRL") == "BRL" else None,
         }
 
+    async def store_url(self, url: str) -> str:
+        """Endereço da loja (ou do sorteio) para onde o link do GamerPower leva; o próprio link se falhar."""
+        if not url.startswith("https://www.gamerpower.com/open/"):
+            return url
+        try:
+            async with self.session.get(url, allow_redirects=False) as response:
+                target = response.headers.get("Location", "")
+        except Exception:
+            return url
+        return target if target.startswith("https://") else url
+
     async def info(self, name: str, usd: float) -> dict:
         """{"categorias": [...], "reais": "R$ 49,99" ou "≈ R$ 230", "valor": reais para ordenar}."""
         if name in self._cache:

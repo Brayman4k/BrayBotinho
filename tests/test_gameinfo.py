@@ -39,3 +39,9 @@ async def test_steam_price_wins(monkeypatch):
     result = await info.info("Jogo Y", 14.99)
     await info.close()
     assert result == {"categorias": ["Ação", "Aventura"], "reais": "R$ 49,99", "valor": 49.99}
+
+
+async def test_store_url_keeps_other_links():
+    info = GameInfo()
+    assert await info.store_url("https://store.steampowered.com/app/1/") == "https://store.steampowered.com/app/1/"
+    await info.close()
