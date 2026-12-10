@@ -102,6 +102,8 @@ class Misc(Cog):
         categories = {}
         for component in self.bot._components.values():
             title = self._category_title(component)
+            if title.startswith("_"):  # comandos do dono não aparecem na ajuda
+                continue
             for key in (title.lower(), plain(title), type(component).__name__.lower()):
                 categories[key] = component
         return categories

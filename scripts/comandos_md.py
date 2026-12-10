@@ -57,7 +57,7 @@ def categories():
                 examples = [ast.literal_eval(arg) for arg in decs["examples"].args] if "examples" in decs else []
                 commands.append((name, sorted(aliases, key=plain), literal(decs["helper"]) if "helper" in decs else "",
                                  literal(decs["usage"]) if "usage" in decs else "", examples))
-            if commands:
+            if commands and not title.startswith("_"):  # categorias com "_" (comandos do dono) ficam de fora
                 yield title.strip(), " ".join(description.split()), sorted(commands, key=lambda c: plain(c[0]))
 
 

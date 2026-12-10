@@ -109,6 +109,13 @@ def rankings() -> None:
         contagem = {row["house"]: row["n"] for row in rows}
         return {HOUSES[h][0]: contagem.get(h, 0) for h in HOUSES}
 
+    # apoiadores: só a ordem (quem deu mais primeiro), nunca o valor
+    from braybotinho.models import support
+
+    write("ranking/apoiadores.json", {"atualizado": agora, **{
+        periodo: com_badge([[nome] for nome in support.top(periodo, LIMITE)]) for periodo in support.PERIODS
+    }})
+
     canais_casas = [r["channel"] for r in db.fetchall("SELECT DISTINCT channel FROM hogwarts_houses WHERE channel != '' ORDER BY channel")]
     write("ranking/casas.json", {"atualizado": agora, "geral": casas(), "canais": {c: casas(c) for c in canais_casas}})
 

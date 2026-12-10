@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.31.0 (10/12/2026): ranking de apoiadores e rankings em páginas
+
+- **[Ranking de apoiadores](https://braybotinho.com.br/ranking/apoiadores)**: do mês (o padrão), do ano e de todos os tempos. Mostra só a ordem, quem apoiou mais primeiro, nunca os valores.
+- Os apoios são registrados pelo dono do bot no chat: `%addapoio <nick> <valor>` (ex.: `%addapoio fulano 10,50`) e `%delapoio <nick>` para apagar o último. A resposta não repete o valor. Esses comandos ficam fora da lista de comandos e do `%help`.
+- Rankings longos em páginas de 25 nomes, com busca por nome (já estava no ar desde a v0.30.0).
+
 ### v0.30.0 (10/12/2026): jogos grátis, anos nos tops e ordem na loja do Fortnite
 
 - **[Jogos grátis](https://braybotinho.com.br/gratis)** ganhou página própria no menu, fora dos lançamentos. O `%jogosgratis` manda o link novo.

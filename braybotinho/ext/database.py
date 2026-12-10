@@ -164,6 +164,15 @@ CREATE TABLE IF NOT EXISTS weddings (
     updated_on  TEXT NOT NULL,
     PRIMARY KEY (user_id, position)
 );
+
+-- apoios ao bot, registrados à mão pelo dono com %addapoio (o valor nunca vai para o site)
+CREATE TABLE IF NOT EXISTS supports (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL,
+    amount_cents  INTEGER NOT NULL,
+    created_on    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS supports_created ON supports (created_on);
 """
 
 

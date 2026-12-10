@@ -18,6 +18,9 @@ const RANKINGS = {
   boga: { nome: "%boga", comando: "%rankboga", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %boga aqui ainda" },
   grelo: { nome: "%grelo", comando: "%rankgrelo", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %grelo aqui ainda" },
   biceps: { nome: "%biceps", comando: "%rankbiceps", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %biceps aqui ainda" },
+  apoiadores: { nome: "Apoiadores", comando: "%apoiar", tipos: { mensal: "Do mês", anual: "Do ano", geral: "De todos os tempos" },
+    titulo: (tipo) => `Maiores apoiadores ${{ mensal: "do mês", anual: "do ano", geral: "de todos os tempos" }[tipo]}`,
+    valor: () => "", vazio: (tipo) => `Ninguém apoiou o bot ${tipo === "mensal" ? "neste mês" : tipo === "anual" ? "neste ano" : ""} ainda. Veja como em %apoiar`.replace("  ", " ") },
   casas: { nome: "Casas de Hogwarts", comando: "%casas", canal: true, vazio: "Ninguém passou pelo Chapéu Seletor ainda. Use %chapeu" },
 };
 
@@ -112,7 +115,7 @@ async function desenhar() {
   history.replaceState(null, "", link(atual, { tipo: cfg.tipos && tipo !== Object.keys(cfg.tipos)[0] ? tipo : "", canal, ordem: ordem === "menores" ? "menores" : "", nome: (params.get("nome") || "").trim(), pagina: Number(params.get("pagina")) > 1 ? params.get("pagina") : "" }));
 
   const onde = canal ? `do canal ${canal}` : cfg.canal ? "de todos os canais" : "";
-  const titulo = [cfg.tipos ? cfg.tipos[tipo] : (cfg.ordem ? (ordem === "menores" ? "Menores" : "Maiores") : ""), cfg.nome.startsWith("%") ? cfg.nome : cfg.tipos ? "" : cfg.nome, onde]
+  const titulo = cfg.titulo ? cfg.titulo(tipo) : [cfg.tipos ? cfg.tipos[tipo] : (cfg.ordem ? (ordem === "menores" ? "Menores" : "Maiores") : ""), cfg.nome.startsWith("%") ? cfg.nome : cfg.tipos ? "" : cfg.nome, onde]
     .filter(Boolean).join(" ");
   $("#placar-titulo").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
   document.title = `${titulo.charAt(0).toUpperCase() + titulo.slice(1)}: rankings do BrayBotinho`;
