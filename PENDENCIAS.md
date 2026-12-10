@@ -21,7 +21,7 @@ Implementados na v0.6.0 (10/12/2026).
   - A regra de "mínimo de 50 seguidores" do `misc.join`. Passou a usar o `total` do endpoint novo, que é público.
   - Na migração, o `followage` passou a responder "ou eu não sou moderador do canal para conferir" quando a Twitch devolve a lista vazia.
 - [ ] **Dicio** (`services/dicio.py`): faz raspagem de HTML por `http://` e quebra se o layout do site mudar. Os métodos `meaning`, `etymology`, `word_class` e `synonyms` usam variáveis inexistentes (`page`, `etymology`); hoje só `exists` é usado pelos jogos.
-- [ ] **Google Translate não oficial** (`deep-translator`): pode parar sem aviso.
+- [x] **Google Translate não oficial** (`deep-translator`): parou em 10/12/2026 (o Google bloqueou o IP). Desde a v0.8.1 o `%t` cai para o MyMemory (sem chave, limite diário por IP) quando o Google falha.
 - [x] **CoinAPI**: o plano gratuito ficou bem limitado. Trocada pela AwesomeAPI (sem chave) na v0.8.0.
 - [x] **Wit.ai**: os lembretes com data dependiam dele. Desde a v0.8.0 o bot lê tempo e data sozinho; o Wit.ai fica só como reserva, se houver chaves.
 - [x] **OpenWeather**: o `%wt` pedia chave. Desde a v0.8.0 usa o Open-Meteo, sem chave (o OpenWeather continua valendo se `WEATHER_KEY` estiver preenchida).

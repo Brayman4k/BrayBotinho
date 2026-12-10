@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.8.1 (10/12/2026): %t de volta
+
+- **`%t`** parou porque o Google passou a bloquear as traduções do bot (página de "tráfego incomum"). Agora, quando o Google falha, o bot traduz pelo MyMemory, gratuito e sem chave. A tradução também deixou de travar o bot enquanto espera a resposta.
+
 ### v0.8.0 (10/12/2026): sem chaves de API
 
 - **`%dolar`, `%euro`, `%libra`, `%bitcoin`, `%ethereum` e `%currency`** agora usam a AwesomeAPI, gratuita e sem chave (a CoinAPI ficou guardada em `legado/coinapi/`). `%currency` com uma moeda que não existe avisa em vez de dar erro.
@@ -95,6 +99,7 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 
 - [**Open-Meteo**](https://open-meteo.com/): clima (`%weather`/`%wt`), gratuito para uso não comercial
 - [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
+- **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 
 Os lembretes com tempo e data (`%remind me in 2h ...`, `%remind me on amanhã às 10h ...`) são lidos pelo próprio bot, sem serviço externo.
 

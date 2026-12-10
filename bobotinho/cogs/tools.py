@@ -250,7 +250,7 @@ class Tools(Cog):
             source = target = None
         source = source if source else "auto"
         target = target if target else "pt"
-        translation = self.translator_api.translate(text=content, source=source, target=target)
+        translation = await self.translator_api.translate(text=content.strip(), source=source, target=target)
         if not translation or translation == content:
             return await ctx.reply("não foi possível traduzir isso")
         return await ctx.reply(translation)
