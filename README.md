@@ -5,7 +5,7 @@
 
 # BrayBotinho
 
-Bot brasileiro e gratuito para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, futebol, memes, lembretes, AFK e mais de 120 comandos. A lista completa está em [`COMANDOS.md`](COMANDOS.md).
+Bot brasileiro e gratuito para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, futebol, memes, lembretes, AFK e mais de 120 comandos. A lista completa está em [`COMANDOS.md`](COMANDOS.md) e no site: **[braybotinho.com.br](https://braybotinho.com.br)**.
 
 ## ➕ Coloque o BrayBotinho no seu canal
 
@@ -28,6 +28,12 @@ Nós gostávamos do Bobotinho e quisemos revivê-lo. Como não temos acesso à c
 Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório mantém o histórico de commits do projeto original.
 
 ## 🆕 Versões
+
+### v0.24.0 (10/12/2026): site e visual novo
+
+- **Site [braybotinho.com.br](https://braybotinho.com.br)**: como colocar o bot no canal, todos os comandos com busca (sem ligar para acentos), os rankings de cookies e da dungeon atualizados a cada 5 minutos, e como apoiar com Pix. O site fica na pasta `site/`, é só HTML, CSS e JavaScript, e roda no mesmo servidor do bot.
+- **`scripts/site_data.py`** gera os dados do site: a lista de comandos (a partir do `COMANDOS.md`), os rankings (do banco) e o apoio (do `.env`). No servidor, um timer do systemd roda a cada 5 minutos.
+- **Visual do bot**: mascote robô lilás, foto de perfil, banner e banner offline da Twitch, na pasta `marca/`. O mascote foi gerado com IA; o banner e o resto foram montados em código, então o texto pode ser trocado à vontade (`marca/twitch/*.html`).
 
 ### v0.23.0 (10/12/2026): `%emote` e `%curiosidade`
 

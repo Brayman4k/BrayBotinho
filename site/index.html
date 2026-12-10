@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrayBotinho, o bot de chat brasileiro e gratuito para a Twitch</title>
+<meta name="description" content="Coloque o BrayBotinho no seu canal da Twitch: mais de 120 comandos, cookies, casamentos e dungeon, de graça. Basta digitar %join no chat do bot.">
+<meta property="og:title" content="BrayBotinho">
+<meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
+<meta property="og:image" content="img/perfil.webp">
+<link rel="icon" href="img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="topo">
+  <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
+  <nav class="barra" aria-label="Principal">
+    <div class="container barra__dentro">
+      <a class="marca" href="#inicio" aria-label="BrayBotinho, voltar ao início"><img src="img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <ul class="barra__links">
+        <li><a href="#comandos">Comandos</a></li>
+        <li><a href="#rankings">Rankings</a></li>
+        <li><a href="#apoiar">Apoiar</a></li>
+      </ul>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Colocar no meu canal</a>
+    </div>
+  </nav>
+</header>
+
+<main id="inicio">
+
+  <section class="heroi container" aria-labelledby="heroi-titulo">
+    <div class="heroi__texto">
+      <h1 id="heroi-titulo">Um robô de cookies no seu chat</h1>
+      <p class="lead">Bot brasileiro e gratuito, com mais de 120 comandos para sua live.</p>
+      <div class="acoes">
+        <a class="btn btn--primario" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Abrir o chat do bot</a>
+        <a class="btn btn--fantasma" href="#comandos">Ver os comandos</a>
+      </div>
+    </div>
+
+    <div class="heroi__palco">
+      <figure class="chat diecut" aria-label="Exemplo de conversa com o bot no chat da Twitch">
+        <figcaption class="chat__topo">Chat de braybotinho</figcaption>
+        <ol class="chat__msgs">
+          <li class="msg"><b class="nick nick--a">seu_canal</b> <code>%join</code></li>
+          <li class="msg msg--bot"><span class="msg__resposta">respondendo a @seu_canal</span><b class="nick nick--bot">braybotinho</b> me conectei ao seu chat! Para o %followage funcionar, me dê moderador: /mod braybotinho</li>
+          <li class="msg"><b class="nick nick--b">alguem_do_chat</b> <code>%cookie</code></li>
+          <li class="msg msg--bot"><span class="msg__resposta">respondendo a @alguem_do_chat</span><b class="nick nick--bot">braybotinho</b> A ação nem sempre traz felicidade, mas não há felicidade sem ação. 🥠</li>
+        </ol>
+        <p class="chat__campo"><span>Enviar uma mensagem</span></p>
+      </figure>
+      <img class="mascote" src="img/mascote.webp" width="592" height="720" alt="Mascote do BrayBotinho, um robô lilás acenando com um cookie na mão">
+    </div>
+  </section>
+
+  <section class="passos container" aria-labelledby="passos-titulo">
+    <h2 id="passos-titulo">No seu canal em três passos</h2>
+    <ol class="passos__lista">
+      <li class="passo diecut">
+        <h3>Abra o chat do bot</h3>
+        <p>Funciona com o canal offline.</p>
+      </li>
+      <li class="passo diecut">
+        <h3>Digite <code>%join</code></h3>
+        <p>O bot entra no seu chat na hora.</p>
+      </li>
+      <li class="passo diecut">
+        <h3>Dê moderador</h3>
+        <p>Opcional: <code>/mod braybotinho</code> libera o %followage.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="comandos container" id="comandos" aria-labelledby="comandos-titulo">
+    <div class="comandos__cabeca">
+      <h2 id="comandos-titulo">Todos os comandos, com busca</h2>
+      <p class="comandos__total" id="comandos-total" role="status">128 comandos em 16 categorias</p>
+    </div>
+    <div class="busca">
+      <label class="visually-hidden" for="busca">Buscar comando</label>
+      <input class="busca__campo" id="busca" type="search" name="busca" placeholder="Buscar: cookie, casar, clima…" autocomplete="off" disabled>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
+    <ul class="lista" id="lista"></ul>
+    <noscript><p class="aviso">Ative o JavaScript para buscar, ou veja a <a href="https://github.com/Brayman4k/BrayBotinho/blob/main/COMANDOS.md">lista completa no GitHub</a>.</p></noscript>
+  </section>
+
+  <section class="rankings container" id="rankings" aria-labelledby="rankings-titulo">
+    <div class="rankings__cabeca">
+      <h2 id="rankings-titulo">Quem manda nos cookies</h2>
+      <p class="rankings__hora" id="rankings-hora" role="status">O top 5 de todos os canais, atualizado a cada 5 minutos.</p>
+    </div>
+    <div class="bento">
+      <article class="peca diecut peca--lilas peca--grande">
+        <h3>Mais cookies comidos</h3>
+        <ol class="top" data-ranking="comidos"></ol>
+        <p class="peca__dica">Coma o seu com <code>%cookie</code></p>
+      </article>
+      <article class="peca diecut peca--amarelo">
+        <h3>Mais doados</h3>
+        <ol class="top" data-ranking="doados"></ol>
+        <p class="peca__dica"><code>%gift</code> para presentear</p>
+      </article>
+      <article class="peca diecut peca--coral">
+        <h3>Mais recebidos</h3>
+        <ol class="top" data-ranking="recebidos"></ol>
+        <p class="peca__dica">Peça um cookie com jeitinho</p>
+      </article>
+      <article class="peca diecut peca--tinta">
+        <h3>Heróis da dungeon</h3>
+        <ol class="top" data-ranking="dungeon"></ol>
+        <p class="peca__dica">Entre com <code>%dungeon</code></p>
+      </article>
+    </div>
+    <noscript><p class="aviso">Ative o JavaScript para ver os rankings, ou use <code>%top</code> no chat.</p></noscript>
+  </section>
+
+  <section class="faixa-tinta" aria-labelledby="historia-titulo">
+    <div class="container faixa-tinta__dentro">
+      <h2 id="historia-titulo">O Bobotinho voltou, agora como BrayBotinho</h2>
+      <p>Brayman4k retomou o projeto parado e manteve todos os comandos.</p>
+      <a class="etiqueta" href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código aberto no GitHub</a>
+    </div>
+  </section>
+
+  <section class="apoio container" id="apoiar" aria-labelledby="apoio-titulo">
+    <div class="apoio__texto">
+      <h2 id="apoio-titulo">Ajude a manter o robô ligado</h2>
+      <p>O servidor do bot custa R$&nbsp;29,90 por mês. Qualquer valor ajuda.</p>
+    </div>
+    <div class="apoio__cartao diecut">
+      <p class="apoio__rotulo">Chave Pix</p>
+      <p class="apoio__chave" id="pix-chave">Use <code>%pix</code> no chat para ver a chave</p>
+      <div class="acoes">
+        <button class="btn btn--fantasma" type="button" id="pix-copiar" hidden>Copiar a chave</button>
+        <a class="btn btn--fantasma" id="apoio-link" href="https://pixgg.com/brayman4k" target="_blank" rel="noopener">Mandar um Pix com mensagem</a>
+      </div>
+      <p class="apoio__ok" id="pix-ok" role="status"></p>
+    </div>
+  </section>
+
+  <section class="perguntas container" aria-labelledby="perguntas-titulo">
+    <h2 id="perguntas-titulo">Antes de adicionar</h2>
+    <div class="perguntas__lista">
+      <details>
+        <summary>Por que 50 seguidores?</summary>
+        <p>É o mínimo para o bot entrar com <code>%join</code>. Assim ele fica em canais ativos e não estoura os limites da Twitch.</p>
+      </details>
+      <details>
+        <summary>Como tiro o bot?</summary>
+        <p>Digite <code>%leave</code> no seu próprio chat. Para voltar, é só dar <code>%join</code> de novo.</p>
+      </details>
+      <details>
+        <summary>Dá para desligar um comando?</summary>
+        <p>Sim. Moderadores usam <code>%disable</code> e o nome do comando, e <code>%enable</code> para ligar de volta.</p>
+      </details>
+      <details>
+        <summary>E pausar o bot inteiro?</summary>
+        <p><code>%stop</code> pausa e <code>%start</code> despausa, sem tirar o bot do canal.</p>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p class="rodape__marca">Bray<span>Botinho</span></p>
+    <ul class="rodape__links">
+      <li><a href="https://www.twitch.tv/braybotinho" target="_blank" rel="noopener">twitch.tv/braybotinho</a></li>
+      <li><a href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código no GitHub</a></li>
+      <li><a href="https://www.twitch.tv/brayman4k" target="_blank" rel="noopener">Feito por Brayman4k</a></li>
+    </ul>
+    <p class="rodape__legal">Continuação do Bobotinho. Não é afiliado à Twitch.</p>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

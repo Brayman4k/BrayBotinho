@@ -124,7 +124,7 @@ venv.bak/
 .ropeproject
 
 # mkdocs documentation
-/site
+# (a pasta site/ é o site do bot, não a saída do mkdocs)
 
 # mypy
 .mypy_cache/
@@ -139,3 +139,10 @@ dmypy.json
 
 # Banco SQLite local e backups
 db/
+site/data/rankings.json
+site/data/apoio.json
+site/.hallmark/
+.hallmark/
+marca/mascote/job-*.json
+marca/mascote/url-*.txt
+marca/mascote/previa-*.webp
