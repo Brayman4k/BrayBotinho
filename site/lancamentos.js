@@ -156,7 +156,14 @@ async function desenhar() {
       a.href = i.link; a.target = "_blank"; a.rel = "noopener";
       nome.append(a);
     }
-    if (i.steam) {
+    if (i.loja_nome && i.link) {
+      // o nome já leva à loja; a etiqueta diz qual é
+      const loja = el("a", "placar__loja", i.loja_nome);
+      loja.href = i.link; loja.target = "_blank"; loja.rel = "noopener";
+      loja.setAttribute("aria-label", `${i.nome} na ${i.loja_nome}`);
+      nome.append(" ", loja);
+    } else if (i.steam) {
+      // listas geradas antes da mudança (anos ainda não refeitos)
       const steam = el("a", "placar__loja", "Steam");
       steam.href = i.steam; steam.target = "_blank"; steam.rel = "noopener";
       steam.setAttribute("aria-label", `${i.nome} na Steam`);

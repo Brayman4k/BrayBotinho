@@ -155,6 +155,14 @@ def lancamentos() -> None:
             dados["steam"] = steam
         return dados
 
+    def jogo(j, detalhe):
+        # o nome leva direto à loja (Steam, Epic, GOG, PlayStation, Xbox ou Nintendo); sem loja, à página do IGDB
+        loja, url = IGDB.store(j)
+        dados = item(j["name"], detalhe, url or j.get("url", ""))
+        if loja:
+            dados["loja_nome"] = loja
+        return dados
+
     async def anos(tentar, igdb, tmdb, anilist, agora) -> None:
         """Tops de cada ano (de ANO_INICIAL até o ano passado), para a escolha de ano na página.
 
@@ -175,7 +183,7 @@ def lancamentos() -> None:
                 if kind == "topjogos":
                     inicio, fim = datetime(ano, 1, 1, tzinfo=Releases.now().tzinfo), datetime(ano + 1, 1, 1, tzinfo=Releases.now().tzinfo)
                     jogos = await tentar(f"topjogos {ano}", igdb.top_rated(start=int(inicio.timestamp()), end=int(fim.timestamp()), min_ratings=30, limit=LIMITE_LISTA))
-                    itens = None if jogos is None else [item(j["name"], f"nota {round(j['total_rating'])}", j.get("url", ""), IGDB.steam_url(j)) for j in jogos]
+                    itens = None if jogos is None else [jogo(j, f"nota {round(j['total_rating'])}") for j in jogos]
                 elif kind == "topfilmes":
                     if not config.tmdb_key:
                         continue
@@ -207,7 +215,7 @@ def lancamentos() -> None:
                 inicio, fim = Releases.this_week(offset=offset)
                 jogos = await tentar(f"jogos {chave}", igdb.releases(start=int(inicio.timestamp()), end=int(fim.timestamp()), limit=LIMITE_LISTA))
                 if jogos is not None:
-                    listas[chave] = [item(j["name"], Releases.day(j["first_release_date"]), j.get("url", ""), IGDB.steam_url(j)) for j in jogos]
+                    listas[chave] = [jogo(j, Releases.day(j["first_release_date"])) for j in jogos]
             if listas:
                 write("lancamentos/jogos.json", {"atualizado": agora, "listas": listas})
 
@@ -217,7 +225,7 @@ def lancamentos() -> None:
                 inicio, fim = Releases.period(periodo)
                 jogos = await tentar(f"topjogos {periodo}", igdb.top_rated(start=int(inicio.timestamp()), end=int(fim.timestamp()), min_ratings=minimo, limit=LIMITE_LISTA))
                 if jogos is not None:
-                    listas[periodo] = [item(j["name"], f"nota {round(j['total_rating'])}", j.get("url", ""), IGDB.steam_url(j)) for j in jogos]
+                    listas[periodo] = [jogo(j, f"nota {round(j['total_rating'])}") for j in jogos]
             if listas:
                 write("lancamentos/topjogos.json", {"atualizado": agora, "listas": listas})
 

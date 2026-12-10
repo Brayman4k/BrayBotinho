@@ -65,3 +65,20 @@ async def test_price_from_the_store_link(monkeypatch):
     assert (await info.info("B", 1, "https://www.gog.com/en/game/the_witcher_3"))["reais"] == "R$ 159,99"
     await info.close()
     assert seen == [("steam", "204450"), ("gog", "the_witcher_3")]
+
+
+def test_igdb_store_order_and_portuguese_pages():
+    from braybotinho.services.igdb import IGDB
+
+    game = {"websites": [
+        {"url": "https://www.xbox.com/en-US/games/store/x/9ABC"},
+        {"url": "https://store.epicgames.com/p/x-123"},
+        {"url": "https://store.steampowered.com/app/1/X"},
+    ]}
+    assert IGDB.store(game) == ("Steam", "https://store.steampowered.com/app/1/X")
+    assert IGDB.store({"websites": game["websites"][:1]}) == ("Xbox", "https://www.xbox.com/pt-BR/games/store/x/9ABC")
+    assert IGDB.store({"websites": [{"url": "https://store.playstation.com/en-us/concept/10"}]}) == (
+        "PlayStation", "https://store.playstation.com/pt-br/concept/10")
+    assert IGDB.store({"websites": [{"url": "https://www.nintendo.com/us/store/products/z-switch-2/"}]}) == (
+        "Nintendo", "https://www.nintendo.com/pt-br/store/products/z-switch-2/")
+    assert IGDB.store({"websites": [{"url": "https://example.com"}]}) == ("", "")

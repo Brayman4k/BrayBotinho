@@ -4,6 +4,7 @@
 O IGDB é da Twitch: a autenticação usa o mesmo app do bot (BOT_CLIENT_ID e BOT_SECRET), com um
 token de aplicativo (client credentials) que vale por volta de 60 dias e é renovado sozinho.
 """
+import re
 import time
 from typing import Optional
 
@@ -15,6 +16,16 @@ __all__ = ("IGDB",)
 def _plain(text: str) -> str:
     """Nome sem pontuação, símbolos e maiúsculas, para comparar títulos."""
     return "".join(c for c in text.lower() if c.isalnum())
+
+# lojas para o link do jogo, na ordem de preferência
+STORES = (
+    ("Steam", ("https://store.steampowered.com/app/",)),
+    ("Epic", ("https://store.epicgames.com/", "https://www.epicgames.com/store/")),
+    ("GOG", ("https://www.gog.com/",)),
+    ("PlayStation", ("https://store.playstation.com/",)),
+    ("Xbox", ("https://www.xbox.com/",)),
+    ("Nintendo", ("https://www.nintendo.com/",)),
+)
 
 # tipos de jogo do IGDB: 0 jogo principal, 8 remake, 9 remaster (fora DLC, mods, edições...)
 GAME_TYPES = "(0,8,9)"
@@ -92,3 +103,17 @@ class IGDB:
             if url.startswith("https://store.steampowered.com/app/"):
                 return url
         return ""
+
+    @staticmethod
+    def store(game: dict) -> tuple[str, str]:
+        """(nome da loja, endereço) da primeira loja que o IGDB tem, na ordem de STORES; ("", "") se nenhuma."""
+        urls = [site.get("url", "") for site in game.get("websites") or [] if isinstance(site, dict)]
+        for name, prefixes in STORES:
+            for url in urls:
+                if any(url.startswith(prefix) for prefix in prefixes):
+                    # PlayStation, Xbox e Nintendo têm a página em português
+                    url = re.sub(r"^https://store\.playstation\.com/[a-z]{2}-[a-z]{2}/", "https://store.playstation.com/pt-br/", url)
+                    url = re.sub(r"^https://www\.xbox\.com/[a-zA-Z]{2}-[a-zA-Z]{2}/", "https://www.xbox.com/pt-BR/", url)
+                    url = re.sub(r"^https://www\.nintendo\.com/[a-z]{2}(-[a-z]{2})?/store/", "https://www.nintendo.com/pt-br/store/", url)
+                    return name, url
+        return "", ""
