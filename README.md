@@ -389,6 +389,27 @@ $ docker run --env-file=.env -p 4343:4343 -v "$(pwd)/db:/app/db" braybotinho
 $ docker-compose up
 ```
 
+### ☁️ Opção 4: num servidor (VPS Linux)
+
+O bot oficial roda num VPS com Ubuntu 24.04 (1 GB de RAM sobra: ele usa uns 50 MB). O script [`scripts/setup-server.sh`](scripts/setup-server.sh) prepara tudo de uma vez, como root:
+
+```bash
+$ bash setup-server.sh
+```
+
+Ele instala o Python, baixa o bot em `/opt/braybotinho`, cria um usuário próprio para ele, deixa o bot como serviço do systemd (liga com o servidor, religa sozinho se cair e fecha direito ao desligar), agenda um backup diário do banco às 4h, liga o firewall só com o SSH e desliga o login por senha. Depois é só copiar o `.env`, o `.tio.tokens.json` e o banco para `/opt/braybotinho` e ligar:
+
+```bash
+$ systemctl start braybotinho
+$ journalctl -u braybotinho -f        # ver o log
+```
+
+Para atualizar depois de um envio para o GitHub:
+
+```bash
+$ cd /opt/braybotinho && sudo -u bot git pull && sudo -u bot .venv/bin/pip install -q -r requirements.txt && systemctl restart braybotinho
+```
+
 ### 🧪 Testes
 
 ```bash
