@@ -68,8 +68,13 @@ async function desenhar() {
   const itens = (cache.listas || {})[opcao] || [];
   lista.replaceChildren(...(itens.length ? itens.map((i) => {
     const li = el("li", "placar__linha");
-    const nome = i.link ? el("a", "placar__nome", i.nome) : el("span", "placar__nome", i.nome);
-    if (i.link) { nome.href = i.link; nome.target = "_blank"; nome.rel = "noopener"; }
+    // o espaço da linha fica com o span; o link é só o texto do nome
+    const nome = el("span", "placar__nome", i.link ? null : i.nome);
+    if (i.link) {
+      const a = el("a", "placar__link", i.nome);
+      a.href = i.link; a.target = "_blank"; a.rel = "noopener";
+      nome.append(a);
+    }
     li.append(nome, el("span", "placar__valor", i.detalhe));
     return li;
   }) : [el("li", "placar__vazio", "Nada por aqui agora. Volte mais tarde.")]));

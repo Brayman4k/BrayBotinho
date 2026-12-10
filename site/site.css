@@ -255,9 +255,9 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 /* lançamentos: listas por data não mostram posição; nomes viram links */
 .placar__lista--sem-posicao .placar__linha::before { content: none; }
 .placar__lista--sem-posicao .placar__linha { font-size: var(--text-md); }
-a.placar__nome { color: var(--color-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-a.placar__nome:hover { color: var(--color-accent); }
-a.placar__nome:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.placar__link { color: var(--color-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.placar__link:hover { color: var(--color-accent); }
+.placar__link:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
 .placar__lista--lanc .placar__valor { white-space: normal; text-align: right; }
 @media (max-width: 40rem) {
   /* no celular, o detalhe (data, loja, preço) desce para baixo do nome */
