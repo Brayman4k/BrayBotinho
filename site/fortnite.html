@@ -28,9 +28,10 @@
         <li><a href="/ranking/cookies">Rankings</a></li>
         <li><a href="/lancamentos/jogos">Lançamentos</a></li>
         <li><a href="/fortnite">Fortnite</a></li>
+        <li><a href="/gratis">Jogos grátis</a></li>
         <li><a href="/#apoiar">Apoiar</a></li>
       </ul>
-      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Colocar no meu canal</a>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Adicionar ao meu canal</a>
     </div>
   </nav>
 </header>
@@ -45,6 +46,20 @@
     <input class="busca__campo" id="loja-busca" type="search" name="busca" placeholder="Buscar: master chief, picareta…" autocomplete="off">
   </div>
   <nav class="chips loja__filtros" id="loja-filtros" aria-label="Tipos de item"></nav>
+  <div class="filtros loja__ordem">
+    <label class="filtro">Ordenar por
+      <select class="filtro__campo" id="loja-ordem" name="ordem">
+        <option value="">Destaques da loja</option>
+        <option value="nome">Nome (A a Z)</option>
+        <option value="tipo">Tipo</option>
+        <option value="menor">Menor preço</option>
+        <option value="maior">Maior preço</option>
+        <option value="saindo">Saindo em breve</option>
+        <option value="recentes">Lançados há menos tempo</option>
+        <option value="raridade">Raridade (mais raros primeiro)</option>
+      </select>
+    </label>
+  </div>
   <p class="loja__total" id="loja-total" aria-live="polite">Carregando…</p>
   <ul class="loja" id="loja-itens"></ul>
   <noscript><p class="aviso">Ative o JavaScript para ver a loja, ou use %lojafortnite no chat.</p></noscript>

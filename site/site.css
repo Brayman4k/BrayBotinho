@@ -262,7 +262,7 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 @media (max-width: 40rem) {
   /* no celular, o detalhe (data, loja, preço) desce para baixo do nome */
   .placar__lista--lanc .placar__linha { flex-wrap: wrap; row-gap: var(--space-3xs); }
-  .placar__lista--lanc .placar__nome { flex-basis: calc(100% - 3em); }
+  .placar__lista--lanc .placar__nome { flex: 1 1 0; }
   .placar__lista--lanc .placar__valor { flex-basis: 100%; text-align: left; padding-left: calc(2.5em + var(--space-md)); font-size: var(--text-sm); }
   .placar__lista--lanc.placar__lista--sem-posicao .placar__nome { flex-basis: 100%; }
   .placar__lista--lanc.placar__lista--sem-posicao .placar__valor { padding-left: 0; }
@@ -283,3 +283,5 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .placar__loja { display: inline-block; margin-left: var(--space-2xs); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-slot); color: var(--color-ink); font-size: var(--text-xs); font-weight: 700; line-height: 1.8; text-decoration: none; white-space: nowrap; vertical-align: 0.15em; transition: background-color var(--dur-micro) var(--ease-out); }
 .placar__loja:hover { background: var(--color-lilac); }
 .placar__loja:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.filtro__campo--ativo { background: var(--color-ink); color: var(--color-paper); }
+.loja__ordem { margin-top: var(--space-md); }

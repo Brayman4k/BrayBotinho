@@ -212,7 +212,7 @@ class Releases(Cog):
             return await ctx.reply(f"não tem nenhum jogo de graça{where} agora")
         single_store = platform in ("steam", "epic", "gog", "itch")
         entries = " | ".join(self.free_game(game, show_store=not single_store) for game in games)
-        return await ctx.reply(f"jogos de graça{where} agora: {entries} 🎁{site_link('lancamentos/gratis' + (f'?loja={platform}' if platform in ('steam', 'epic', 'gog', 'itch', 'celular', 'console') else ''))}")
+        return await ctx.reply(f"jogos de graça{where} agora: {entries} 🎁{site_link('gratis' + (f'?loja={platform}' if platform in ('steam', 'epic', 'gog', 'itch', 'celular', 'console') else ''))}")
 
 
     @staticmethod

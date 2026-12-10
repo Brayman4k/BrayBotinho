@@ -29,6 +29,15 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.30.0 (10/12/2026): jogos grátis, anos nos tops e ordem na loja do Fortnite
+
+- **[Jogos grátis](https://braybotinho.com.br/gratis)** ganhou página própria no menu, fora dos lançamentos. O `%jogosgratis` manda o link novo.
+- **Top jogos, filmes e animes**: além de semana, mês e ano, dá para escolher qualquer ano desde 2000 (os 20 mais bem avaliados de cada um, atualizados toda semana).
+- **[Loja do Fortnite](https://braybotinho.com.br/fortnite)**: ordenar por nome, tipo, preço, saindo em breve, lançados há menos tempo e raridade. Cada item mostra a raridade.
+- **Rankings**: as abas de cookies viraram "Quem mais comeu", "Quem mais doou" e "Quem mais recebeu" (o aviso de vazio das doações indica o `%give`); a dungeon ganhou "Mais derrotas"; o canal se escolhe digitando parte do nome; as classificações aparecem com o emoji, como no chat.
+- O botão do site agora diz "Adicionar ao meu canal".
+- O site também responde em www.braybotinho.com.br.
+
 ### v0.29.1 (10/12/2026): desligamento sem falha
 
 - O bot agora trata o sinal de parada do sistema e sai com código 0. Antes, todo reinício aparecia como falha no systemd, mesmo fechando tudo direito.

@@ -12,8 +12,8 @@ async def test_free_games_link_to_the_site(bot, http, monkeypatch):
     assert plain.startswith("jogos de graça na Epic agora: Zi") and "lista completa" not in plain
     monkeypatch.setattr(config, "site_url", "https://braybotinho.com.br")
     linked = (await run(bot, "jogosgratis", platform="epic"))[0]
-    assert linked.endswith(" | lista completa: https://braybotinho.com.br/lancamentos/gratis?loja=epic")
-    assert (await run(bot, "jogosgratis"))[0].endswith("/lancamentos/gratis")
+    assert linked.endswith(" | lista completa: https://braybotinho.com.br/gratis?loja=epic")
+    assert (await run(bot, "jogosgratis"))[0].endswith("/gratis")
 
 
 async def test_top_anime_links_with_the_period(bot, http, monkeypatch):

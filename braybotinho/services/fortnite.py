@@ -12,6 +12,11 @@ URL = "https://fortnite-api.com/v2/shop"
 KINDS = {"outfit": "skins", "emote": "gestos", "backpack": "acessórios", "pickaxe": "picaretas", "glider": "planadores"}
 
 
+# raridade -> posição na ordenação (as séries, como Ícones e Lendas dos Jogos, vêm acima de lendário)
+RARITY_ORDER = {"common": 1, "uncommon": 2, "rare": 3, "epic": 4, "legendary": 5, "mythic": 7, "exotic": 8, "transcendent": 9}
+SERIES_ORDER = 6
+
+
 def vbucks(price: int) -> str:
     return f"{price:,}".replace(",", ".") + " V-Bucks"
 
@@ -51,8 +56,20 @@ def simplify(entry: dict) -> dict:
         images = (cars or instruments)[0].get("images") or {}
         image = images.get("large") or images.get("small") or ""
 
+    # raridade e data de lançamento no jogo: num pacote, vale o item mais raro e o mais novo
+    rarity_name, rarity_order, added = "", 0, ""
+    for thing in [*items, *cars, *instruments, *tracks]:
+        rarity = thing.get("rarity") or {}
+        order = RARITY_ORDER.get(rarity.get("value"), SERIES_ORDER if rarity.get("value") else 0)
+        if order > rarity_order:
+            rarity_name, rarity_order = rarity.get("displayValue", ""), order
+        added = max(added, (thing.get("added") or "")[:10])
+
     return {
         "nome": name.strip(),
+        "raridade": rarity_name,
+        "raridade_ordem": rarity_order,
+        "lancado": added,
         "tipo": kind,
         "grupo": group,
         "secao": ((entry.get("layout") or {}).get("name") or "Outros").strip(),

@@ -423,6 +423,17 @@ class UserModel(DateTimeMixin):
         )
         return [(row["name"], row["level"], row["experience"], row["wins"]) for row in rows]
 
+    @staticmethod
+    def top_dungeon_defeats(limit: int = 5) -> list[tuple[str, int, int]]:
+        """Quem mais perdeu na dungeon: (nome, nível, derrotas)."""
+        rows = db.fetchall(
+            "SELECT u.name, d.level, d.defeats FROM dungeons d JOIN users u ON u.id = d.user_id "
+            "LEFT JOIN user_settings s ON s.user_id = u.id "
+            "WHERE COALESCE(s.unmention, 0) = 0 AND d.defeats > 0 ORDER BY d.defeats DESC, d.level DESC, u.name LIMIT ?",
+            (limit,),
+        )
+        return [(row["name"], row["level"], row["defeats"]) for row in rows]
+
     # ------------------------------------------------------------------ #
     # Regras (iguais às do modelo antigo)
     # ------------------------------------------------------------------ #

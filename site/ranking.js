@@ -8,11 +8,13 @@ function el(tag, cls, text) {
 }
 
 const RANKINGS = {
-  cookies: { nome: "Cookies", comando: "%top", tipos: { comidos: "Mais comidos", doados: "Mais doados", recebidos: "Mais recebidos" },
-    valor: (l) => `${l[1]} ${l[1] === 1 ? "cookie" : "cookies"}`, vazio: "Ninguém aqui ainda. Comece com %cookie" },
-  dungeon: { nome: "Dungeon", comando: "%rank", tipos: { nivel: "Maior nível", vitorias: "Mais vitórias" },
-    valor: (l, tipo) => (tipo === "vitorias" ? `${l[2]} ${l[2] === 1 ? "vitória" : "vitórias"}` : `nível ${l[1]}`), vazio: "Ninguém entrou numa dungeon ainda. Use %ed" },
-  penis: { nome: "%penis", comando: "%rankpenis", canal: true, ordem: true, valor: (l) => `${l[1]}cm`, vazio: "Ninguém usou %penis aqui ainda" },
+  cookies: { nome: "Cookies", comando: "%top", tipos: { comidos: "Quem mais comeu", doados: "Quem mais doou", recebidos: "Quem mais recebeu" },
+    valor: (l) => `${l[1]} ${l[1] === 1 ? "cookie" : "cookies"}`,
+    vazio: (tipo) => (tipo === "comidos" ? "Ninguém comeu cookies ainda. Comece com %cookie" : "Ninguém deu cookies ainda. Dê um com %give") },
+  dungeon: { nome: "Dungeon", comando: "%rank", tipos: { nivel: "Maior nível", vitorias: "Mais vitórias", derrotas: "Mais derrotas" },
+    valor: (l, tipo) => (tipo === "vitorias" ? `${l[2]} ${l[2] === 1 ? "vitória" : "vitórias"}` : tipo === "derrotas" ? `${l[2]} ${l[2] === 1 ? "derrota" : "derrotas"}` : `nível ${l[1]}`),
+    vazio: (tipo) => (tipo === "derrotas" ? "Ninguém perdeu na dungeon ainda" : "Ninguém entrou numa dungeon ainda. Use %ed") },
+  penis: { nome: "%penis", comando: "%rankpenis", canal: true, ordem: true, valor: (l) => `${l[1]}cm ${l[2]}`, vazio: "Ninguém usou %penis aqui ainda" },
   boga: { nome: "%boga", comando: "%rankboga", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %boga aqui ainda" },
   grelo: { nome: "%grelo", comando: "%rankgrelo", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %grelo aqui ainda" },
   biceps: { nome: "%biceps", comando: "%rankbiceps", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %biceps aqui ainda" },
@@ -92,10 +94,15 @@ async function desenhar() {
   let canal = cfg.canal && canais.includes(params.get("canal")) ? params.get("canal") : "";
   $("#filtro-canal-rotulo").hidden = !cfg.canal;
   if (cfg.canal) {
-    const sel = $("#filtro-canal");
-    sel.replaceChildren(new Option("Todos os canais", ""), ...canais.map((c) => new Option(c, c)));
-    sel.value = canal;
-    sel.onchange = () => { params.set("canal", sel.value); desenhar(); };
+    // campo com sugestões: digitar parte do nome filtra a lista de canais
+    const campo = $("#filtro-canal");
+    $("#filtro-canais").replaceChildren(...canais.map((c) => new Option(c, c)));
+    if (document.activeElement !== campo) campo.value = canal;
+    campo.oninput = () => {
+      const valor = campo.value.trim().toLowerCase();
+      if (valor === "" || canais.includes(valor)) { params.set("canal", valor); desenhar(); }
+    };
+    campo.onchange = () => { if (!canais.includes(campo.value.trim().toLowerCase())) { campo.value = canal; } };
   }
 
   const ordem = cfg.ordem && params.get("ordem") === "menores" ? "menores" : "maiores";
@@ -115,11 +122,11 @@ async function desenhar() {
     const contagem = canal ? d.canais[canal] : d.geral;
     const casas = Object.entries(contagem || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const total = casas.reduce((s, c) => s + c[1], 0);
-    lista.replaceChildren(...(total ? casas.map(([nome, n]) => linha(nome, `${n} ${n === 1 ? "pessoa" : "pessoas"}`, "")) : [el("li", "placar__vazio", cfg.vazio)]));
+    lista.replaceChildren(...(total ? casas.map(([nome, n]) => linha(nome, `${n} ${n === 1 ? "pessoa" : "pessoas"}`, "")) : [el("li", "placar__vazio", typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio)]));
   } else {
     let linhas = cfg.tipos ? d[tipo] || [] : (canal ? d.canais[canal] : d.geral) || [];
     if (ordem === "menores") linhas = [...linhas].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-    lista.replaceChildren(...(linhas.length ? linhas.map((l) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1])) : [el("li", "placar__vazio", cfg.vazio)]));
+    lista.replaceChildren(...(linhas.length ? linhas.map((l) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1])) : [el("li", "placar__vazio", typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio)]));
   }
   const hora = d.atualizado ? new Date(d.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   $("#placar-rodape").textContent = `No chat: ${cfg.comando}. Atualizado às ${hora}, a cada 5 minutos.`;

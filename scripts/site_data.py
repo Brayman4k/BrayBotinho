@@ -82,14 +82,15 @@ def rankings() -> None:
     write("ranking/dungeon.json", {"atualizado": agora, **{
         tipo: com_badge([[n, lvl, wins] for n, lvl, _xp, wins in UserModel.top_dungeons(LIMITE, coluna)])
         for tipo, coluna in (("nivel", "level"), ("vitorias", "wins"))
-    }})
+    }, "derrotas": com_badge([[n, lvl, derrotas] for n, lvl, derrotas in UserModel.top_dungeon_defeats(LIMITE)])})
 
     # %penis, %boga, %grelo e %biceps: ranking geral e de cada canal, com a mesma medida do chat
     medidas = {
-        "penis": (interact.penis_length, lambda cm: ""),
-        "boga": (interact.boga_diameter, lambda cm: interact.boga_rank(cm).split()[0]),
-        "grelo": (interact.grelo_length, lambda cm: interact.grelo_rank(cm).rsplit(" ", 1)[0]),
-        "biceps": (interact.biceps_size, lambda cm: interact.biceps_rank(cm).rsplit(" ", 1)[0]),
+        # a classificação vai com o emoji, como no chat
+        "penis": (interact.penis_length, interact.penis_emoji),
+        "boga": (interact.boga_diameter, interact.boga_rank),
+        "grelo": (interact.grelo_length, interact.grelo_rank),
+        "biceps": (interact.biceps_size, interact.biceps_rank),
     }
     canais = [r["channel"] for r in db.fetchall("SELECT DISTINCT channel FROM ranking_channel_participants ORDER BY channel")]
     for kind, (medida, rotulo) in medidas.items():
@@ -135,7 +136,10 @@ def lancamentos() -> None:
     from braybotinho.services.igdb import IGDB
     from braybotinho.services.tmdb import TMDB
 
+    import time
+
     LIMITE_LISTA = 20
+    ANO_INICIAL = 2000
     log = logging.getLogger("site_data")
 
     def item(nome, detalhe="", link="", steam=""):
@@ -143,6 +147,39 @@ def lancamentos() -> None:
         if steam:
             dados["steam"] = steam
         return dados
+
+    async def anos(tentar, igdb, tmdb, anilist, agora) -> None:
+        """Tops de cada ano (de ANO_INICIAL até o ano passado), para a escolha de ano na página.
+
+        Um ano que já passou quase não muda: cada arquivo só é refeito depois de uma semana,
+        e as consultas vão devagar para respeitar o limite de cada API.
+        """
+        from datetime import date
+
+        pasta = os.path.join(ROOT, "site", "data", "lancamentos", "anos")
+        os.makedirs(pasta, exist_ok=True)
+        ano_atual = Releases.now().year
+        filme_link = "https://www.themoviedb.org/movie/{}"
+        for ano in range(ano_atual - 1, ANO_INICIAL - 1, -1):
+            for kind, pausa in (("topjogos", 0.3), ("topfilmes", 0.3), ("animes", 2.5)):
+                arquivo = os.path.join(pasta, f"{kind}-{ano}.json")
+                if os.path.exists(arquivo) and time.time() - os.path.getmtime(arquivo) < 7 * 86400:
+                    continue
+                if kind == "topjogos":
+                    inicio, fim = datetime(ano, 1, 1, tzinfo=Releases.now().tzinfo), datetime(ano + 1, 1, 1, tzinfo=Releases.now().tzinfo)
+                    jogos = await tentar(f"topjogos {ano}", igdb.top_rated(start=int(inicio.timestamp()), end=int(fim.timestamp()), min_ratings=30, limit=LIMITE_LISTA))
+                    itens = None if jogos is None else [item(j["name"], f"nota {round(j['total_rating'])}", j.get("url", ""), IGDB.steam_url(j)) for j in jogos]
+                elif kind == "topfilmes":
+                    if not config.tmdb_key:
+                        continue
+                    filmes = await tentar(f"topfilmes {ano}", tmdb.top_rated(start=date(ano, 1, 1), end=date(ano, 12, 31), min_votes=1000, limit=LIMITE_LISTA))
+                    itens = None if filmes is None else [item(f["title"], f"nota {f['vote_average']:.1f}", filme_link.format(f["id"])) for f in filmes]
+                else:
+                    animes = await tentar(f"animes {ano}", anilist.top(year=ano, min_popularity=5000, limit=LIMITE_LISTA))
+                    itens = None if animes is None else [item(Releases.anime_title(a), f"nota {a['averageScore']}", a.get("siteUrl", "")) for a in animes]
+                if itens:
+                    write(f"lancamentos/anos/{kind}-{ano}.json", {"atualizado": agora, "ano": ano, "itens": itens})
+                await asyncio.sleep(pausa)
 
     async def coletar() -> None:
         igdb, tmdb = IGDB(client_id=config.client_id, secret=config.secret), TMDB(key=config.tmdb_key)
@@ -227,6 +264,8 @@ def lancamentos() -> None:
                     listas[periodo] = [item(Releases.anime_title(a), f"nota {a['averageScore']}", a.get("siteUrl", "")) for a in animes]
             if listas:
                 write("lancamentos/animes.json", {"atualizado": agora, "listas": listas})
+
+            await anos(tentar, igdb, tmdb, anilist, agora)
         finally:
             for api in (igdb, tmdb, gamerpower, anilist):
                 await api.close()

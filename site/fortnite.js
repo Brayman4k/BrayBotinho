@@ -15,6 +15,18 @@ const vbucks = (n) => `${n.toLocaleString("pt-BR")} V-Bucks`;
 const dia = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 let loja = null;
 
+// ordenações do campo "Ordenar por"; o desempate é sempre pelo nome
+const nome_az = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
+const ORDENS = {
+  nome: nome_az,
+  tipo: (a, b) => a.tipo.localeCompare(b.tipo, "pt-BR") || nome_az(a, b),
+  menor: (a, b) => a.preco - b.preco || nome_az(a, b),
+  maior: (a, b) => b.preco - a.preco || nome_az(a, b),
+  saindo: (a, b) => (a.sai || "9").localeCompare(b.sai || "9") || nome_az(a, b),
+  recentes: (a, b) => (b.lancado || "").localeCompare(a.lancado || "") || nome_az(a, b),
+  raridade: (a, b) => b.raridade_ordem - a.raridade_ordem || nome_az(a, b),
+};
+
 function filtros() {
   const tipo = TIPOS[params.get("tipo")] ? params.get("tipo") : "todos";
   const presentes = new Set(loja.itens.map((i) => i.grupo));
@@ -38,7 +50,7 @@ function cartao(i) {
   const preco = el("p", "loja__preco");
   preco.append(el("span", "loja__valor", vbucks(i.preco)));
   if (i.preco_normal > i.preco) preco.append(" ", el("s", "loja__antigo", i.preco_normal.toLocaleString("pt-BR")));
-  li.append(img, el("h2", "loja__nome", i.nome), el("p", "loja__tipo", i.tipo), preco);
+  li.append(img, el("h2", "loja__nome", i.nome), el("p", "loja__tipo", i.raridade ? `${i.tipo}, ${i.raridade}` : i.tipo), preco);
   if (i.sai) li.append(el("p", "loja__sai", `Fica até ${dia(i.sai)}`));
   return li;
 }
@@ -49,9 +61,13 @@ function desenhar() {
   let itens = loja.itens;
   if (tipo === "novos") itens = itens.filter((i) => i.entrou === loja.dia);
   else if (tipo !== "todos") itens = itens.filter((i) => i.grupo === tipo);
-  if (busca) itens = itens.filter((i) => sem_acento(`${i.nome} ${i.secao} ${i.tipo}`).includes(busca));
+  if (busca) itens = itens.filter((i) => sem_acento(`${i.nome} ${i.secao} ${i.tipo} ${i.raridade}`).includes(busca));
+  const ordem = ORDENS[params.get("ordem")] ? params.get("ordem") : "";
+  if (ordem) itens = [...itens].sort(ORDENS[ordem]);
+  $("#loja-ordem").value = ordem;
   const q = new URLSearchParams();
   if (tipo !== "todos") q.set("tipo", tipo);
+  if (ordem) q.set("ordem", ordem);
   if (busca) q.set("busca", params.get("busca"));
   history.replaceState(null, "", `/fortnite${q.toString() ? "?" + q : ""}`);
   $("#loja-total").textContent = itens.length ? `${itens.length} ${itens.length === 1 ? "item" : "itens"}` : "Nenhum item com esse nome na loja de hoje.";
@@ -65,6 +81,10 @@ async function iniciar() {
     $("#loja-total").textContent = "Não consegui carregar a loja agora. Tente de novo daqui a pouco, ou use %lojafortnite no chat.";
     return;
   }
+  $("#loja-ordem").addEventListener("change", (e) => {
+    e.target.value ? params.set("ordem", e.target.value) : params.delete("ordem");
+    desenhar();
+  });
   const campo = $("#loja-busca");
   campo.value = params.get("busca") || "";
   let espera;
