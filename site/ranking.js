@@ -19,11 +19,16 @@ const RANKINGS = {
   casas: { nome: "Casas de Hogwarts", comando: "%casas", canal: true, vazio: "Ninguém passou pelo Chapéu Seletor ainda. Use %chapeu" },
 };
 
-const tipo_pagina = location.pathname.split("/").filter(Boolean)[1] || "cookies";
-const atual = RANKINGS[tipo_pagina] ? tipo_pagina : "cookies";
-const cfg = RANKINGS[atual];
-const params = new URLSearchParams(location.search);
+// As abas trocam o ranking sem recarregar a página, e cada ranking baixado fica guardado aqui
 const cache = {};
+let atual, cfg, params;
+
+function ler_endereco() {
+  const tipo = location.pathname.split("/").filter(Boolean)[1] || "cookies";
+  atual = RANKINGS[tipo] ? tipo : "cookies";
+  cfg = RANKINGS[atual];
+  params = new URLSearchParams(location.search);
+}
 
 function link(kind, extra = {}) {
   const q = new URLSearchParams(extra);
@@ -36,6 +41,13 @@ function abas() {
     const a = el("a", "chip", r.nome);
     a.href = link(kind);
     if (kind === atual) a.setAttribute("aria-current", "page");
+    a.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // abrir em outra aba continua normal
+      e.preventDefault();
+      history.pushState(null, "", a.href);
+      ler_endereco(); abas(); desenhar();
+    });
+    a.addEventListener("pointerenter", () => dados(kind).catch(() => {}), { once: true }); // já vai baixando
     return a;
   }));
 }
@@ -50,18 +62,25 @@ function botoes(container, opcoes, escolhido, nome) {
   }));
 }
 
-async function dados() {
-  if (!cache[atual]) cache[atual] = await (await fetch(`/data/ranking/${atual}.json`, { cache: "no-cache" })).json();
-  return cache[atual];
+function dados(kind) {
+  if (!cache[kind]) cache[kind] = fetch(`/data/ranking/${kind}.json`, { cache: "no-cache" }).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).catch((erro) => { delete cache[kind]; throw erro; });
+  return cache[kind];
 }
 
+let rodada = 0;
 async function desenhar() {
+  const vez = ++rodada;
   let d;
-  try { d = await dados(); } catch {
+  try { d = await dados(atual); } catch {
+    if (vez !== rodada) return;
     $("#placar-titulo").textContent = "Não consegui carregar o ranking agora";
     $("#placar-rodape").textContent = `Tente de novo daqui a pouco, ou use ${cfg.comando} no chat.`;
     return;
   }
+  if (vez !== rodada) return; // outra aba foi clicada enquanto esta carregava
   const filtros = $("#ranking-filtros");
   filtros.hidden = !(cfg.tipos || cfg.canal || cfg.ordem);
 
@@ -112,5 +131,7 @@ function linha(nome, valor, badge) {
   return li;
 }
 
+window.addEventListener("popstate", () => { ler_endereco(); abas(); desenhar(); });
+ler_endereco();
 abas();
 desenhar();
