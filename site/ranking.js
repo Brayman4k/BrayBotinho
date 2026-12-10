@@ -7,6 +7,16 @@ function el(tag, cls, text) {
   return e;
 }
 
+// a lista nova entra com um deslize curto quando a aba muda (não ao digitar na busca nem na primeira vez)
+function animar_troca(no, chave) {
+  const antes = no.dataset.chave;
+  no.dataset.chave = chave;
+  if (antes === undefined || antes === chave) return;
+  no.classList.remove("troca");
+  void no.offsetWidth; // reinicia a animação
+  no.classList.add("troca");
+}
+
 const RANKINGS = {
   cookies: { nome: "Cookies", comando: "%top", tipos: { comidos: "Quem mais comeu", doados: "Quem mais doou", recebidos: "Quem mais recebeu" },
     valor: (l) => `${l[1]} ${l[1] === 1 ? "cookie" : "cookies"}`,
@@ -121,6 +131,7 @@ async function desenhar() {
   document.title = `${titulo.charAt(0).toUpperCase() + titulo.slice(1)}: rankings do BrayBotinho`;
 
   const lista = $("#placar-lista");
+  animar_troca(lista, [atual, tipo, canal, ordem, params.get("pagina") || ""].join("|"));
   if (atual === "casas") {
     const contagem = canal ? d.canais[canal] : d.geral;
     const casas = Object.entries(contagem || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));

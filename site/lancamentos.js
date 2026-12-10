@@ -7,6 +7,16 @@ function el(tag, cls, text) {
   return e;
 }
 
+// a lista nova entra com um deslize curto quando a aba muda (não ao digitar na busca nem na primeira vez)
+function animar_troca(no, chave) {
+  const antes = no.dataset.chave;
+  no.dataset.chave = chave;
+  if (antes === undefined || antes === chave) return;
+  no.classList.remove("troca");
+  void no.offsetWidth; // reinicia a animação
+  no.classList.add("troca");
+}
+
 const SEMANA = { esta: "Esta semana", proxima: "Semana que vem" };
 const PERIODO = { semana: "Da semana", mes: "Do mês", ano: "Do ano" };
 const LISTAS = {
@@ -139,6 +149,7 @@ async function desenhar() {
   const lista = $("#lanc-lista");
   lista.classList.toggle("placar__lista--sem-posicao", !cfg.ranking);
   const itens = (ano ? lista_dados.itens : (lista_dados.listas || {})[opcao]) || [];
+  animar_troca(lista, `${atual}|${opcao}|${ano}`);
   lista.replaceChildren(...(itens.length ? itens.map((i) => {
     const li = el("li", "placar__linha");
     // o espaço da linha fica com o span; o link é só o texto do nome

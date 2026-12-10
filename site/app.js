@@ -9,6 +9,16 @@ function el(tag, cls, text) {
   return e;
 }
 
+// a lista nova entra com um deslize curto quando a aba muda (não ao digitar na busca nem na primeira vez)
+function animar_troca(no, chave) {
+  const antes = no.dataset.chave;
+  no.dataset.chave = chave;
+  if (antes === undefined || antes === chave) return;
+  no.classList.remove("troca");
+  void no.offsetWidth; // reinicia a animação
+  no.classList.add("troca");
+}
+
 // ---------- comandos ----------
 function linha_comando(c, mostrar_cat) {
   const li = el("li", "cmd");
@@ -83,6 +93,7 @@ async function comandos() {
       lista.replaceChildren(el("li", "lista__vazia", `Nenhum comando com “${busca.value.trim()}”. Tente outra palavra.`));
       return;
     }
+    if (!termo) animar_troca(lista, atual || "inicio");
     const alvo = pagina_toda ? el("ul", "lista") : lista;
     alvo.replaceChildren(...itens.map((c) => linha_comando(c, Boolean(termo) || (!pagina_toda && !atual))));
     if (pagina_toda) {
@@ -197,3 +208,16 @@ async function apoio() {
 comandos();
 rankings();
 apoio();
+
+// ---------- home: os três passos sobem em sequência quando chegam na tela ----------
+// (sem script, ou com "reduzir movimento" no aparelho, eles já aparecem prontos)
+(() => {
+  const passos = document.querySelectorAll(".passos__lista .passo");
+  if (!passos.length || !("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.documentElement.classList.add("js-revela");
+  passos.forEach((p, i) => { p.style.setProperty("--i", i); p.classList.add("a-revelar"); });
+  const olho = new IntersectionObserver((vistos) => {
+    for (const v of vistos) if (v.isIntersecting) { v.target.classList.add("revelado"); olho.unobserve(v.target); }
+  }, { threshold: 0.25 });
+  passos.forEach((p) => olho.observe(p));
+})();

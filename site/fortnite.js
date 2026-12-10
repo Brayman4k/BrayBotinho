@@ -7,6 +7,16 @@ function el(tag, cls, text) {
   return e;
 }
 
+// a lista nova entra com um deslize curto quando a aba muda (não ao digitar na busca nem na primeira vez)
+function animar_troca(no, chave) {
+  const antes = no.dataset.chave;
+  no.dataset.chave = chave;
+  if (antes === undefined || antes === chave) return;
+  no.classList.remove("troca");
+  void no.offsetWidth; // reinicia a animação
+  no.classList.add("troca");
+}
+
 const TIPOS = { todos: "Tudo", novos: "Novos hoje", skins: "Skins", pacotes: "Pacotes", gestos: "Gestos", "acessórios": "Acessórios",
   picaretas: "Picaretas", planadores: "Planadores", carros: "Carros", "músicas": "Músicas", outros: "Outros" };
 const params = new URLSearchParams(location.search);
@@ -81,6 +91,7 @@ function desenhar() {
   $("#loja-total").textContent = itens.length ? `${itens.length} ${itens.length === 1 ? "item" : "itens"}` : "Nenhum item com esse nome na loja de hoje.";
   lista = itens;
   mostrados = 0;
+  animar_troca($("#loja-itens"), `${tipo}|${ordem}`);
   $("#loja-itens").replaceChildren();
   mais();
 }
