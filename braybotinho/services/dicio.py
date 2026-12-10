@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 import html
 import re
-from aiohttp import ClientSession
+
+from aiohttp import ClientSession, ClientTimeout
+
+from braybotinho.ext.logger import logger
+from braybotinho.services.dicionario_aberto import DicionarioAberto
 
 __all__ = ("Dicio",)
 
@@ -66,7 +70,7 @@ class Word:
 
     def __init__(self, page: str) -> None:
         self.page = page
-        self.label = Utils.text_between(self.page, "<h1", "</h1>")
+        self.label = Utils.remove_spaces(Utils.remove_tags(Utils.text_between(self.page, "<h1", "</h1>")))
 
     def __str__(self) -> str:
         return self.label
@@ -74,27 +78,31 @@ class Word:
     def __bool__(self) -> bool:
         return self.label != "Não encontrada"
 
+    def _section(self) -> str:
+        return Utils.text_between(self.page, 'class="significado', '</p>')
+
     def meaning(self) -> str:
-        html = Utils.text_between(page, 'class="significado', '</p>')
-        meaning = Utils.split_html_tag(html, 'span')
+        etymology, word_class = self.etymology(), self.word_class()
+        meaning = Utils.split_html_tag(self._section(), 'span')
         meaning = [Utils.remove_spaces(Utils.remove_tags(x)) for x in meaning]
-        meaning = " ".join([x for x in meaning if x and x != etymology]).replace(word_class, "").replace(etymology, "")
-        return meaning
+        meaning = " ".join([x for x in meaning if x and x != etymology])
+        if word_class:
+            meaning = meaning.replace(word_class, "")
+        if etymology:
+            meaning = meaning.replace(etymology, "")
+        return Utils.remove_spaces(meaning)
 
     def etymology(self) -> str:
-        html = Utils.text_between(page, 'class="significado', '</p>')
-        etymology = Utils.text_between(html, 'class="etim', '</span>')
-        etymology = Utils.remove_spaces(Utils.remove_tags(etymology))
-        return etymology
+        etymology = Utils.text_between(self._section(), 'class="etim', '</span>')
+        return Utils.remove_spaces(Utils.remove_tags(etymology))
 
     def word_class(self) -> str:
-        html = Utils.text_between(page, 'class="significado', '</p>')
-        word_class = Utils.text_between(html, 'class="cl', '</span>')
-        word_class = Utils.remove_spaces(Utils.remove_tags(word_class))
-        return word_class
+        word_class = Utils.text_between(self._section(), 'class="cl', '</span>')
+        return Utils.remove_spaces(Utils.remove_tags(word_class))
 
     def synonyms(self) -> str:
         synonyms = []
+        page = self.page
         if page.find('class="adicional sinonimos"') > -1:
             html = Utils.text_between(page, 'class="adicional sinonimos"', '</p>')
             while html.find('<a') > -1:
@@ -106,15 +114,52 @@ class Word:
 
 
 class Dicio:
+    """Confere se uma palavra existe no Dicio (dicio.com.br), que conhece plurais e verbos conjugados.
+
+    O Dicio não tem API: a página é lida como HTML. Se o site mudar ou sair do ar, a conferência
+    passa para o Dicionário Aberto (só formas básicas, como "bonito" e "falar"). Se os dois falharem,
+    `exists` levanta LookupError para o jogo avisar em vez de dar a vitória a qualquer palavra.
+    """
+
     def __init__(self, *, session: ClientSession = None) -> None:
-        self.session = session or ClientSession(raise_for_status=False)
+        self.session = session or ClientSession(
+            raise_for_status=False, headers={"User-Agent": "Mozilla/5.0 (BrayBotinho)"}, timeout=ClientTimeout(total=10)
+        )
+        self.fallback = DicionarioAberto()
+        self.cache: dict[str, bool] = {}
 
     async def close(self) -> None:
         await self.session.close()
+        await self.fallback.close()
 
     async def exists(self, *, query: str) -> bool:
-        query = Utils.remove_accents(query).lower()
-        async with self.session.get(url=f"http://www.dicio.com.br/{query}") as response:
-            data = await response.text()
-            page = html.unescape(data)
-            return bool(Word(page))
+        query = Utils.remove_accents(query.strip()).lower()
+        if not query or not re.fullmatch(r"[a-z-]+", query):
+            return False
+        if query in self.cache:
+            return self.cache[query]
+        try:
+            found = await self._dicio(query)
+        except Exception as error:
+            logger.warning(f"Dicio indisponível ({error!r}), usando o Dicionário Aberto para '{query}'")
+            found = None
+        if found is None:
+            try:
+                found = bool(await self.fallback.define(query, limit=1))
+            except Exception as error:
+                raise LookupError(f"não deu para conferir a palavra '{query}'") from error
+        self.cache[query] = found
+        return found
+
+    async def _dicio(self, query: str):
+        """True/False quando o Dicio responde do jeito esperado; None quando a resposta é estranha."""
+        async with self.session.get(f"https://www.dicio.com.br/{query}/") as response:
+            if response.status == 404:
+                return False
+            if response.status != 200:
+                return None
+            page = html.unescape(await response.text())
+        word = Word(page)
+        if not word.label:  # sem o título da palavra: o site mudou ou é uma página de erro
+            return None
+        return bool(word)

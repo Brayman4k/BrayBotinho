@@ -20,7 +20,7 @@ Implementados na v0.6.0 (10/12/2026).
   - `stalker.followage`. O endpoint novo, *Get Channel Followers*, só mostra se um usuário segue o canal quando o bot é moderador do canal ou tem autorização do streamer.
   - A regra de "mínimo de 50 seguidores" do `misc.join`. Passou a usar o `total` do endpoint novo, que é público.
   - Na migração, o `followage` passou a responder "ou eu não sou moderador do canal para conferir" quando a Twitch devolve a lista vazia.
-- [ ] **Dicio** (`services/dicio.py`): faz raspagem de HTML por `http://` e quebra se o layout do site mudar. Os métodos `meaning`, `etymology`, `word_class` e `synonyms` usam variáveis inexistentes (`page`, `etymology`); hoje só `exists` é usado pelos jogos.
+- [x] **Dicio** (`services/dicio.py`): faz raspagem de HTML por `http://` e quebra se o layout do site mudar. Os métodos `meaning`, `etymology`, `word_class` e `synonyms` usam variáveis inexistentes (`page`, `etymology`); hoje só `exists` é usado pelos jogos. (v0.21.1: HTTPS, conferência da página, reserva no Dicionário Aberto)
 - [x] **Google Translate não oficial** (`deep-translator`): parou em 10/12/2026 (o Google bloqueou o IP). Desde a v0.8.1 o `%t` cai para o MyMemory (sem chave, limite diário por IP) quando o Google falha.
 - [x] **CoinAPI**: o plano gratuito ficou bem limitado. Trocada pela AwesomeAPI (sem chave) na v0.8.0.
 - [x] **Wit.ai**: os lembretes com data dependiam dele. Desde a v0.8.0 o bot lê tempo e data sozinho; o Wit.ai fica só como reserva, se houver chaves.

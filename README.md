@@ -17,6 +17,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.21.1 (10/12/2026): conferência de palavras mais segura
+
+- **`%maiorpalavra` e `%maispalavras`**: a conferência das palavras no Dicio ficou mais segura:
+  - Agora usa HTTPS e só aceita a palavra quando a página do Dicio é a de uma palavra de verdade. Antes, uma página de erro do site contava como palavra válida.
+  - Se o Dicio sair do ar, a conferência passa para o Dicionário Aberto. Se os dois falharem, o jogo avisa que ficou sem resultado em vez de dar a vitória a qualquer palavra.
+  - As palavras são conferidas até 5 por vez e ficam guardadas, então o resultado sai mais rápido.
+- Corrigidas as partes do leitor do Dicio que usavam variáveis inexistentes (significado, classe, etimologia e sinônimos).
+
 ### v0.21.0 (10/12/2026): %apoiar
 
 - **`%apoiar`** (`%apoio`, `%pix`, `%doar`, `%doacao`, `%donate`, `%contribuir`, `%apoie`): mostra como apoiar o projeto com uma doação. A chave Pix e o link de doação ficam no `.env` (`SUPPORT_PIX` e `SUPPORT_URL`). Enquanto nenhum dos dois estiver definido, o bot só agradece. Use a chave aleatória do Pix, porque ela aparece no chat para todo mundo.

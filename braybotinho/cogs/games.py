@@ -140,7 +140,7 @@ class Game(Cog):
         finally:
             self.channels_on_game.remove(ctx.channel.name)
 
-    @helper("jogo da palavra mais comprida com determinada sílaba, dura 30 segundas")
+    @helper("jogo da palavra mais comprida com determinada sílaba, dura 30 segundos")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
     @command(aliases=["lw", "maiorpalavra"])
     async def longestword(self, ctx: Context) -> None:
@@ -164,15 +164,28 @@ class Game(Cog):
         except Exception:
             await ctx.send("fim de jogo, calculando o resultado...")
             corrects = sorted(corrects.items(), key=lambda x: len(x[0]), reverse=True)
-            for word, user in corrects:
-                if await self.dicio_api.exists(query=word):
-                    return await ctx.send(f'@{user} venceu com a palavra "{word}" 🏆')
-            else:
-                await ctx.send("sem vencedores, ninguém respondeu corretamente...")
+            try:
+                for word, user in corrects:
+                    if await self.dicio_api.exists(query=word):
+                        return await ctx.send(f'@{user} venceu com a palavra "{word}" 🏆')
+            except LookupError:
+                return await ctx.send("não consegui conferir as palavras no dicionário agora, o jogo ficou sem resultado 😕")
+            await ctx.send("sem vencedores, ninguém respondeu corretamente...")
         finally:
             self.channels_on_game.remove(ctx.channel.name)
 
-    @helper("jogo de mais palavras com determinada sílaba, dura 30 segundas")
+    async def valid_words(self, words: dict[str, str]) -> dict[str, str]:
+        """Só as palavras que existem, conferindo até 5 por vez no dicionário."""
+        limit = asyncio.Semaphore(5)
+
+        async def check(word: str) -> bool:
+            async with limit:
+                return await self.dicio_api.exists(query=word)
+
+        results = await asyncio.gather(*(check(word) for word in words))
+        return {word: user for (word, user), ok in zip(words.items(), results) if ok}
+
+    @helper("jogo de mais palavras com determinada sílaba, dura 30 segundos")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
     @command(aliases=["mw", "maispalavras"])
     async def mostword(self, ctx: Context) -> None:
@@ -195,7 +208,10 @@ class Game(Cog):
             await self.bot.wait_for_message(check, timeout=30)
         except Exception:
             await ctx.send("fim de jogo, calculando o resultado...")
-            corrects = {word: user for word, user in corrects.items() if await self.dicio_api.exists(query=word)}
+            try:
+                corrects = await self.valid_words(corrects)
+            except LookupError:
+                return await ctx.send("não consegui conferir as palavras no dicionário agora, o jogo ficou sem resultado 😕")
             if corrects:
                 corrects = sorted(Counter(corrects.values()).items(), key=lambda x: x[1], reverse=True)
                 user = corrects[0][0]

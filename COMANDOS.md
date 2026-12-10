@@ -112,8 +112,8 @@ Comandos para jogar no chat com outros usuários
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%hangman` | `%forca`, `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
-| `%longestword` | `%lw`, `%maiorpalavra` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
-| `%mostword` | `%maispalavras`, `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
+| `%longestword` | `%lw`, `%maiorpalavra` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundos |
+| `%mostword` | `%maispalavras`, `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundos |
 | `%quempokemon` | `%adivinhapokemon`, `%pokequiz`, `%qep`, `%quemeessepokemon` | quem é esse Pokémon? descubra pelas dicas (uma por minuto) e ganhe um cookie |
 
 ## Lançamentos
