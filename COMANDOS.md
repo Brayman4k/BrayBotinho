@@ -55,12 +55,14 @@ Comandos divertidos para interagir com outros usuários
 |---|---|---|
 | `%boga` | - | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
 | `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
+| `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a gigante <br>_uso: %grelo <nome_do_usuario|autor>_ |
 | `%hug` | - | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
 | `%kiss` | - | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |
 | `%love` | `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
 | `%pat` | - | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
 | `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario|autor>_ |
 | `%rankboga` | `%topboga` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores>_ |
+| `%rankgrelo` | `%topgrelo` | veja o ranking dos maiores (ou menores) %grelo do bot <br>_uso: %rankgrelo <maiores|menores>_ |
 | `%rankpenis` | `%toppenis` | veja o ranking dos maiores (ou menores) %penis do bot <br>_uso: %rankpenis <maiores|menores>_ |
 | `%slap` | - | dê um tapa em alguém do chat <br>_uso: %slap <nome_do_usuario>_ |
 | `%tinder` | `%crush`, `%match` | deslize no chat e veja com quem você dá match |

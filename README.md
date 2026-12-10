@@ -17,6 +17,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.5.0 (09/12/2026): %grelo
+
+- **`%grelo`**: no mesmo estilo do `%penis` e do `%boga`, mostra o tamanho do grelo (1 a 10 cm) com classificação de tímido a gigante. Pedido do chat do gatolloxx.
+- **`%rankgrelo`** (`%topgrelo`): ranking de quem já usou o `%grelo`, com as mesmas opções dos outros rankings (`menores`, `reverso` etc.).
+- Os rankings aceitam também `reverso` para inverter a ordem.
+
 ### v0.4.0 (09/12/2026): rankings
 
 - **`%rankpenis`** (`%toppenis`) e **`%rankboga`** (`%topboga`): ranking do maior para o menor entre quem já usou o próprio comando: `%penis` entra no `%rankpenis` e `%boga` entra no `%rankboga` (quem só foi marcado por outra pessoa não entra; quem usou `%unmention` fica de fora). Sem emoji no ranking, porque a Twitch trocava o 🍆 por `:eggplant:`. Com `menores` (ou `reverso`) a ordem inverte: `%rankpenis menores` e `%rankboga reverso`. Por enquanto mostram o top 5 no chat; quando `SITE_URL` estiver configurado, mostram o top 3 e o link do ranking completo no site (`/ranking/penis` e `/ranking/boga`). Os nomes aparecem sem `@` para não notificar ninguém. Uso limitado a uma vez a cada 30 segundos por canal.

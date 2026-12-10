@@ -42,6 +42,24 @@ def boga_rank(diameter: int) -> str:
     return next(rank for limit, rank in BOGA_RANKS if diameter <= limit)
 
 
+GRELO_RANKS = [
+    (2, "tímido 🙈"),
+    (4, "discreto 🤏"),
+    (6, "na média 😌"),
+    (8, "avantajado 😳"),
+    (10, "gigante 🌋"),
+]
+
+
+def grelo_length(name: str) -> int:
+    """1 a 10 cm; o prefixo faz o resultado não acompanhar o do %penis e o do %boga."""
+    return str_to_int(f"grelo:{name}") % 10 + 1
+
+
+def grelo_rank(length: int) -> str:
+    return next(rank for limit, rank in GRELO_RANKS if length <= limit)
+
+
 class Interact(Cog):
     """Interação
 
@@ -225,6 +243,24 @@ class Interact(Cog):
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
 
+    @helper("descubra o tamanho do grelo de alguém, de tímido a gigante")
+    @usage("para usar: %grelo <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command()
+    async def grelo(self, ctx: Context, name: Username = "") -> None:
+        name = name or ctx.author.name
+        if name == self.bot.nick:
+            return await ctx.reply("sou um bot, só tenho botão de power")
+        if name != ctx.author.name:
+            user = await self.bot.fetch_user_db(name)
+            if user and user.settings and not user.settings.mention:
+                return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+        if ctx.user:  # quem usa o comando entra no %rankgrelo
+            await asyncio.to_thread(ctx.user.join_ranking, "grelo")
+        length = grelo_length(name)
+        mention = "você" if name == ctx.author.name else f"@{name}"
+        return await ctx.reply(f"{mention} tem {length}cm de grelo: {grelo_rank(length)}")
+
     async def ranking(self, ctx: Context, order: str, *, kind: str, measure, describe) -> None:
         """Ranking de quem já usou o comando `kind` (menos quem usou %unmention).
 
@@ -270,6 +306,15 @@ class Interact(Cog):
     async def rankboga(self, ctx: Context, order: str = "") -> None:
         await self.ranking(
             ctx, order, kind="boga", measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})"
+        )
+
+    @helper("veja o ranking dos maiores (ou menores) %grelo do bot")
+    @usage("para usar: %rankgrelo <maiores|menores>")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["topgrelo"])
+    async def rankgrelo(self, ctx: Context, order: str = "") -> None:
+        await self.ranking(
+            ctx, order, kind="grelo", measure=grelo_length, describe=lambda cm: f"{cm}cm ({grelo_rank(cm).rsplit(' ', 1)[0]})"
         )
 
     @helper("dê um tapa em alguém do chat")
