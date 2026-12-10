@@ -3,9 +3,9 @@
 Use `%meme <modelo> <texto de cima> / <texto de baixo>`. O `/` (ou o `|`) separa as linhas de texto.
 Dá para usar o nome do modelo ou um dos apelidos em português.
 
-Exemplo: `%meme gb criar um meme no photosop / criar um meme no canva / criar um meme no paint / criar um meme no chat do braya`
+Exemplo: `%meme gb criar um meme no photoshop / criar um meme no canva / criar um meme no paint / criar um meme no chat do braya`
 
-<img src="docs/img/meme-exemplo.webp" alt="Meme do cérebro em 4 níveis feito com o %meme" width="300">
+<img src="docs/img/meme-exemplo.jpg" alt="Meme do cérebro em 4 níveis feito com o %meme" width="300">
 
 Os modelos vêm do [Memegen](https://memegen.link/) (209 no total). Também há uma galeria com exemplos em https://api.memegen.link/examples.
 
