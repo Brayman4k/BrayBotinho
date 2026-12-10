@@ -3,6 +3,8 @@ import asyncio
 import signal
 from contextlib import suppress
 
+from aiohttp.web_runner import GracefulExit
+
 from braybotinho import logger
 from braybotinho.bot import BrayBotinho
 
@@ -32,7 +34,9 @@ async def main() -> None:
 if __name__ == "__main__":
     try:
         asyncio.run(main())
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, GracefulExit):
+        # o servidor web da TwitchIO (aiohttp) também escuta o SIGINT e encerra com GracefulExit,
+        # que sai com código 1; aqui ele vira uma saída normal (o bot já fechou tudo antes)
         pass
     except BaseException:
         logger.exception("o bot saiu com erro")

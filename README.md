@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.31.1 (10/12/2026): desligamento sem falha, de verdade
+
+- A causa do "status=1" em todo reinício era o servidor web interno da TwitchIO, que sai com `GracefulExit` (código 1) ao receber o sinal de parada. Agora isso conta como saída normal.
+
 ### v0.31.0 (10/12/2026): ranking de apoiadores e rankings em páginas
 
 - **[Ranking de apoiadores](https://braybotinho.com.br/ranking/apoiadores)**: do mês (o padrão), do ano e de todos os tempos. Mostra só a ordem, quem apoiou mais primeiro, nunca os valores.
