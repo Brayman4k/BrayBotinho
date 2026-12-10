@@ -72,6 +72,8 @@ def simplify(entry: dict) -> dict:
         "lancado": added,
         "tipo": kind,
         "grupo": group,
+        # grupos extras para os filtros do site: um pacote com carro aparece também em "Carros"
+        "grupos": ["carros"] if group == "pacotes" and cars else [],
         "secao": ((entry.get("layout") or {}).get("name") or "Outros").strip(),
         "preco": entry.get("finalPrice", 0),
         "preco_normal": entry.get("regularPrice", 0),

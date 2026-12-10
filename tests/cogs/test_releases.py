@@ -47,3 +47,14 @@ async def test_fortnite_shop_highlights_and_search(bot, http, monkeypatch):
     assert found.startswith("Hey Ya! (Outkast) (500 V-Bucks, até 20/12) está na loja, em Músicas")
     missing = (await run(bot, "lojafortnite", name="peely"))[0]
     assert missing.startswith("peely não está na loja do Fortnite hoje")
+
+
+def test_fortnite_bundle_with_car_also_counts_as_car():
+    from braybotinho.services.fortnite import simplify
+
+    pacote = simplify({"bundle": {"name": "Pacote Mercedes"}, "cars": [{"name": "190E", "rarity": {"value": "rare"}}], "brItems": [{"name": "Skin"}]})
+    assert (pacote["grupo"], pacote["grupos"]) == ("pacotes", ["carros"])
+    so_skins = simplify({"bundle": {"name": "Pacote X"}, "brItems": [{"name": "Skin"}]})
+    assert so_skins["grupos"] == []
+    carro = simplify({"cars": [{"name": "Octane"}]})
+    assert (carro["grupo"], carro["grupos"]) == ("carros", [])

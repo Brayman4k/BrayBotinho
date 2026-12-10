@@ -36,7 +36,7 @@ const ORDENS = {
 
 function filtros() {
   const tipo = TIPOS[params.get("tipo")] ? params.get("tipo") : "todos";
-  const presentes = new Set(loja.itens.map((i) => i.grupo));
+  const presentes = new Set(loja.itens.flatMap((i) => [i.grupo, ...(i.grupos || [])]));
   $("#loja-filtros").replaceChildren(...Object.entries(TIPOS)
     .filter(([k]) => k === "todos" || k === "novos" || presentes.has(k))
     .map(([k, rotulo]) => {
@@ -67,7 +67,8 @@ function desenhar() {
   const busca = sem_acento(params.get("busca") || "");
   let itens = loja.itens;
   if (tipo === "novos") itens = itens.filter((i) => i.entrou === loja.dia);
-  else if (tipo !== "todos") itens = itens.filter((i) => i.grupo === tipo);
+  // "grupos" põe um pacote também na categoria do que vem dentro (ex.: pacote com carro em "Carros")
+  else if (tipo !== "todos") itens = itens.filter((i) => i.grupo === tipo || (i.grupos || []).includes(tipo));
   if (busca) itens = itens.filter((i) => sem_acento(`${i.nome} ${i.secao} ${i.tipo} ${i.raridade}`).includes(busca));
   const ordem = ORDENS[params.get("ordem")] ? params.get("ordem") : "";
   if (ordem) itens = [...itens].sort(ORDENS[ordem]);
