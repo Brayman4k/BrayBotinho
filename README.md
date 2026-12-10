@@ -32,7 +32,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 ### v0.34.0 (10/12/2026): dias no %math e os canais na home
 
 - **`%math` com dias**: a conversão de tempo agora vai de dias a segundos e volta: `%math 100 horas para dias` (dá "4,1667 dias (4d04h)"), `%math 2 dias para horas`, `%math 1 dia e 2 horas para minutos`, `%math 1000000 segundos para dias`.
-- **Canais na home do site**: a seção "Já está nestes canais" mostra os 12 maiores canais que usam o bot, com a foto e o número de seguidores na Twitch, do maior para o menor. O servidor atualiza a lista a cada hora (`scripts/site_data.py canais`), sem contar o canal do próprio bot.
+- **Canais na home do site**: a seção "Já está nestes canais" mostra os 12 maiores canais que usam o bot, com a foto e o número de seguidores na Twitch, do maior para o menor. O servidor atualiza a lista a cada hora (`scripts/site_data.py canais`, junto dos rankings), sem contar o canal do próprio bot.
 
 ### v0.33.0 (10/12/2026): casa de alguém e "já tenho" na loja do Fortnite
 

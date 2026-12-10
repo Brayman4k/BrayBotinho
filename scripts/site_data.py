@@ -321,6 +321,11 @@ def canais() -> None:
     from braybotinho.ext.database import db
     from braybotinho.services.igdb import IGDB
 
+    # roda junto dos rankings, a cada 5 minutos, mas só pergunta à Twitch uma vez por hora
+    arquivo = os.path.join(OUT, "canais.json")
+    if os.path.exists(arquivo) and datetime.now().timestamp() - os.path.getmtime(arquivo) < 55 * 60 and "--agora" not in sys.argv:
+        return
+
     linhas = db.fetchall("SELECT id, name FROM channels WHERE online = 1")
     ids = [r["id"] for r in linhas if str(r["id"]) != str(config.bot_id)]  # sem o canal do próprio bot
 
