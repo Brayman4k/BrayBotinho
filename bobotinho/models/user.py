@@ -301,6 +301,15 @@ class UserModel(DateTimeMixin):
     # ------------------------------------------------------------------ #
 
     @staticmethod
+    def mentionable_names() -> list[str]:
+        """Nomes de todos os usuários cadastrados, menos quem usou %unmention (base dos rankings por nome)."""
+        rows = db.fetchall(
+            "SELECT u.name FROM users u LEFT JOIN user_settings s ON s.user_id = u.id "
+            "WHERE COALESCE(s.unmention, 0) = 0"
+        )
+        return [row["name"] for row in rows]
+
+    @staticmethod
     def top_cookies(limit: int = 5) -> list[tuple[str, int]]:
         rows = db.fetchall(
             "SELECT u.name, c.count FROM cookies c JOIN users u ON u.id = c.user_id ORDER BY c.count DESC LIMIT ?",

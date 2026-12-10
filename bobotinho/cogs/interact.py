@@ -2,6 +2,7 @@
 import asyncio
 import random
 
+from bobotinho import config
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.convert import str_to_int
@@ -17,6 +18,24 @@ BOGA_RANKS = [
     (11, "folgado 🍩"),
     (13, "arrombado 🕳️"),
 ]
+
+
+def penis_length(name: str) -> int:
+    """5 a 32 cm, sempre o mesmo para o mesmo nome (cálculo do Bobotinho original)."""
+    return str_to_int(name) % 28 + 5
+
+
+def penis_emoji(length: int) -> str:
+    return "🤏" if length <= 13 else "🍌" if length <= 19 else "🍆"
+
+
+def boga_diameter(name: str) -> int:
+    """1 a 13 cm; o prefixo faz o resultado não acompanhar o do %penis."""
+    return str_to_int(f"boga:{name}") % 13 + 1
+
+
+def boga_rank(diameter: int) -> str:
+    return next(rank for limit, rank in BOGA_RANKS if diameter <= limit)
 
 
 class Interact(Cog):
@@ -175,8 +194,8 @@ class Interact(Cog):
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu só tenho pen drive")
-        length = str_to_int(name) % 28 + 5
-        emoji = "🤏" if length <= 13 else "🍌" if length <= 19 else "🍆"
+        length = penis_length(name)
+        emoji = penis_emoji(length)
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {length}cm {emoji}")
 
@@ -193,11 +212,46 @@ class Interact(Cog):
             if user and user.settings and not user.settings.mention:
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         # Como no %penis: o valor sai do nome, então é sempre o mesmo para a mesma pessoa
-        # (o prefixo faz o resultado não acompanhar o do %penis)
-        diameter = str_to_int(f"boga:{name}") % 13 + 1
-        rank = next(rank for limit, rank in BOGA_RANKS if diameter <= limit)
+        diameter = boga_diameter(name)
+        rank = boga_rank(diameter)
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
+
+    async def ranking(self, ctx: Context, *, title: str, path: str, measure, describe) -> None:
+        """Ranking dos usuários cadastrados (menos quem usou %unmention), do maior para o menor.
+
+        Sem site: top 5 no chat. Com SITE_URL: top 3 e o link do ranking completo.
+        """
+        names = await asyncio.to_thread(UserModel.mentionable_names)
+        names = [name for name in names if name != self.bot.nick]
+        if not names:
+            return await ctx.reply("ainda não tem ninguém no ranking")
+        ranked = sorted(names, key=lambda name: (-measure(name), name))
+        top = 3 if config.site_url else 5
+        # sem "@" para não notificar todo mundo do ranking
+        entries = " | ".join(f"{i}º {name} {describe(measure(name))}" for i, name in enumerate(ranked[:top], start=1))
+        reply = f"{title}: {entries}"
+        if config.site_url:
+            reply += f" | ranking completo: {config.site_url.rstrip('/')}/{path}"
+        return await ctx.reply(reply)
+
+    @helper("veja o ranking dos maiores %penis do bot")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["toppenis"])
+    async def rankpenis(self, ctx: Context) -> None:
+        await self.ranking(
+            ctx, title="maiores %penis".replace("%", ctx.prefix), path="ranking/penis",
+            measure=penis_length, describe=lambda cm: f"{cm}cm {penis_emoji(cm)}",
+        )
+
+    @helper("veja o ranking das maiores %boga do bot")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["topboga"])
+    async def rankboga(self, ctx: Context) -> None:
+        await self.ranking(
+            ctx, title="maiores %boga".replace("%", ctx.prefix), path="ranking/boga",
+            measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})",
+        )
 
     @helper("dê um tapa em alguém do chat")
     @usage("para usar: %slap <nome_do_usuario>")

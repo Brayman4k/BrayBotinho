@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.4.0 (09/12/2026): rankings
+
+- **`%rankpenis`** (`%toppenis`) e **`%rankboga`** (`%topboga`): ranking do maior para o menor entre todos os usuários que já usaram o bot (quem usou `%unmention` fica de fora). Por enquanto mostram o top 5 no chat; quando `SITE_URL` estiver configurado, mostram o top 3 e o link do ranking completo no site (`/ranking/penis` e `/ranking/boga`). Os nomes aparecem sem `@` para não notificar ninguém. Uso limitado a uma vez a cada 30 segundos por canal.
+
 ### v0.3.0 (09/12/2026): o bot sabe ir embora
 
 - **`%leave`** (atalhos `%part`, `%sair` e `%disconnect`): o streamer tira o bot do próprio canal, mandando o comando no próprio chat ou em qualquer chat em que o bot esteja. O canal sai do cadastro; os dados dos usuários (cookies, pets etc.) continuam. Para voltar, basta `%join`. O dono do bot pode tirar qualquer canal com `%leave <canal>`.
