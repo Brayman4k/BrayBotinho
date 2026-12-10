@@ -92,9 +92,12 @@ class FakeInternet:
 @pytest.fixture(autouse=True)
 def http(monkeypatch) -> FakeInternet:
     internet = FakeInternet()
+    real_request = aiohttp.ClientSession._request
 
     async def fake_request(self, method, str_or_url, **kwargs):
         url = str(str_or_url)
+        if url.startswith("http://127.0.0.1:"):  # servidores de teste locais (o painel) respondem de verdade
+            return await real_request(self, method, str_or_url, **kwargs)
         params = kwargs.get("params")
         internet.calls.append(NS(method=method.lower(), url=url, params=params, json=kwargs.get("json"), headers=kwargs.get("headers")))
         found = internet.find(url)

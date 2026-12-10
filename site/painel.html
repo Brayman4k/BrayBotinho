@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do streamer: BrayBotinho</title>
+<meta name="description" content="Entre com a Twitch para mudar as configurações do BrayBotinho no seu canal e liberar os rankings de bits e de subs de presente.">
+<meta property="og:title" content="BrayBotinho">
+<meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
+<meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.mode=t}catch(e){}</script>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<header class="topo">
+  <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
+  <nav class="barra" aria-label="Principal">
+    <div class="container barra__dentro">
+      <a class="marca" href="/" aria-label="BrayBotinho, voltar ao início"><img src="/img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <ul class="barra__links">
+        <li><a href="/comandos">Comandos</a></li>
+        <li><a href="/ranking/cookies">Rankings</a></li>
+        <li><a href="/lancamentos/jogos">Lançamentos</a></li>
+        <li><a href="/fortnite">Fortnite</a></li>
+        <li><a href="/gratis">Jogos grátis</a></li>
+        <li><a href="/#apoiar">Apoiar</a></li>
+      </ul>
+      <button class="tema" id="tema" type="button" aria-label="Mudar o tema" title="Mudar o tema">
+        <svg class="tema__lua" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="tema__sol" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener"><span>Adicionar<span class="so-largo"> ao meu canal</span></span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="pagina container" aria-labelledby="pagina-titulo">
+  <div class="pagina__cabeca">
+    <h1 id="pagina-titulo">Painel do streamer</h1>
+    <p class="lead">O bot funciona no seu chat sem entrar aqui. O painel é um extra: muda as configurações sem comandos e libera o <code>%topbits</code> e o <code>%topsubgifts</code>.</p>
+  </div>
+  <p class="aviso painel__erro" id="painel-erro" role="alert" hidden></p>
+
+  <section class="painel__entrar diecut" id="painel-entrar" aria-labelledby="entrar-titulo" hidden>
+    <h2 id="entrar-titulo">Entre com a sua conta da Twitch</h2>
+    <p>A Twitch vai pedir para o BrayBotinho ver duas coisas do seu canal: o ranking de bits e as assinaturas (para saber quem presenteou subs). Nada é publicado e nada muda no seu canal.</p>
+    <p>Para tirar o acesso, é só usar “Desconectar a conta” aqui, ou ir em Configurações &gt; Conexões na Twitch.</p>
+    <p><a class="btn btn--primario" href="/painel/entrar">Entrar com a Twitch</a></p>
+  </section>
+
+  <div class="painel" id="painel" hidden>
+    <div class="painel__conta">
+      <p>Você entrou como <strong id="painel-login"></strong>.</p>
+      <div class="painel__acoes">
+        <button class="btn btn--fantasma btn--curto" id="painel-sair" type="button">Sair</button>
+        <button class="btn btn--fantasma btn--curto" id="painel-desconectar" type="button">Desconectar a conta</button>
+      </div>
+    </div>
+
+    <section class="painel__bloco diecut" id="sem-bot" aria-labelledby="sem-bot-titulo" hidden>
+      <h2 id="sem-bot-titulo">O bot ainda não está no seu canal</h2>
+      <p>Digite <code>%join</code> no chat do braybotinho e volte aqui para mudar as configurações. Os rankings abaixo já funcionam.</p>
+      <p><a class="btn btn--fantasma" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Abrir o chat do bot</a></p>
+    </section>
+
+    <section class="painel__bloco diecut" id="bloco-ligado" aria-labelledby="ligado-titulo" hidden>
+      <h2 id="ligado-titulo">Bot no seu canal</h2>
+      <p id="ligado-texto"></p>
+      <p><button class="chip" id="ligado" type="button" aria-pressed="true">Bot ligado</button></p>
+    </section>
+
+    <section class="painel__bloco diecut" id="bloco-comandos" aria-labelledby="comandos-titulo" hidden>
+      <h2 id="comandos-titulo">Comandos</h2>
+      <p>Desligue os comandos que você não quer no seu chat. O mesmo que <code>%disable</code> e <code>%enable</code>.</p>
+      <div class="busca">
+        <label class="visually-hidden" for="comandos-busca">Buscar comando</label>
+        <input class="busca__campo" id="comandos-busca" type="search" placeholder="Buscar comando" autocomplete="off">
+      </div>
+      <p class="loja__total" id="comandos-total" aria-live="polite"></p>
+      <ul class="painel__comandos" id="comandos-lista"></ul>
+    </section>
+
+    <section class="painel__bloco diecut" aria-labelledby="bits-titulo">
+      <h2 id="bits-titulo">Quem mais deu bits</h2>
+      <nav class="chips" id="bits-periodos" aria-label="Período"></nav>
+      <ol class="placar__lista" id="bits-lista"></ol>
+      <p class="aviso">No chat: <code>%topbits</code> (ou <code>%topbits mes</code>, <code>semana</code>, <code>hoje</code>, <code>ano</code>).</p>
+    </section>
+
+    <section class="painel__bloco diecut" aria-labelledby="presentes-titulo">
+      <h2 id="presentes-titulo">Quem mais presenteou subs</h2>
+      <p class="aviso" id="presentes-total"></p>
+      <ol class="placar__lista" id="presentes-lista"></ol>
+      <p class="aviso">A Twitch só mostra os subs que estão ativos agora e quem os deu, não o histórico de presentes. No chat: <code>%topsubgifts</code>.</p>
+    </section>
+  </div>
+  <noscript><p class="aviso">Ative o JavaScript para usar o painel.</p></noscript>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p class="rodape__marca">Bray<span>Botinho</span></p>
+    <ul class="rodape__links">
+      <li><a href="https://www.twitch.tv/braybotinho" target="_blank" rel="noopener">twitch.tv/braybotinho</a></li>
+      <li><a href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código no GitHub</a></li>
+      <li><a href="/painel">Painel do streamer</a></li>
+      <li><a href="https://www.twitch.tv/brayman4k" target="_blank" rel="noopener">Feito por Brayman4k</a></li>
+    </ul>
+    <p class="rodape__legal">Continuação do Bobotinho. Não é afiliado à Twitch.</p>
+  </div>
+</footer>
+
+<script src="/painel.js" defer></script>
+<script src="/join.js" defer></script>
+<script src="/tema.js" defer></script>
+</body>
+</html>

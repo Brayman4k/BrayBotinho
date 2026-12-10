@@ -103,6 +103,13 @@ def rankings() -> None:
         por_canal = {canal: lista(canal) for canal in canais}
         write(f"ranking/{kind}.json", {"atualizado": agora, "geral": lista(), "canais": {c: l for c, l in por_canal.items() if l}})
 
+    # %aura: o saldo de cada um, geral e por canal
+    from braybotinho.cogs.zoeira import aura_ranking
+
+    canais_aura = [r["channel"] for r in db.fetchall("SELECT DISTINCT channel FROM aura_channels ORDER BY channel")]
+    aura_lista = lambda canal="": com_badge([[n, t] for n, t in aura_ranking(canal, limit=LIMITE) if n != "braybotinho"])
+    write("ranking/aura.json", {"atualizado": agora, "geral": aura_lista(), "canais": {c: l for c in canais_aura if (l := aura_lista(c))}})
+
     def casas(canal: str = "") -> dict:
         where, params = ("WHERE channel = ?", (canal,)) if canal else ("", ())
         rows = db.fetchall(f"SELECT house, COUNT(*) AS n FROM hogwarts_houses {where} GROUP BY house", params)

@@ -412,3 +412,19 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .canal__nome:hover { text-decoration: underline; text-underline-offset: 3px; }
 .canal__nome:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: 6px; }
 .canal__seguidores { margin: 0; color: var(--color-muted); font-size: var(--text-sm); font-weight: 700; }
+
+/* painel do streamer */
+.painel, .painel__entrar { display: grid; gap: var(--space-xl); max-width: 760px; }
+.painel[hidden], .painel__entrar[hidden], .painel__bloco[hidden], .painel__erro[hidden] { display: none; }
+.painel__entrar, .painel__bloco { padding: var(--space-xl); background: var(--color-white); display: grid; gap: var(--space-md); }
+.painel__entrar p, .painel__bloco p, .painel__conta p { margin: 0; }
+.painel__bloco h2, .painel__entrar h2 { font-size: var(--text-2xl); }
+.painel__conta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
+.painel__acoes { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.painel__erro { margin: 0; color: var(--color-error); font-weight: 700; }
+.painel__comandos { list-style: none; margin: 0; padding: 0; display: grid; max-height: 32rem; overflow-y: auto; }
+.painel__comando { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-xs) 0; border-top: 1px solid var(--color-rule); }
+.painel__comando-texto { flex: 1; min-width: 0; display: grid; }
+.painel__comando-nome { font-weight: 700; overflow-wrap: anywhere; }
+.painel__comando-ajuda { color: var(--color-muted); font-size: var(--text-sm); }
+.painel__comando .chip { flex: none; min-width: 7.5rem; }

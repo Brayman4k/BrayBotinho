@@ -29,6 +29,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.36.0 (10/12/2026): painel do streamer, %topbits, %topsubgifts e aura acumulada
+
+- **Painel do streamer** (`/painel` no site): o streamer entra com a conta da Twitch e, sem comandos, liga ou pausa o bot no canal e desliga os comandos que não quer (o mesmo do `%stop`, `%start`, `%disable` e `%enable`), além de ver os rankings de bits e de subs de presente. **Não é preciso entrar para usar o bot**: o painel só adiciona funções. A Twitch pede só para ver o ranking de bits e as assinaturas do canal; "Desconectar a conta" apaga e revoga a autorização. O painel roda dentro do bot (só em `127.0.0.1`, atrás do Caddy) e liga com `PAINEL_SECRET` e `SITE_URL` no `.env`; o endereço `SITE_URL/painel/callback` precisa estar cadastrado no app do dev.twitch.tv.
+- **`%topbits`** (`%rankbits`, `%topcheers`, `%maisbits`): quem mais deu bits no canal, desde sempre ou `hoje`, `semana`, `mes` e `ano`. Usa o histórico completo da Twitch.
+- **`%topsubgifts`** (`%topgifts`, `%topsubs`, `%rankgifts`, `%maissubs`): quem presenteou mais subs entre os que estão ativos agora (a Twitch não mostra o histórico de presentes).
+- Os dois só funcionam depois que o streamer entra no painel; antes disso, o bot explica como liberar.
+- **Aura acumulada**: o `%aura` soma os pontos de cada dia num saldo. A primeira vez no dia farma (ou perde) a aura do dia; as outras mostram o que já foi farmado e o saldo. **`%rankaura`** (`%topaura`) mostra quem tem mais (ou menos) aura no canal ou em todos (`geral`), e o site ganhou a aba de aura nos rankings.
+
 ### v0.35.0 (10/12/2026): comandos de zoeira
 
 Nova categoria **Zoeira**, no estilo do `%love` e do `%hate`: o resultado de cada pessoa fica fixo durante o dia e muda à meia-noite. Todos aceitam um nome (`%larp fulano`) ou, sozinhos, falam de quem usou. Quem optou por não ser mencionado fica de fora.

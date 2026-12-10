@@ -145,6 +145,21 @@ CREATE TABLE IF NOT EXISTS hogwarts_houses (
     created_on  TEXT NOT NULL
 );
 
+-- %aura: o saldo de cada pessoa, somando os pontos de cada dia (o dia só conta uma vez)
+CREATE TABLE IF NOT EXISTS aura (
+    user_id     TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    total       INTEGER NOT NULL DEFAULT 0,
+    last_day    TEXT NOT NULL DEFAULT '',
+    last_points INTEGER NOT NULL DEFAULT 0,
+    updated_on  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS aura_channels (
+    user_id     TEXT NOT NULL,
+    channel     TEXT NOT NULL,
+    PRIMARY KEY (user_id, channel)
+);
+
 -- em qual canal cada um usou o comando (o ranking padrão é o do canal; "geral" usa a tabela acima)
 CREATE TABLE IF NOT EXISTS ranking_channel_participants (
     kind        TEXT NOT NULL,

@@ -13,6 +13,15 @@ Comandos para os moderadores do canal controlarem o bot
 | `%start` | - | despause o bot |
 | `%stop` | - | pause o bot |
 
+## Canal
+
+Rankings de bits e de subs de presente do canal (o streamer libera no painel do site)
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%topbits` | `%maisbits`, `%rankbits`, `%topcheer`, `%topcheers` | veja quem mais deu bits no canal (hoje, na semana, no mês, no ano ou desde sempre) <br>_uso: %topbits <hoje\|semana\|mes\|ano\|geral>_ <br>exemplos: `%topbits` (desde sempre); `%topbits mes` (neste mês) |
+| `%topsubgifts` | `%maissubs`, `%rankgifts`, `%topgift`, `%topgifts`, `%topsubgift`, `%topsubs` | veja quem presenteou mais subs que estão ativos no canal <br>_uso: %topsubgifts_ |
+
 ## Casamento
 
 Use cookies para se casar com alguém (não, não há poligamia... por enquanto)
@@ -268,9 +277,10 @@ Larp, aura, delulu, red flag e sigma (um resultado por pessoa a cada dia) e roas
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%aura` | - | veja quantos pontos de aura alguém ganhou ou perdeu hoje <br>_uso: %aura <nome_do_usuario\|autor>_ |
+| `%aura` | - | farme (ou perca) aura uma vez por dia e veja o saldo de aura de alguém <br>_uso: %aura <nome_do_usuario\|autor>_ <br>exemplos: `%aura` (farma a sua aura de hoje e mostra o seu saldo); `%aura fulano` (a aura de hoje do fulano) |
 | `%delulu` | `%iludida`, `%iludido` | veja quanto alguém está delulu (iludido) hoje, de 1 a 100% <br>_uso: %delulu <nome_do_usuario\|autor>_ |
 | `%larp` | `%larpando` | descubra de quem alguém está larpando hoje e o nível de larp <br>_uso: %larp <nome_do_usuario\|autor>_ <br>exemplos: `%larp` (o seu larp de hoje); `%larp fulano` (o larp do fulano hoje) |
+| `%rankaura` | `%topaura` | veja quem tem mais (ou menos) aura no canal ou em todos os canais <br>_uso: %rankaura <maiores\|menores> <geral>_ <br>exemplos: `%rankaura` (quem tem mais aura neste canal); `%rankaura menores` (quem tem menos aura neste canal); `%rankaura geral` (quem tem mais aura em todos os canais) |
 | `%redflag` | `%bandeiravermelha`, `%flag` | descubra a red flag de alguém hoje <br>_uso: %redflag <nome_do_usuario\|autor>_ |
 | `%roast` | `%flame`, `%zoar` | o bot dá uma zoada em alguém (uma diferente a cada vez) <br>_uso: %roast <nome_do_usuario\|autor>_ <br>exemplos: `%roast fulano` (zoa o fulano); `%roast` (zoa você mesmo) |
 | `%sigma` | `%alfa`, `%beta` | descubra se alguém é sigma, alfa, beta ou NPC hoje <br>_uso: %sigma <nome_do_usuario\|autor>_ |

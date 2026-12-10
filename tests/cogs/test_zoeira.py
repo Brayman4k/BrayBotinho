@@ -18,7 +18,7 @@ def module(bot):
     return bot.get_command("larp")._callback.__globals__
 
 
-@pytest.mark.parametrize("name", [c for c in COMMANDS if c != "roast"])
+@pytest.mark.parametrize("name", [c for c in COMMANDS if c not in ("roast", "aura")])
 async def test_fixed_during_the_day_and_changes_between_days(bot, monkeypatch, nobody_on_twitch, name):
     zoeira = module(bot)
     answers = set()
@@ -63,3 +63,26 @@ async def test_roast_changes_every_time_without_quick_repeats(bot, nobody_on_twi
     replies = [(await run(bot, "roast", name="ana"))[0] for _ in range(40)]
     assert len(set(replies)) == 40
     assert all(r.startswith("@ana, ") for r in replies)
+
+
+async def test_aura_adds_once_a_day_and_keeps_a_balance(bot, monkeypatch):
+    from types import SimpleNamespace as NS
+
+    async def fetch_user(name=None, id=None):
+        return NS(id=900, name=name)
+
+    monkeypatch.setattr(bot, "fetch_user", fetch_user)
+    zoeira = module(bot)
+    monkeypatch.setitem(zoeira, "aura_points", lambda name: {"2026-12-01": 500, "2026-12-02": -200}[zoeira["today"]()])
+    monkeypatch.setitem(zoeira, "today", lambda: "2026-12-01")
+    first = (await run(bot, "aura", name="ana"))[0]
+    assert first.startswith("@ana ganhou +500 de aura hoje") and first.endswith("saldo: +500 de aura")
+    assert (await run(bot, "aura", name="ana"))[0] == "@ana já farmou +500 de aura hoje, volte amanhã | saldo: +500 de aura"
+    monkeypatch.setitem(zoeira, "today", lambda: "2026-12-02")
+    second = (await run(bot, "aura", name="ana"))[0]
+    assert second.startswith("@ana perdeu 200 de aura hoje") and second.endswith("saldo: +300 de aura")
+    assert (await run(bot, "aura", name="ana"))[0] == "@ana já perdeu 200 de aura hoje, volte amanhã | saldo: +300 de aura"
+    reply = (await run(bot, "rankaura", channel="canal"))[0]
+    assert reply.startswith("mais aura do canal: 1º ") and "º ana +300" in reply
+    assert "º ana +300" in (await run(bot, "rankaura", order="geral", channel="outro"))[0]
+    assert (await run(bot, "rankaura", channel="outro"))[0] == "ninguém deste canal farmou aura ainda, use %aura"

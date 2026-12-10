@@ -66,6 +66,7 @@ class BrayBotinho(Bot):
             **kwargs,
         )
         self.channels: dict[str, ChannelModel] = {}
+        self.painel = None  # painel do streamer no site (braybotinho.web.painel), se configurado
         # canal -> ID da inscrição EventSub do chat (equivale a "estar conectado" no IRC)
         self.joined: dict[str, str] = {}
         self._check_channels_started = False
@@ -241,10 +242,23 @@ class BrayBotinho(Bot):
             self._flush_activity_started = True
         channels = await asyncio.to_thread(lambda: list(ChannelModel.all()))
         self.channels = {channel.name: channel for channel in channels}
+        await self._start_painel()
         if self.bot_id not in self.tokens:
             return self._log_oauth_instructions()
         await self.join_all_channels()
         self._start_check_channels()
+
+    async def _start_painel(self) -> None:
+        if self.painel or not (config.painel_secret and config.site_url):
+            return
+        from braybotinho.web.painel import Painel
+
+        try:
+            self.painel = Painel(self, secret=config.painel_secret, site_url=config.site_url, port=config.painel_port)
+            await self.painel.start()
+        except Exception as error:  # o bot funciona sem o painel
+            logger.error(f"não deu para ligar o painel do site: {error}")
+            self.painel = None
 
     def _start_check_channels(self) -> None:
         if not self._check_channels_started:
@@ -285,6 +299,8 @@ class BrayBotinho(Bot):
         if self._flush_activity_started:
             self.flush_activity_routine.cancel()
             self._flush_activity_started = False
+        if self.painel:
+            await self.painel.stop()
         await super().close(**options)
         try:  # o que ainda não foi gravado não se perde ao desligar
             flush_activity()

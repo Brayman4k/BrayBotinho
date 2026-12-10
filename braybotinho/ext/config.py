@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.35.0")
+    version = (os.environ.get("VERSION") or "0.36.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -38,6 +38,9 @@ class Config:
 
     webhook_url = (os.environ.get("DISCORD_WEBHOOK_URL") or "")
     site_url = (os.environ.get("SITE_URL") or "")
+    # painel do streamer no site (login com a Twitch): só liga com PAINEL_SECRET e SITE_URL no .env
+    painel_secret = (os.environ.get("PAINEL_SECRET") or "")
+    painel_port = int((os.environ.get("PAINEL_PORT") or "4380"))
     # Sem site, os links ficam vazios e os comandos respondem sem eles
     doc_url = (os.environ.get("DOC_URL") or (f"{site_url.rstrip('/')}/comandos" if site_url else ""))
     invite_url = (os.environ.get("INVITE_URL") or (site_url if site_url else ""))

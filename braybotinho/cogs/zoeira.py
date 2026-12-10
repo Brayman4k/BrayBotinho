@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """Comandos de zoeira no estilo do %love e do %hate: o resultado de cada pessoa fica fixo durante o dia
 e muda à meia-noite, para o chat poder zoar a mesma resposta o dia inteiro."""
+import asyncio
 import hashlib
 import random
 from collections import deque
 
 from braybotinho.bot import BrayBotinho
-from braybotinho.cogs.interact import daily_percentage, today
+from braybotinho.cogs.interact import RANKING_GLOBAL, RANKING_LARGEST, RANKING_SMALLEST, daily_percentage, ranking_link, today
+from braybotinho.ext.database import db, to_db_datetime
+from braybotinho.utils.time import datetime
 from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, examples, helper, usage
 
 LARPS = [
@@ -242,6 +245,46 @@ def daily_pick(key: str, options: list):
     return options[int(digest, 16) % len(options)]
 
 
+def aura_points(name: str) -> int:
+    """Os pontos de aura do dia: de -10.000 a +10.000, em passos de 50, fixos durante o dia."""
+    return (daily_percentage(f"aura:{name}") * 200 - 10_000) // 50 * 50
+
+
+def farm_aura(user_id: str, name: str, channel: str, points: int) -> tuple[int, bool]:
+    """Soma os pontos do dia ao saldo, só na primeira vez do dia. Devolve (saldo, se já tinha farmado hoje)."""
+    day = today()
+    row = db.fetchone("SELECT total, last_day FROM aura WHERE user_id = ?", (user_id,))
+    now = to_db_datetime(datetime.utcnow())
+    db.execute("INSERT OR IGNORE INTO aura_channels (user_id, channel) VALUES (?, ?)", (user_id, channel))
+    if row and row["last_day"] == day:
+        db.execute("UPDATE aura SET name = ? WHERE user_id = ?", (name, user_id))
+        return row["total"], True
+    total = (row["total"] if row else 0) + points
+    db.execute(
+        "INSERT INTO aura (user_id, name, total, last_day, last_points, updated_on) VALUES (?, ?, ?, ?, ?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, total = excluded.total, last_day = excluded.last_day, "
+        "last_points = excluded.last_points, updated_on = excluded.updated_on",
+        (user_id, name, total, day, points, now),
+    )
+    return total, False
+
+
+def aura_ranking(channel: str = "", smallest: bool = False, limit: int = 5) -> list[tuple[str, int]]:
+    """Saldos de aura (do canal, ou de todos), menos quem usou %unmention; desempate em ordem alfabética."""
+    join, params = ("JOIN aura_channels c ON c.user_id = a.user_id AND c.channel = ?", [channel]) if channel else ("", [])
+    rows = db.fetchall(
+        f"SELECT a.name, a.total FROM aura a {join} LEFT JOIN user_settings s ON s.user_id = a.user_id "
+        f"WHERE COALESCE(s.unmention, 0) = 0 ORDER BY a.total {'ASC' if smallest else 'DESC'}, a.name LIMIT ?",
+        (*params, limit),
+    )
+    return [(row["name"], row["total"]) for row in rows]
+
+
+def aura_text(points: int, sign: bool = True) -> str:
+    text = f"{abs(points):,}".replace(",", ".")
+    return (("+" if points >= 0 else "−") + text) if sign else text
+
+
 def level(percentage: int, levels: list[tuple[int, str]]) -> str:
     return next(comment for limit, comment in levels if percentage <= limit)
 
@@ -301,8 +344,9 @@ class Zoeira(Cog):
         recent.append(line)
         return await ctx.reply(f"{who}, {line} 🔥" if who != "você" else f"{line} 🔥")
 
-    @helper("veja quantos pontos de aura alguém ganhou ou perdeu hoje")
+    @helper("farme (ou perca) aura uma vez por dia e veja o saldo de aura de alguém")
     @usage("para usar: %aura <nome_do_usuario|autor>")
+    @examples(("%aura", "farma a sua aura de hoje e mostra o seu saldo"), ("%aura fulano", "a aura de hoje do fulano"))
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def aura(self, ctx: Context, name: Username = "") -> None:
@@ -312,15 +356,55 @@ class Zoeira(Cog):
         if not found:
             return None
         name, who = found
-        # de -10.000 a +10.000, em passos de 50
-        points = (daily_percentage(f"aura:{name}") * 200 - 10_000) // 50 * 50
+        if who == "você":
+            user_id = str(ctx.author.id)
+        else:
+            twitch_user = await self.bot.fetch_user(name)
+            if not twitch_user:
+                return await ctx.reply(f"não achei ninguém chamado @{name} na Twitch")
+            user_id = str(twitch_user.id)
+        points = aura_points(name)
+        total, already = await asyncio.to_thread(farm_aura, user_id, name, ctx.channel.name, points)
+        total_text = f"saldo: {aura_text(total)} de aura"
+        if already:
+            done = "farmou" if points >= 0 else "perdeu"
+            return await ctx.reply(f"{who} já {done} {aura_text(points, sign=points >= 0)} de aura hoje, volte amanhã | {total_text}")
         if points >= 0:
             reason = daily_pick(f"aura-motivo:{name}", AURA_UP)
-            text = f"+{points:,}".replace(",", ".")
-            return await ctx.reply(f"{who} ganhou {text} de aura hoje ✨ ({reason})")
+            return await ctx.reply(f"{who} ganhou {aura_text(points)} de aura hoje ✨ ({reason}) | {total_text}")
         reason = daily_pick(f"aura-motivo:{name}", AURA_DOWN)
-        text = f"{-points:,}".replace(",", ".")
-        return await ctx.reply(f"{who} perdeu {text} de aura hoje 📉 ({reason})")
+        return await ctx.reply(f"{who} perdeu {aura_text(points, sign=False)} de aura hoje 📉 ({reason}) | {total_text}")
+
+    @helper("veja quem tem mais (ou menos) aura no canal ou em todos os canais")
+    @usage("para usar: %rankaura <maiores|menores> <geral>")
+    @examples(
+        ("%rankaura", "quem tem mais aura neste canal"),
+        ("%rankaura menores", "quem tem menos aura neste canal"),
+        ("%rankaura geral", "quem tem mais aura em todos os canais"),
+    )
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["topaura"])
+    async def rankaura(self, ctx: Context, *, order: str = "") -> None:
+        smallest = everywhere = False
+        for word in order.lower().split():
+            if word in RANKING_SMALLEST:
+                smallest = True
+            elif word in RANKING_GLOBAL:
+                everywhere = True
+            elif word not in RANKING_LARGEST:
+                return await ctx.reply(f"para usar: {ctx.prefix}rankaura <maiores|menores> <geral>")
+        channel = "" if everywhere else ctx.channel.name
+        ranked = await asyncio.to_thread(aura_ranking, channel, smallest)
+        if not ranked:
+            where = "" if everywhere else " deste canal"
+            return await ctx.reply(f"ninguém{where} farmou aura ainda, use {ctx.prefix}aura")
+        title = f"{'menos' if smallest else 'mais'} aura {'(geral)' if everywhere else 'do canal'}"
+        # sem "@" para não notificar todo mundo do ranking
+        entries = " | ".join(f"{i}º {n} {aura_text(t)}" for i, (n, t) in enumerate(ranked, start=1))
+        query = [f"canal={channel}"] if channel else []
+        if smallest:
+            query.append("ordem=menores")
+        return await ctx.reply(f"{title}: {entries}{ranking_link('ranking/aura' + ('?' + '&'.join(query) if query else ''))}")
 
     @helper("veja quanto alguém está delulu (iludido) hoje, de 1 a 100%")
     @usage("para usar: %delulu <nome_do_usuario|autor>")

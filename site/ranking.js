@@ -28,6 +28,8 @@ const RANKINGS = {
   boga: { nome: "%boga", comando: "%rankboga", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %boga aqui ainda" },
   grelo: { nome: "%grelo", comando: "%rankgrelo", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %grelo aqui ainda" },
   biceps: { nome: "%biceps", comando: "%rankbiceps", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %biceps aqui ainda" },
+  aura: { nome: "%aura", comando: "%rankaura", canal: true, ordem: true,
+    valor: (l) => `${l[1] < 0 ? "−" : "+"}${new Intl.NumberFormat("pt-BR").format(Math.abs(l[1]))} de aura`, vazio: "Ninguém farmou aura aqui ainda. Use %aura" },
   apoiadores: { nome: "Apoiadores", comando: "%apoiar", tipos: { mensal: "Do mês", anual: "Do ano", geral: "De todos os tempos" },
     titulo: (tipo) => `Maiores apoiadores ${{ mensal: "do mês", anual: "do ano", geral: "de todos os tempos" }[tipo]}`,
     valor: () => "", vazio: (tipo) => `Ninguém apoiou o bot ${tipo === "mensal" ? "neste mês" : tipo === "anual" ? "neste ano" : ""} ainda. Veja como em %apoiar`.replace("  ", " ") },
