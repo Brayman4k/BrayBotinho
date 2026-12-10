@@ -53,6 +53,7 @@ Comandos divertidos para interagir com outros usuários
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
+| `%boga` | - | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
 | `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
 | `%hug` | - | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
 | `%kiss` | - | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |

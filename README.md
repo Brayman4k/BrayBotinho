@@ -21,6 +21,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 - **`%leave`** (atalhos `%part`, `%sair` e `%disconnect`): o streamer tira o bot do próprio canal, mandando o comando no próprio chat ou em qualquer chat em que o bot esteja. O canal sai do cadastro; os dados dos usuários (cookies, pets etc.) continuam. Para voltar, basta `%join`. O dono do bot pode tirar qualquer canal com `%leave <canal>`.
 - **`%sadcat`**: 21 das 341 fotos tinham sido apagadas do Imgur e o bot mandava link quebrado. Saíram da lista (ficaram 320), e o script `scripts/check_sadcats.py --prune` refaz essa limpeza quando precisar.
+- **`%boga`**: no estilo do `%penis`, mostra o diâmetro (1 a 25 cm) com classificação de apertadinho a arrombado. Sempre o mesmo valor para a mesma pessoa; quem usou `%unmention` não pode ser alvo.
 
 ### v0.2.0 (09/12/2026): primeiro comando novo
 

@@ -9,6 +9,16 @@ from bobotinho.models.user import UserModel
 from bobotinho.utils.rand import random_choice
 
 
+# %boga: (diâmetro máximo em cm, classificação)
+BOGA_RANKS = [
+    (3, "apertadinho 🔒"),
+    (7, "justinho 🤏"),
+    (12, "experiente 😳"),
+    (18, "folgado 🍩"),
+    (25, "arrombado 🕳️"),
+]
+
+
 class Interact(Cog):
     """Interação
 
@@ -169,6 +179,25 @@ class Interact(Cog):
         emoji = "🤏" if length <= 13 else "🍌" if length <= 19 else "🍆"
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {length}cm {emoji}")
+
+    @helper("descubra o diâmetro da boga de alguém, de apertadinho a arrombado")
+    @usage("para usar: %boga <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command()
+    async def boga(self, ctx: Context, name: Username = "") -> None:
+        name = name or ctx.author.name
+        if name == self.bot.nick:
+            return await ctx.reply("sou um bot, só tenho entrada USB")
+        if name != ctx.author.name:
+            user = await self.bot.fetch_user_db(name)
+            if user and user.settings and not user.settings.mention:
+                return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+        # Como no %penis: o valor sai do nome, então é sempre o mesmo para a mesma pessoa
+        # (o prefixo faz o resultado não acompanhar o do %penis)
+        diameter = str_to_int(f"boga:{name}") % 25 + 1
+        rank = next(rank for limit, rank in BOGA_RANKS if diameter <= limit)
+        mention = "você" if name == ctx.author.name else f"@{name}"
+        return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
 
     @helper("dê um tapa em alguém do chat")
     @usage("para usar: %slap <nome_do_usuario>")
