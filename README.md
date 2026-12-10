@@ -17,6 +17,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.9.1 (10/12/2026): %biceps
+
+- **`%biceps`** (`%bíceps`, `%braco`, `%braço`): no estilo do `%penis`, mostra o bíceps (20 a 55 cm) com classificação: frango 🐔, normal 🙂, marombeiro 💪, bombado 🏋️ ou monstro 🦍.
+- **`%rankbiceps`** (`%topbiceps`): ranking de quem já usou o `%biceps`, com as mesmas opções dos outros rankings (`menores`, `reverso`).
+
 ### v0.9.0 (10/12/2026): lançamentos de jogos
 
 - **`%jogos`** (`%lancamentosjogos`): jogos que lançam nesta semana (segunda a domingo), os mais aguardados primeiro.

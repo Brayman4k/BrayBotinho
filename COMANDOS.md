@@ -53,6 +53,7 @@ Comandos divertidos para interagir com outros usuários
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
+| `%biceps` | `%braco`, `%braço`, `%bíceps` | descubra o tamanho do bíceps de alguém, de frango a monstro <br>_uso: %biceps <nome_do_usuario|autor>_ |
 | `%boga` | - | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
 | `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
 | `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a maior que meu pau <br>_uso: %grelo <nome_do_usuario|autor>_ |
@@ -61,6 +62,7 @@ Comandos divertidos para interagir com outros usuários
 | `%love` | `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
 | `%pat` | - | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
 | `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario|autor>_ |
+| `%rankbiceps` | `%topbiceps` | veja o ranking dos maiores (ou menores) %biceps do bot <br>_uso: %rankbiceps <maiores|menores>_ |
 | `%rankboga` | `%topboga` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores>_ |
 | `%rankgrelo` | `%topgrelo` | veja o ranking dos maiores (ou menores) %grelo do bot <br>_uso: %rankgrelo <maiores|menores>_ |
 | `%rankpenis` | `%toppenis` | veja o ranking dos maiores (ou menores) %penis do bot <br>_uso: %rankpenis <maiores|menores>_ |

@@ -66,6 +66,24 @@ def grelo_rank(length: int) -> str:
     return next(rank for limit, rank in GRELO_RANKS if length <= limit)
 
 
+BICEPS_RANKS = [
+    (26, "frango 🐔"),
+    (33, "normal 🙂"),
+    (40, "marombeiro 💪"),
+    (47, "bombado 🏋️"),
+    (55, "monstro 🦍"),
+]
+
+
+def biceps_size(name: str) -> int:
+    """20 a 55 cm de circunferência; o prefixo faz o resultado não acompanhar os outros comandos."""
+    return str_to_int(f"biceps:{name}") % 36 + 20
+
+
+def biceps_rank(size: int) -> str:
+    return next(rank for limit, rank in BICEPS_RANKS if size <= limit)
+
+
 class Interact(Cog):
     """Interação
 
@@ -267,6 +285,24 @@ class Interact(Cog):
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {length}cm de grelo: {grelo_rank(length)}")
 
+    @helper("descubra o tamanho do bíceps de alguém, de frango a monstro")
+    @usage("para usar: %biceps <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["bíceps", "braco", "braço"])
+    async def biceps(self, ctx: Context, name: Username = "") -> None:
+        name = name or ctx.author.name
+        if name == self.bot.nick:
+            return await ctx.reply("sou um bot, o único peso que eu levanto é o do servidor")
+        if name != ctx.author.name:
+            user = await self.bot.fetch_user_db(name)
+            if user and user.settings and not user.settings.mention:
+                return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+        if ctx.user:  # quem usa o comando entra no %rankbiceps
+            await asyncio.to_thread(ctx.user.join_ranking, "biceps")
+        size = biceps_size(name)
+        mention = "você" if name == ctx.author.name else f"@{name}"
+        return await ctx.reply(f"{mention} tem {size}cm de bíceps: {biceps_rank(size)}")
+
     async def ranking(self, ctx: Context, order: str, *, kind: str, measure, describe) -> None:
         """Ranking de quem já usou o comando `kind` (menos quem usou %unmention).
 
@@ -324,6 +360,15 @@ class Interact(Cog):
     async def rankgrelo(self, ctx: Context, order: str = "") -> None:
         await self.ranking(
             ctx, order, kind="grelo", measure=grelo_length, describe=lambda cm: f"{cm}cm ({grelo_rank(cm).rsplit(' ', 1)[0]})"
+        )
+
+    @helper("veja o ranking dos maiores (ou menores) %biceps do bot")
+    @usage("para usar: %rankbiceps <maiores|menores>")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["topbiceps"])
+    async def rankbiceps(self, ctx: Context, order: str = "") -> None:
+        await self.ranking(
+            ctx, order, kind="biceps", measure=biceps_size, describe=lambda cm: f"{cm}cm ({biceps_rank(cm).rsplit(' ', 1)[0]})"
         )
 
     @helper("dê um tapa em alguém do chat")
