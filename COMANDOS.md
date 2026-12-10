@@ -84,6 +84,7 @@ Comandos gerais que contém informações básicas sobre o bot
 | `%help` | `%commands` | receba o link da lista de comandos ou veja como utilizar um comando específico <br>_uso: %help <nome_do_comando>_ |
 | `%invite` | - | receba o link para adicionar o bot no seu chat |
 | `%join` | `%connect` | me adicione no seu chat |
+| `%leave` | `%disconnect`, `%part`, `%sair` | me remova do seu chat (só o dono do canal) |
 | `%ping` | `%pong` | verifique se o bot está online |
 | `%rejoin` | `%reconnect` | me reconecte ao seu chat, caso eu tenha sido banido ou algo do tipo |
 | `%site` | `%discord`, `%github`, `%twitter` | receba o link do site do Bot para mais informações |

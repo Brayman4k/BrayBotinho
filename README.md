@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.3.0 (09/12/2026): o bot sabe ir embora
+
+- **`%leave`** (atalhos `%part`, `%sair` e `%disconnect`): o streamer tira o bot do próprio canal, mandando o comando no próprio chat ou em qualquer chat em que o bot esteja. O canal sai do cadastro; os dados dos usuários (cookies, pets etc.) continuam. Para voltar, basta `%join`. O dono do bot pode tirar qualquer canal com `%leave <canal>`.
+
 ### v0.2.0 (09/12/2026): primeiro comando novo
 
 - **`%tinder`** (atalhos `%match` e `%crush`): sorteia alguém que falou no chat nos últimos 10 minutos e mostra se deu match, com a mesma compatibilidade do `%ship`. Quem usou `%unmention` nunca é sorteado. Primeiro comando criado no BrayBotinho, que não existia no Bobotinho.

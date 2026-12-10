@@ -78,6 +78,10 @@ class ChannelModel(DateTimeMixin):
                 [(self.id, command) for command in dict.fromkeys(self.commands_disabled)],
             )
 
+    def delete(self) -> None:
+        """Remove o canal do cadastro (os comandos desativados vão junto; os dados dos usuários ficam)."""
+        db.execute("DELETE FROM channels WHERE id = ?", (self.id,))
+
     @classmethod
     def create(cls, id: str, **attrs) -> ChannelModel:
         instance = cls(id=str(id), **attrs)

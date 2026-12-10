@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import asyncio
+
 from bobotinho import config
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
@@ -154,6 +156,31 @@ class Misc(Cog):
         if ctx.author.name == config.dev:
             return await ctx.reply(f"me reconectei ao chat de @{name}")
         return await ctx.reply("me reconectei ao seu chat!")
+
+    @helper("me remova do seu chat (só o dono do canal)")
+    @cooldown(rate=1, per=10, bucket=Bucket.member)
+    @command(aliases=["part", "sair", "disconnect"])
+    async def leave(self, ctx: Context, name: str = "") -> None:
+        # Como no %join/%rejoin: o streamer tira o bot do próprio canal (de qualquer chat em que eu esteja);
+        # o dono do bot pode informar outro canal.
+        if ctx.author.name == config.dev and name:
+            name = name.lstrip("@").rstrip(",").lower()
+        else:
+            name = ctx.author.name
+        channel = self.bot.channels.get(name)
+        if not channel:
+            if ctx.author.name == config.dev and name != ctx.author.name:
+                return await ctx.reply(f"eu não estou no chat de @{name}")
+            return await ctx.reply("eu não estou no seu chat")
+        if name == ctx.channel.name:
+            await ctx.reply("tchau! saí do seu chat 👋")
+        else:
+            await ctx.reply(f"saí do chat de @{name} 👋")
+        await self.bot.part_channel(name)
+        await asyncio.to_thread(channel.delete)
+        self.bot.channels.pop(name, None)
+        self.bot.recent_chatters.pop(str(channel.id), None)
+        await self.discord.webhook(name=name, content="Removeu o BrayBotinho")
 
     @helper("receba o link do site do Bot para mais informações")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
