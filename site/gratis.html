@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.mode=t}catch(e){}</script>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
@@ -31,7 +32,11 @@
         <li><a href="/gratis">Jogos grátis</a></li>
         <li><a href="/#apoiar">Apoiar</a></li>
       </ul>
-      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Adicionar ao meu canal</a>
+      <button class="tema" id="tema" type="button" aria-label="Mudar o tema" title="Mudar o tema">
+        <svg class="tema__lua" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="tema__sol" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Adicionar<span class="so-largo"> ao meu canal</span></a>
     </div>
   </nav>
 </header>
@@ -65,5 +70,6 @@
 
 <script src="/lancamentos.js" defer></script>
 <script src="/join.js" defer></script>
+<script src="/tema.js" defer></script>
 </body>
 </html>
