@@ -19,6 +19,10 @@ BOGA_RANKS = [
     (13, "arrombado 🕳️"),
 ]
 
+# parâmetros aceitos pelos rankings
+RANKING_SMALLEST = ("menores", "menor", "min", "inverso", "invertido")
+RANKING_LARGEST = ("maiores", "maior", "max")
+
 
 def penis_length(name: str) -> int:
     """5 a 32 cm, sempre o mesmo para o mesmo nome (cálculo do Bobotinho original)."""
@@ -221,17 +225,28 @@ class Interact(Cog):
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
 
-    async def ranking(self, ctx: Context, *, kind: str, title: str, measure, describe) -> None:
-        """Ranking de quem já usou o comando `kind` (menos quem usou %unmention), do maior para o menor.
+    async def ranking(self, ctx: Context, order: str, *, kind: str, measure, describe) -> None:
+        """Ranking de quem já usou o comando `kind` (menos quem usou %unmention).
+
+        `order`: vazio/"maiores" (do maior para o menor) ou "menores" (do menor para o maior).
 
         Sem site: top 5 no chat. Com SITE_URL: top 3 e o link do ranking completo.
         """
+        order = order.strip().lower()
+        if order in RANKING_SMALLEST:
+            smallest = True
+        elif order in ("", *RANKING_LARGEST):
+            smallest = False
+        else:
+            return await ctx.reply(f"para usar: {ctx.prefix}rank{kind} <maiores|menores>")
+        title = f"{'menores' if smallest else 'maiores'} {ctx.prefix}{kind}"
         names = await asyncio.to_thread(UserModel.ranking_names, kind)
         names = [name for name in names if name != self.bot.nick]
         if not names:
             return await ctx.reply(f"ainda não tem ninguém no ranking, use {ctx.prefix}{kind} para entrar")
-        path = f"ranking/{kind}"
-        ranked = sorted(names, key=lambda name: (-measure(name), name))
+        path = f"ranking/{kind}" + ("?ordem=menores" if smallest else "")
+        # desempate sempre em ordem alfabética
+        ranked = sorted(names, key=lambda name: (measure(name) if smallest else -measure(name), name))
         top = 3 if config.site_url else 5
         # sem "@" para não notificar todo mundo do ranking
         entries = " | ".join(f"{i}º {name} {describe(measure(name))}" for i, name in enumerate(ranked[:top], start=1))
@@ -240,23 +255,21 @@ class Interact(Cog):
             reply += f" | ranking completo: {config.site_url.rstrip('/')}/{path}"
         return await ctx.reply(reply)
 
-    @helper("veja o ranking dos maiores %penis do bot")
+    @helper("veja o ranking dos maiores (ou menores) %penis do bot")
+    @usage("para usar: %rankpenis <maiores|menores>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["toppenis"])
-    async def rankpenis(self, ctx: Context) -> None:
+    async def rankpenis(self, ctx: Context, order: str = "") -> None:
         # sem emoji: a Twitch trocou o 🍆 por ":eggplant:" na mensagem do ranking
-        await self.ranking(
-            ctx, kind="penis", title="maiores %penis".replace("%", ctx.prefix),
-            measure=penis_length, describe=lambda cm: f"{cm}cm",
-        )
+        await self.ranking(ctx, order, kind="penis", measure=penis_length, describe=lambda cm: f"{cm}cm")
 
-    @helper("veja o ranking das maiores %boga do bot")
+    @helper("veja o ranking das maiores (ou menores) %boga do bot")
+    @usage("para usar: %rankboga <maiores|menores>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topboga"])
-    async def rankboga(self, ctx: Context) -> None:
+    async def rankboga(self, ctx: Context, order: str = "") -> None:
         await self.ranking(
-            ctx, kind="boga", title="maiores %boga".replace("%", ctx.prefix),
-            measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})",
+            ctx, order, kind="boga", measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})"
         )
 
     @helper("dê um tapa em alguém do chat")
