@@ -60,15 +60,17 @@ class Rand(Cog):
             .replace("✌️", "tesoura")
             .replace("✌", "tesoura")
         )
-        i = random_number(min=0, max=2)
-        options = ["papel", "pedra", "tesoura", "papel"]
-        option = options[i]
+        choice = choice.strip().lower()
+        beats = {"papel": "pedra", "pedra": "tesoura", "tesoura": "papel"}  # quem vence -> quem perde
+        if choice not in beats:
+            return await ctx.reply(ctx.command.usage)
+        # O original comparava tupla com lista e nunca respondia vitória/derrota (só o empate)
+        option = list(beats)[random_number(min=0, max=2)]
         if choice == option:
             return await ctx.reply(f"eu também escolhi {option}, nós empatamos...")
-        elif (choice, option) in [options[0:2], options[1:3], options[2:4]]:
+        if beats[choice] == option:
             return await ctx.reply(f"eu escolhi {option}, você deu sorte dessa vez")
-        elif (option, choice) in [options[::-1][0:2], options[::-1][1:3], options[::-1][2:4]]:
-            return await ctx.reply(f"eu escolhi {option} e consegui te vencer facilmente")
+        return await ctx.reply(f"eu escolhi {option} e consegui te vencer facilmente")
 
     @helper("tenha sua pergunta respondida por uma previsão")
     @usage("para usar: %8ball <pergunta>")
@@ -165,5 +167,5 @@ class Rand(Cog):
         return await ctx.reply(f"você rolou {total} 🎲")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Rand(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Rand(bot))

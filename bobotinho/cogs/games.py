@@ -24,12 +24,13 @@ class Game(Cog):
         self.genius_api = Genius(key=config.genius_key)
         self.spotify_api = Spotify(client=config.spotify_client, secret=config.spotify_secret)
 
-    def cog_unload(self) -> None:
-        self.bot.loop.create_task(self.dicio_api.close())
-        self.bot.loop.create_task(self.genius_api.close())
-        self.bot.loop.create_task(self.spotify_api.close())
+    async def component_teardown(self) -> None:
+        await self.dicio_api.close()
+        await self.genius_api.close()
+        await self.spotify_api.close()
 
-    async def cog_check(self, ctx: Context) -> bool:
+    @Cog.guard()
+    async def cog_guard(self, ctx: Context) -> bool:
         return ctx.author.is_mod or ctx.author.is_broadcaster
 
     @helper("jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos")
@@ -57,8 +58,8 @@ class Game(Cog):
             )
 
             while hidden_word != word:
-                response = await self.bot.wait_for("message", check, timeout=30)
-                message = response[0]
+                response = await self.bot.wait_for_message(check, timeout=30)
+                message = response
                 letter = message.content.lower()
 
                 if letter in word:
@@ -102,7 +103,7 @@ class Game(Cog):
                 and message.content.lower() not in corrects
                 and corrects.update({message.content.lower(): message.author.name})  # add to dict (and never was True)
             )
-            await self.bot.wait_for("message", check, timeout=30)
+            await self.bot.wait_for_message(check, timeout=30)
         except Exception:
             await ctx.send("fim de jogo, calculando o resultado...")
             corrects = sorted(corrects.items(), key=lambda x: len(x[0]), reverse=True)
@@ -134,7 +135,7 @@ class Game(Cog):
                 and message.content.lower() not in corrects
                 and corrects.update({message.content.lower(): message.author.name})  # add to dict (and never was True)
             )
-            await self.bot.wait_for("message", check, timeout=30)
+            await self.bot.wait_for_message(check, timeout=30)
         except Exception:
             await ctx.send("fim de jogo, calculando o resultado...")
             corrects = {word: user for word, user in corrects.items() if await self.dicio_api.exists(query=word)}
@@ -218,8 +219,8 @@ class Game(Cog):
     #                     message.channel.name == ctx.channel.name
     #                     and message.content.lower() == word.lower()
     #                 )
-    #                 response = await self.bot.wait_for("message", check, timeout=20)
-    #                 message = response[0]
+    #                 response = await self.bot.wait_for_message(check, timeout=20)
+    #                 message = response
     #                 await ctx.send(f"@{message.author.name} acertou, é a música {name} de {artist}, escute em: {url}")
     #                 if message.author.name in corrects:
     #                     corrects[message.author.name] += 1
@@ -248,5 +249,5 @@ class Game(Cog):
     #         self.channels_on_game.remove(ctx.channel.name)
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Game(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Game(bot))

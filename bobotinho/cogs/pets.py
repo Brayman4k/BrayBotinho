@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.convert import json_to_dict
 from bobotinho.utils.rand import random_sort
 from bobotinho.utils.time import datetime
@@ -17,11 +17,6 @@ class Pet(Cog):
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
 
-    async def cog_check(self, ctx: Context) -> bool:
-        if ctx.args and isinstance(ctx.args[0], str):
-            ctx.args[0] = ctx.args[0].lstrip("@").rstrip(",").lower()
-        return True
-
     @staticmethod
     def _petlist(*, limit: int = 6) -> list[dict]:
         seed = datetime.utcnow().toordinal()
@@ -33,7 +28,7 @@ class Pet(Cog):
     @usage("para usar: %pet <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["pets"])
-    async def pet(self, ctx: Context, name: str = "") -> None:
+    async def pet(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu tenho todos os pets, e ofereço alguns pra vocês")
@@ -57,7 +52,7 @@ class Pet(Cog):
     @usage("para usar: %petbuy <especie_do_pet>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def petbuy(self, ctx: Context, specie: str) -> None:
+    async def petbuy(self, ctx: Context, specie: Username) -> None:
         if ctx.user.pets and len(ctx.user.pets) >= 3:
             return await ctx.reply(f"você já possui a quantidade máxima de pets")
         if not ctx.user.cookies:
@@ -93,11 +88,11 @@ class Pet(Cog):
             numbers_str = "/".join(numbers)
             await ctx.reply(f"qual dos pets você quer nomear: {pets_str} ({numbers_str})?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=30)
+                response = await self.bot.wait_for_message(check, timeout=30)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 if option in numbers:
                     option = pets[int(option) - 1]
@@ -111,11 +106,11 @@ class Pet(Cog):
         )
         await ctx.reply(f"qual nome você quer dar para {pet}?")
         try:
-            response = await self.bot.wait_for("message", check, timeout=60)
+            response = await self.bot.wait_for_message(check, timeout=60)
         except Exception:
             return None
         else:
-            message = response[0]
+            message = response
             name = message.content.split()[0][:32]
             ctx.user.update_pet(pet, name=name)
             await ctx.reply(f"agora você tem um pet chamado {name}")
@@ -148,11 +143,11 @@ class Pet(Cog):
             numbers_str = "/".join(numbers)
             await ctx.reply(f"qual dos pets você quer vender: {pets_str} ({numbers_str})?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=30)
+                response = await self.bot.wait_for_message(check, timeout=30)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 if option in numbers:
                     option = pets[int(option) - 1]
@@ -167,11 +162,11 @@ class Pet(Cog):
             )
             await ctx.reply(f"tem certeza que você quer vender {pet}?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=30)
+                response = await self.bot.wait_for_message(check, timeout=30)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 if option.startswith("n"):
                     return await ctx.reply("boa escolha")
@@ -189,5 +184,5 @@ class Pet(Cog):
         return await ctx.reply(f"pets disponíveis (adquira com {ctx.prefix}petbuy): {pets}")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Pet(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Pet(bot))

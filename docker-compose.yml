@@ -12,7 +12,7 @@ services:
     env_file:
       - .env
     ports:
-      - 5003:5003
+      - 4343:4343
     volumes:
       - ./:/app
     networks:

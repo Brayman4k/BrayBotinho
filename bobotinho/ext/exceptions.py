@@ -1,14 +1,28 @@
 # -*- coding: utf-8 -*-
-from twitchio.ext.commands.errors import (
-    TwitchCommandError,
-    InvalidCogMethod,
-    InvalidCog,
-    MissingRequiredArgument,
+from twitchio.ext.commands import (
+    ArgumentError,
     BadArgument,
-    ArgumentParsingFailed,
+    CommandError,
+    CommandInvokeError,
     CommandNotFound,
     CommandOnCooldown,
-    CheckFailure,
+    ConversionError,
+    GuardFailure,
+    MissingRequiredArgument,
 )
 
-InvalidArgument = (ArgumentParsingFailed, BadArgument, MissingRequiredArgument)
+# Nomes antigos (TwitchIO 2) mantidos para compatibilidade
+CheckFailure = GuardFailure
+InvalidArgument = (ArgumentError, BadArgument, ConversionError, MissingRequiredArgument)
+
+__all__ = (
+    "BadArgument",
+    "CheckFailure",
+    "CommandError",
+    "CommandInvokeError",
+    "CommandNotFound",
+    "CommandOnCooldown",
+    "GuardFailure",
+    "InvalidArgument",
+    "MissingRequiredArgument",
+)

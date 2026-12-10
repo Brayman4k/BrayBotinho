@@ -7,7 +7,18 @@ __all__ = ("Spotify",)
 
 class Spotify:
     def __init__(self, *, client: str, secret: str) -> None:
-        self.api = spotipy.Spotify(client_credentials_manager=SpotifyClientCredentials(client_id=client, client_secret=secret))
+        self.client = client
+        self.secret = secret
+        self._api = None
+
+    @property
+    def api(self) -> spotipy.Spotify:
+        # Criado só quando usado: versões novas do spotipy falham na hora se não houver chave,
+        # o que impedia o cog de jogos de carregar sem credenciais do Spotify.
+        if self._api is None:
+            credentials = SpotifyClientCredentials(client_id=self.client, client_secret=self.secret)
+            self._api = spotipy.Spotify(client_credentials_manager=credentials)
+        return self._api
 
     async def close(self) -> None:
         pass

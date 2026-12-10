@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.time import timeago
 
 
@@ -14,16 +14,11 @@ class Marry(Cog):
         self.bot = bot
         self.proposals = {}
 
-    async def cog_check(self, ctx: Context) -> bool:
-        if ctx.args and isinstance(ctx.args[0], str):
-            ctx.args[0] = ctx.args[0].lstrip("@").rstrip(",").lower()
-        return True
-
     @helper("divorcie-se da pessoa com quem você é casada")
     @usage("para usar: %divorce <nome_do_usuario>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
     @command()
-    async def divorce(self, ctx: Context, name: str) -> None:
+    async def divorce(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("eu nunca estaria casado com você")
         elif name == ctx.author.name:
@@ -47,7 +42,7 @@ class Marry(Cog):
     @usage("para usar: %ma <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["ma", "married"])
-    async def marriage(self, ctx: Context, name: str = "") -> None:
+    async def marriage(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("nunca me casarei com ninguém")
@@ -76,7 +71,7 @@ class Marry(Cog):
     @usage("para usar: %marry <nome_do_usuario>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
     @command()
-    async def marry(self, ctx: Context, name: str) -> None:
+    async def marry(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("não fui programado para fazer parte de um relacionamento")
         elif name == ctx.author.name:
@@ -108,8 +103,8 @@ class Marry(Cog):
                 and message.content.lower() in ("sim", "s", "não", "nao", "n")
             )
             await ctx.reply(f"você pediu a mão de @{name}! @{name}, você aceita? 💐💍 (sim/não)")
-            response = await self.bot.wait_for("message", check, timeout=60)
-            message = response[0]
+            response = await self.bot.wait_for_message(check, timeout=60)
+            message = response
             if message.content.lower() in ("sim", "s"):
                 ctx.user.refresh()
                 if ctx.user.cookies.stocked < 100:
@@ -126,5 +121,5 @@ class Marry(Cog):
             self.proposals.pop(name)
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Marry(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Marry(bot))

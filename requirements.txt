@@ -1,7 +1,5 @@
-aiohttp==3.8.3
-bugsnag==4.2.1
-deep-translator==1.9.0
-pynamodb==5.2.1
-redis==4.3.4
-spotipy==2.20.0
-twitchio==2.4.0
+aiohttp>=3.9,<4
+bugsnag>=4.7,<5
+deep-translator>=1.11,<2
+spotipy>=2.24,<3
+twitchio>=3.3,<4

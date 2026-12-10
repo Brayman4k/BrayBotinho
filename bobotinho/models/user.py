@@ -1,39 +1,42 @@
 # -*- coding: utf-8 -*-
+"""Usuários, guardados no SQLite.
+
+A interface é a mesma do antigo modelo pynamodb (veja `legado/dynamodb-redis/`): os cogs
+continuam usando `user.cookies.stocked`, `user.update_cookie(...)`, `user.pets` etc.
+`save()` grava o usuário e todas as partes dele numa única transação.
+"""
 from __future__ import annotations
-from typing import Optional
+
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import Optional
 
-from pynamodb.attributes import (
-    BooleanAttribute,
-    ListAttribute,
-    MapAttribute,
-    NumberAttribute,
-    UnicodeAttribute,
-    UTCDateTimeAttribute,
-)
-from pynamodb.exceptions import DoesNotExist
-from pynamodb.models import Condition, Model
-
-from bobotinho import config
-from bobotinho.models.mixins import DateTimeMixin
+from bobotinho.ext.database import db, from_db_datetime as from_dt, to_db_datetime as to_dt
+from bobotinho.models.mixins import DateTimeMixin, utcnow
 
 
-class Cookies(MapAttribute, DateTimeMixin):
-    daily = NumberAttribute(default=1)
-    stocked = NumberAttribute(default=0)
-    streak = NumberAttribute(default=0)
-    count = NumberAttribute(default=0)
-    donated = NumberAttribute(default=0)
-    received = NumberAttribute(default=0)
+class DoesNotExist(Exception):
+    pass
 
 
-class Dungeons(MapAttribute, DateTimeMixin):
-    main_class = UnicodeAttribute(null=False)
-    sub_class = UnicodeAttribute(null=False, default=str)
-    wins = NumberAttribute(default=0)
-    defeats = NumberAttribute(default=0)
-    level = NumberAttribute(default=1)
-    experience = NumberAttribute(default=0)
+@dataclass(eq=False)
+class Cookies(DateTimeMixin):
+    daily: int = 1
+    stocked: int = 0
+    streak: int = 0
+    count: int = 0
+    donated: int = 0
+    received: int = 0
+
+
+@dataclass(eq=False)
+class Dungeons(DateTimeMixin):
+    main_class: str = ""
+    sub_class: str = ""
+    wins: int = 0
+    defeats: int = 0
+    level: int = 1
+    experience: int = 0
 
     @property
     def total(self) -> float:
@@ -48,77 +51,75 @@ class Dungeons(MapAttribute, DateTimeMixin):
         return None
 
 
-class Pet(MapAttribute, DateTimeMixin):
-    name = UnicodeAttribute(null=False, default=str)
-    specie = UnicodeAttribute(null=False)
-    # level = NumberAttribute(default=1)
-    # experience = NumberAttribute(null=True)
-    # energy = NumberAttribute(null=True)
-    # fun = NumberAttribute(null=True)
-    # hunger = NumberAttribute(null=True)
-    # hygiene = NumberAttribute(null=True)
-    # love = NumberAttribute(null=True)
+@dataclass(eq=False)
+class Pet(DateTimeMixin):
+    specie: str = ""
+    name: str = ""
 
     def __str__(self) -> str:
         return self.name if self.name else self.specie
 
 
-class Reminder(MapAttribute, DateTimeMixin):
-    user_id = UnicodeAttribute(null=False)
-    message = UnicodeAttribute(null=False, default=str)
+@dataclass(eq=False)
+class Reminder(DateTimeMixin):
+    user_id: str = ""  # quem deixou o lembrete
+    message: str = ""
 
 
-class Status(MapAttribute, DateTimeMixin):
-    online = BooleanAttribute(null=False, default=True, attr_name="on")
-    alias = UnicodeAttribute(null=False, default=str)
-    message = UnicodeAttribute(null=False, default=str)
+@dataclass(eq=False)
+class Status(DateTimeMixin):
+    online: bool = True
+    alias: str = ""
+    message: str = ""
 
     @property
     def offline(self) -> bool:
         return not self.online
 
 
-class Wedding(MapAttribute, DateTimeMixin):
-    user_id = UnicodeAttribute(null=False)
-    divorced = BooleanAttribute(null=False, default=False)
+@dataclass(eq=False)
+class Wedding(DateTimeMixin):
+    user_id: str = ""  # com quem casou
+    divorced: bool = False
 
 
-class Settings(MapAttribute):
-    badge = UnicodeAttribute(null=True)
-    block = BooleanAttribute(null=True)
-    city = UnicodeAttribute(null=True)
-    colors = ListAttribute(null=True, of=UnicodeAttribute, default=list)
-    unmention = BooleanAttribute(null=True)
-    premium = NumberAttribute(null=True)
+@dataclass(eq=False)
+class Settings:
+    badge: Optional[str] = None
+    block: Optional[bool] = None
+    city: Optional[str] = None
+    colors: list[str] = field(default_factory=list)
+    unmention: Optional[bool] = None
+    premium: Optional[int] = None
 
     @property
     def mention(self) -> bool:
         return not getattr(self, "unmention", False)
 
 
-class UserModel(Model, DateTimeMixin):
-    class Meta:
-        table_name = "user" if config.stage == "prod" else "user-dev"
-        aws_access_key_id = config.aws_access_key_id
-        aws_secret_access_key = config.aws_secret_access_key
-        region = config.aws_region_name
-        read_capacity_units = 5
-        write_capacity_units = 5
+def _bool(value) -> Optional[bool]:
+    return None if value is None else bool(value)
 
-    id = UnicodeAttribute(hash_key=True)
-    name = UnicodeAttribute(null=False)
-    last_message = UnicodeAttribute(null=False, default=str)
-    last_channel = UnicodeAttribute(null=False, default=str)
-    last_color = UnicodeAttribute(null=False, default=str)
 
-    cookies = Cookies(null=True)
-    dungeons = Dungeons(null=True)
-    settings = Settings(null=True)
-    status = Status(null=True)
+@dataclass(eq=False)
+class UserModel(DateTimeMixin):
+    id: str = ""
+    name: str = ""
+    last_message: str = ""
+    last_channel: str = ""
+    last_color: str = ""
 
-    pets = ListAttribute(null=False, of=Pet, default=list)
-    reminders = ListAttribute(null=False, of=Reminder, default=list)
-    weddings = ListAttribute(null=False, of=Wedding, default=list)
+    cookies: Optional[Cookies] = None
+    dungeons: Optional[Dungeons] = None
+    settings: Optional[Settings] = None
+    status: Optional[Status] = None
+
+    pets: list[Pet] = field(default_factory=list)
+    reminders: list[Reminder] = field(default_factory=list)
+    weddings: list[Wedding] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.id = str(self.id)
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(id={self.id})"
@@ -132,9 +133,133 @@ class UserModel(Model, DateTimeMixin):
             return True
         return all([wedding.divorced for wedding in self.weddings])
 
+    # ------------------------------------------------------------------ #
+    # Leitura e escrita
+    # ------------------------------------------------------------------ #
+
+    @classmethod
+    def get(cls, id: str) -> UserModel:
+        id = str(id)
+        row = db.fetchone("SELECT * FROM users WHERE id = ?", (id,))
+        if row is None:
+            raise DoesNotExist(id)
+        user = cls(
+            id=row["id"],
+            name=row["name"],
+            last_message=row["last_message"],
+            last_channel=row["last_channel"],
+            last_color=row["last_color"],
+            created_on=from_dt(row["created_on"]),
+            updated_on=from_dt(row["updated_on"]),
+        )
+        if row := db.fetchone("SELECT * FROM cookies WHERE user_id = ?", (id,)):
+            user.cookies = Cookies(
+                daily=row["daily"], stocked=row["stocked"], streak=row["streak"], count=row["count"],
+                donated=row["donated"], received=row["received"],
+                created_on=from_dt(row["created_on"]), updated_on=from_dt(row["updated_on"]),
+            )
+        if row := db.fetchone("SELECT * FROM dungeons WHERE user_id = ?", (id,)):
+            user.dungeons = Dungeons(
+                main_class=row["main_class"], sub_class=row["sub_class"], wins=row["wins"],
+                defeats=row["defeats"], level=row["level"], experience=row["experience"],
+                created_on=from_dt(row["created_on"]), updated_on=from_dt(row["updated_on"]),
+            )
+        if row := db.fetchone("SELECT * FROM user_settings WHERE user_id = ?", (id,)):
+            colors = db.fetchall("SELECT color FROM user_colors WHERE user_id = ? ORDER BY position", (id,))
+            user.settings = Settings(
+                badge=row["badge"], block=_bool(row["block"]), city=row["city"],
+                colors=[color["color"] for color in colors], unmention=_bool(row["unmention"]),
+                premium=row["premium"],
+            )
+        if row := db.fetchone("SELECT * FROM afk_status WHERE user_id = ?", (id,)):
+            user.status = Status(
+                online=bool(row["online"]), alias=row["alias"], message=row["message"],
+                created_on=from_dt(row["created_on"]), updated_on=from_dt(row["updated_on"]),
+            )
+        user.pets = [
+            Pet(specie=row["specie"], name=row["name"], created_on=from_dt(row["created_on"]), updated_on=from_dt(row["updated_on"]))
+            for row in db.fetchall("SELECT * FROM pets WHERE user_id = ? ORDER BY position", (id,))
+        ]
+        user.reminders = [
+            Reminder(user_id=row["from_user_id"], message=row["message"], created_on=from_dt(row["created_on"]), updated_on=from_dt(row["updated_on"]))
+            for row in db.fetchall("SELECT * FROM reminders WHERE user_id = ? ORDER BY position", (id,))
+        ]
+        user.weddings = [
+            Wedding(user_id=row["partner_id"], divorced=bool(row["divorced"]), created_on=from_dt(row["created_on"]), updated_on=from_dt(row["updated_on"]))
+            for row in db.fetchall("SELECT * FROM weddings WHERE user_id = ? ORDER BY position", (id,))
+        ]
+        return user
+
+    def save(self) -> None:
+        id = self.id
+        with db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO users (id, name, last_message, last_channel, last_color, created_on, updated_on)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    name = excluded.name, last_message = excluded.last_message,
+                    last_channel = excluded.last_channel, last_color = excluded.last_color,
+                    updated_on = excluded.updated_on
+                """,
+                (id, self.name, self.last_message or "", self.last_channel or "", self.last_color or "",
+                 to_dt(self.created_on), to_dt(self.updated_on)),
+            )
+
+            conn.execute("DELETE FROM cookies WHERE user_id = ?", (id,))
+            if c := self.cookies:
+                conn.execute(
+                    "INSERT INTO cookies VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (id, c.daily, c.stocked, c.streak, c.count, c.donated, c.received, to_dt(c.created_on), to_dt(c.updated_on)),
+                )
+
+            conn.execute("DELETE FROM dungeons WHERE user_id = ?", (id,))
+            if d := self.dungeons:
+                conn.execute(
+                    "INSERT INTO dungeons VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (id, d.main_class, d.sub_class or "", d.wins, d.defeats, d.level, d.experience, to_dt(d.created_on), to_dt(d.updated_on)),
+                )
+
+            conn.execute("DELETE FROM user_settings WHERE user_id = ?", (id,))
+            conn.execute("DELETE FROM user_colors WHERE user_id = ?", (id,))
+            if s := self.settings:
+                conn.execute(
+                    "INSERT INTO user_settings VALUES (?, ?, ?, ?, ?, ?)",
+                    (id, s.badge, s.block, s.city, s.unmention, s.premium),
+                )
+                conn.executemany(
+                    "INSERT INTO user_colors VALUES (?, ?, ?)",
+                    [(id, i, color) for i, color in enumerate(s.colors or [])],
+                )
+
+            conn.execute("DELETE FROM afk_status WHERE user_id = ?", (id,))
+            if st := self.status:
+                conn.execute(
+                    "INSERT INTO afk_status VALUES (?, ?, ?, ?, ?, ?)",
+                    (id, st.online, st.alias, st.message, to_dt(st.created_on), to_dt(st.updated_on)),
+                )
+
+            conn.execute("DELETE FROM pets WHERE user_id = ?", (id,))
+            conn.executemany(
+                "INSERT INTO pets VALUES (?, ?, ?, ?, ?, ?)",
+                [(id, i, p.name, p.specie, to_dt(p.created_on), to_dt(p.updated_on)) for i, p in enumerate(self.pets or [])],
+            )
+
+            conn.execute("DELETE FROM reminders WHERE user_id = ?", (id,))
+            conn.executemany(
+                "INSERT INTO reminders VALUES (?, ?, ?, ?, ?, ?)",
+                [(id, i, r.user_id, r.message, to_dt(r.created_on), to_dt(r.updated_on)) for i, r in enumerate(self.reminders or [])],
+            )
+
+            conn.execute("DELETE FROM weddings WHERE user_id = ?", (id,))
+            conn.executemany(
+                "INSERT INTO weddings VALUES (?, ?, ?, ?, ?, ?)",
+                [(id, i, w.user_id, w.divorced, to_dt(w.created_on), to_dt(w.updated_on)) for i, w in enumerate(self.weddings or [])],
+            )
+
     @classmethod
     def create(cls, id: str, **attrs) -> UserModel:
-        instance = cls(str(id), **attrs)
+        instance = cls(id=str(id), **attrs)
         instance.save()
         return instance
 
@@ -171,10 +296,35 @@ class UserModel(Model, DateTimeMixin):
         except DoesNotExist:
             return cls.create(str(id), **attrs)
 
+    # ------------------------------------------------------------------ #
+    # Consultas que o DynamoDB não fazia bem (base para cookie.top / dungeon.rank)
+    # ------------------------------------------------------------------ #
+
+    @staticmethod
+    def top_cookies(limit: int = 5) -> list[tuple[str, int]]:
+        rows = db.fetchall(
+            "SELECT u.name, c.count FROM cookies c JOIN users u ON u.id = c.user_id ORDER BY c.count DESC LIMIT ?",
+            (limit,),
+        )
+        return [(row["name"], row["count"]) for row in rows]
+
+    @staticmethod
+    def top_dungeons(limit: int = 5) -> list[tuple[str, int, int]]:
+        rows = db.fetchall(
+            "SELECT u.name, d.level, d.experience FROM dungeons d JOIN users u ON u.id = d.user_id "
+            "ORDER BY d.level DESC, d.experience DESC LIMIT ?",
+            (limit,),
+        )
+        return [(row["name"], row["level"], row["experience"]) for row in rows]
+
+    # ------------------------------------------------------------------ #
+    # Regras (iguais às do modelo antigo)
+    # ------------------------------------------------------------------ #
+
     def update_user(self, **attrs) -> bool:
         for attr, value in attrs.items():
             setattr(self, attr, value)
-        self.updated_on = datetime.utcnow()
+        self.updated_on = utcnow()
         self.save()
         return True
 
@@ -196,7 +346,7 @@ class UserModel(Model, DateTimeMixin):
         if not self.cookies:
             self.cookies = Cookies()
         if daily:
-            today = datetime.utcnow()
+            today = utcnow()
             yesterday = today - timedelta(days=1)
             if self.cookies.daily <= 0 and today.date() == self.cookies.updated_on.date():
                 return False
@@ -206,7 +356,7 @@ class UserModel(Model, DateTimeMixin):
                 self.cookies.streak += 1
             else:
                 self.cookies.streak = 0
-            self.cookies.updated_on = datetime.utcnow()
+            self.cookies.updated_on = utcnow()
         if eat:
             if self.cookies.stocked < eat:
                 return False
@@ -237,10 +387,10 @@ class UserModel(Model, DateTimeMixin):
             self.dungeons.wins += 1
             self.dungeons.experience += experience
             self.dungeons.level += int(level_up)
-            self.dungeons.updated_on = datetime.utcnow()
+            self.dungeons.updated_on = utcnow()
         elif self.dungeons and not main_class and not win and defeat and not experience:
             self.dungeons.defeats += 1
-            self.dungeons.updated_on = datetime.utcnow()
+            self.dungeons.updated_on = utcnow()
         else:
             raise Exception(f"id={self.id} main_class={main_class} win={win} defeat={defeat} level_up={level_up} experience={experience}")
         self.save()

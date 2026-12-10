@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.rand import random_line_from_txt, random_choices
 
 
@@ -11,11 +11,6 @@ class Cookie(Cog):
 
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
-
-    async def cog_check(self, ctx: Context) -> bool:
-        if ctx.args and isinstance(ctx.args[0], str):
-            ctx.args[0] = ctx.args[0].lstrip("@").rstrip(",").lower()
-        return True
 
     @helper("coma um cookie e receba uma frase da sorte")
     @usage("para usar: %cookie <quantidade|1>")
@@ -39,7 +34,7 @@ class Cookie(Cog):
     @usage("para usar: %cc <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["cc"])
-    async def cookiecount(self, ctx: Context, name: str = "") -> None:
+    async def cookiecount(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu tenho cookies infinitos, e distribuo uma fração deles para vocês")
@@ -63,7 +58,7 @@ class Cookie(Cog):
     @usage("para usar: %gift <nome_do_usuario>")
     @cooldown(rate=1, per=30, bucket=Bucket.member)
     @command(aliases=["give"])
-    async def gift(self, ctx: Context, name: str) -> None:
+    async def gift(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("eu não quero seu cookie")
         if name == ctx.author.name:
@@ -106,10 +101,10 @@ class Cookie(Cog):
     @helper("veja quais são os maiores comedores ou doadores de cookies")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def top(self, ctx: Context, order_by: str = "count") -> None:
+    async def top(self, ctx: Context, order_by: Username = "count") -> None:
         # TODO: %top
         raise NotImplementedError()
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Cookie(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Cookie(bot))

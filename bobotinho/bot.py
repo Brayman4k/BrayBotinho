@@ -1,5 +1,13 @@
 # -*- coding: utf-8 -*-
+import asyncio
+from datetime import timedelta
 from typing import Any, Callable, Coroutine, Optional
+
+import twitchio
+from twitchio import eventsub, web
+from twitchio.ext.commands import CommandErrorPayload
+
+import re
 
 from bobotinho import logger
 from bobotinho.ext.commands import (
@@ -9,27 +17,78 @@ from bobotinho.ext.commands import (
     User,
     routine,
 )
+from bobotinho.ext.config import config
 from bobotinho.ext.exceptions import (
     CheckFailure,
+    CommandInvokeError,
     CommandNotFound,
     CommandOnCooldown,
     InvalidArgument,
 )
-from bobotinho.ext.redis import redis
+from bobotinho.ext.database import db
 from bobotinho.models.channel import ChannelModel
 from bobotinho.models.user import UserModel
 
+# Permissões pedidas para a conta do bot no OAuth da Twitch
+BOT_SCOPES = " ".join([
+    "user:read:chat",           # ler o chat via EventSub
+    "user:write:chat",          # enviar mensagens via API
+    "user:bot",                 # aparecer como bot nos canais
+    "moderator:read:followers", # followage, quando o bot é moderador do canal
+])
+
+
+# Caracteres invisíveis/de largura zero inseridos por clientes de chat (U+034F, U+200B-U+200D, U+2060, U+FEFF, U+E0000)
+INVISIBLE = re.compile("[" + "".join(map(chr, (0x034F, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xE0000))) + "]")
+
 
 class Bobotinho(Bot):
-    listeners: list[Callable[[Context,], Coroutine[Any, Any, bool]]] = []
-    channels: dict[str, ChannelModel] = {channel.name: channel for channel in ChannelModel.scan()}
+    listeners: list[Callable[[Context], Coroutine[Any, Any, bool]]] = []
+
+    def __init__(self, **kwargs: Any) -> None:
+        adapter = web.AiohttpAdapter(
+            host=config.oauth_host,
+            port=config.oauth_port,
+            domain=config.oauth_domain or None,
+        )
+        super().__init__(
+            client_id=config.client_id,
+            client_secret=config.secret,
+            bot_id=config.bot_id,
+            owner_id=config.dev_id or None,
+            prefix=config.prefix,
+            case_insensitive=True,
+            adapter=adapter,
+            **kwargs,
+        )
+        self.channels: dict[str, ChannelModel] = {}
+        # canal -> ID da inscrição EventSub do chat (equivale a "estar conectado" no IRC)
+        self.joined: dict[str, str] = {}
+        self._check_channels_started = False
+        # Fila de envio por canal: a Twitch devolve 429 se o bot (sem moderador) fala rápido demais.
+        self._send_locks: dict[str, asyncio.Lock] = {}
+        self._last_sent: dict[str, float] = {}
+
+    # ------------------------------------------------------------------ #
+    # Utilidades usadas pelos cogs
+    # ------------------------------------------------------------------ #
+
+    @property
+    def nick(self) -> str:
+        return (self.user.name or "").lower() if self.user else ""
+
+    @property
+    def connected_channels(self) -> list[ChannelModel]:
+        return [self.channels[name] for name in self.joined if name in self.channels]
 
     async def fetch_user(self, name: str = None, id: int = None) -> Optional[User]:
         try:
             if name:
-                data = await self.fetch_users(names=[name])
+                data = await self.fetch_users(logins=[name])
             elif id:
                 data = await self.fetch_users(ids=[id])
+            else:
+                return None
             user = data[0]
             assert user.id is not None
         except Exception:
@@ -45,53 +104,148 @@ class Bobotinho(Bot):
             id = twitch_user.id
         return UserModel.get_or_none(id)
 
-    def load_modules(self, cogs: list[str]) -> None:
+    async def wait_for_message(self, check: Callable[[Message], Any], *, timeout: float) -> Message:
+        """Equivale ao `wait_for("message", check)` da TwitchIO 2: `check` é síncrono e recebe um `Message`."""
+
+        async def predicate(payload: twitchio.ChatMessage) -> bool:
+            return bool(check(Message(payload)))
+
+        payload = await self.wait_for("message", timeout=timeout, predicate=predicate)
+        return Message(payload)
+
+    async def send_chat(self, broadcaster: twitchio.PartialUser, content: str, *, reply_to: Optional[str] = None) -> Any:
+        """Envia uma mensagem respeitando um intervalo mínimo por canal e tentando de novo uma vez após 429.
+
+        Usa o token de usuário do bot (basta `user:write:chat`, sem autorização do streamer).
+        """
+        key = str(broadcaster.id)
+        lock = self._send_locks.setdefault(key, asyncio.Lock())
+        async with lock:
+            for attempt in range(2):
+                wait = self._last_sent.get(key, 0.0) + config.send_interval - asyncio.get_running_loop().time()
+                if wait > 0:
+                    await asyncio.sleep(wait)
+                try:
+                    return await broadcaster.send_message(
+                        content, sender=self.bot_id, token_for=self.bot_id, reply_to_message_id=reply_to
+                    )
+                except twitchio.HTTPException as error:
+                    if error.status != 429 or attempt:
+                        raise
+                    logger.warning(f"429 ao enviar em {broadcaster.name or key}, tentando de novo")
+                    await asyncio.sleep(2)
+                finally:
+                    self._last_sent[key] = asyncio.get_running_loop().time()
+
+    async def send_to(self, channel_name: str, content: str) -> None:
+        channel = self.channels.get(channel_name)
+        if not channel:
+            raise KeyError(channel_name)
+        await self.send_chat(self.create_partialuser(channel.id, channel.name), content)
+
+    async def join_channel(self, channel: ChannelModel) -> bool:
+        if channel.name in self.joined:
+            return True
+        payload = eventsub.ChatMessageSubscription(broadcaster_user_id=channel.id, user_id=self.bot_id)
+        try:
+            response = await self.subscribe_websocket(payload=payload)
+        except Exception as error:
+            logger.error(f"não foi possível entrar no chat de {channel.name}: {error}")
+            return False
+        if response and response.get("data"):
+            self.joined[channel.name] = response["data"][0]["id"]
+        else:
+            self.joined[channel.name] = ""
+        return True
+
+    async def part_channel(self, name: str) -> None:
+        subscription_id = self.joined.pop(name, None)
+        if subscription_id:
+            try:
+                await self.delete_websocket_subscription(subscription_id)
+            except Exception as error:
+                logger.warning(f"erro ao sair do chat de {name}: {error}")
+
+    async def load_modules(self, cogs: list[str]) -> None:
         for cog in cogs:
             module = cog.replace("/", ".")
-            self.load_module(module)
+            await self.load_module(module)
 
     def is_online(self, message: Message) -> bool:
-        return (
-            self.channels[message.channel.name].online
-            or message.content.startswith(f"{self._prefix}start")
-        )
+        channel = self.channels.get(message.channel.name)
+        if not channel:
+            return False
+        return channel.online or message.content.startswith(f"{config.prefix}start")
 
     def is_enabled(self, ctx: Context, command: str = "") -> bool:
         command_name = command or ctx.command.name
-        return command_name.lower() not in self.channels[ctx.channel.name].commands_disabled
+        channel = self.channels.get(ctx.channel.name)
+        if not channel:
+            return True
+        return command_name.lower() not in channel.commands_disabled
 
-    async def before_connect(self) -> None:
-        self.check(self.is_enabled)
+    # ------------------------------------------------------------------ #
+    # Ciclo de vida
+    # ------------------------------------------------------------------ #
 
-    async def after_connect(self) -> None:
-        self.check_channels.start()
+    async def setup_hook(self) -> None:
+        await self.load_modules([f"{config.cogs_path}.{cog}" for cog in config.cogs])
+        channels = await asyncio.to_thread(lambda: list(ChannelModel.all()))
+        self.channels = {channel.name: channel for channel in channels}
+        if self.bot_id not in self.tokens:
+            return self._log_oauth_instructions()
+        await self.join_all_channels()
+        self._start_check_channels()
 
-    async def before_close(self) -> None:
-        self.check_channels.cancel()
+    def _start_check_channels(self) -> None:
+        if not self._check_channels_started:
+            self.check_channels.start()
+            self._check_channels_started = True
 
-    async def after_close(self) -> None:
-        ...
+    def _log_oauth_instructions(self) -> None:
+        base = f"https://{config.oauth_domain}" if config.oauth_domain else f"http://{config.oauth_host}:{config.oauth_port}"
+        logger.warning(
+            "ainda não há token da conta do bot. Entre na Twitch COM A CONTA DO BOT e acesse: "
+            f"{base}/oauth?scopes={BOT_SCOPES.replace(' ', '%20')}"
+        )
 
-    def start(self) -> None:
-        self.loop.run_until_complete(self.before_connect())
-        self.loop.create_task(self.connect())
-        self.loop.run_until_complete(self.after_connect())
-        self.loop.run_forever()
+    async def event_oauth_authorized(self, payload: twitchio.authentication.UserTokenPayload) -> None:
+        validated = await self.add_token(payload.access_token, payload.refresh_token)
+        # A TwitchIO só grava os tokens no close(); salvar já evita perder a autorização se o processo cair.
+        await self.save_tokens()
+        if validated.user_id == self.bot_id:
+            logger.info("token da conta do bot recebido e salvo, entrando nos canais")
+            await self.join_all_channels()
+            self._start_check_channels()
 
-    def stop(self) -> None:
-        self.loop.run_until_complete(self.before_close())
-        self.loop.run_until_complete(self.close())
-        self.loop.run_until_complete(self.after_close())
-        self.loop.close()
+    async def join_all_channels(self) -> None:
+        channels = await asyncio.to_thread(ChannelModel.all)
+        self.channels = {channel.name: channel for channel in channels}
+        logger.info(f"entrando em {len(self.channels)} canal(is): {', '.join(self.channels) or '-'}")
+        for channel in list(self.channels.values()):
+            await self.join_channel(channel)
+
+    async def close(self, **options: Any) -> None:
+        if self._check_channels_started:
+            self.check_channels.cancel()
+            self._check_channels_started = False
+        await super().close(**options)
+        db.close()
 
     async def event_ready(self) -> None:
-        ...
+        logger.info(f"conectado como {self.nick} ({self.bot_id})")
 
-    async def global_before_invoke(self, ctx: Context) -> None:
-        if ctx.message.content:
-            ctx.message.content.replace("\U000e0000", "")
+    # ------------------------------------------------------------------ #
+    # Comandos e mensagens
+    # ------------------------------------------------------------------ #
+
+    def get_context(self, payload: Any, *, cls: Any = None) -> Context:
+        return (cls or Context)(payload, bot=self)
+
+    async def before_invoke(self, ctx: Context) -> None:
         if not ctx.user:
-            ctx.user = UserModel.get_or_create(
+            ctx.user = await asyncio.to_thread(
+                UserModel.get_or_create,
                 ctx.author.id,
                 name=ctx.author.name,
                 last_message=ctx.message.content,
@@ -99,61 +253,74 @@ class Bobotinho(Bot):
                 last_color=ctx.author.color,
             )
 
-    async def global_after_invoke(self, ctx: Context) -> None:
+    async def after_invoke(self, ctx: Context) -> None:
         # TODO: salvar mensagem recebida no Dashbot
         # TODO: salvar mensagem enviada no Dashbot
         ...
 
-    async def event_message(self, message: Message) -> None:
-        if message.echo:
+    async def global_guard(self, ctx: Context) -> bool:
+        return self.is_enabled(ctx)
+
+    async def event_message(self, payload: twitchio.ChatMessage) -> None:
+        if payload.chatter.id == self.bot_id:
             return None
+        if payload.source_broadcaster is not None:  # mensagem vinda de "chat compartilhado"
+            return None
+        message = Message(payload)
         if not self.is_online(message):
             return None
-        ctx = await self.get_context(message, cls=Context)
+        # Remove os caracteres invisíveis que clientes de chat usam para burlar "mensagem repetida"
+        # (Chatterino usa U+E0000; 7TV/BTTV e outros usam U+034F, que aparecia como "@͏" no %fa)
+        payload.text = INVISIBLE.sub("", payload.text or "").strip()
+        ctx = self.get_context(payload)
         try:
             await self.invoke(ctx)
-        except InvalidArgument:
-            if ctx.command and hasattr(ctx.command, "usage"):
-                return await ctx.reply(ctx.command.usage)
-            return await ctx.reply("ocorreu um erro inesperado")
         except Exception as error:
             logger.error(error, extra={"ctx": dict(ctx)}, exc_info=error)
-        else:
-            if not ctx.user:
-                ctx.user = UserModel.get_or_none(ctx.author.id)
-            for listener in self.listeners:
-                if await listener(ctx):
-                    return None
-            if ctx.user:
-                ctx.user.update_user(
-                    name=ctx.author.name,
-                    last_message=ctx.message.content,
-                    last_channel=ctx.channel.name,
-                    last_color=ctx.author.color,
-                )
+            return None
+        if not ctx.user:
+            ctx.user = await asyncio.to_thread(UserModel.get_or_none, ctx.author.id)
+        for listener in self.listeners:
+            if await listener(ctx):
+                return None
+        if ctx.user:
+            await asyncio.to_thread(
+                ctx.user.update_user,
+                name=ctx.author.name,
+                last_message=ctx.message.content,
+                last_channel=ctx.channel.name,
+                last_color=ctx.author.color,
+            )
 
-    async def event_error(self, error: Exception, data: str = None) -> None:
-        logger.error(error, exc_info=error)
+    async def event_error(self, payload: twitchio.EventErrorPayload) -> None:
+        logger.error(payload.error, exc_info=payload.error)
 
-    async def event_command_error(self, ctx: Context, error: Exception) -> None:
+    async def event_command_error(self, payload: CommandErrorPayload) -> None:
+        ctx: Context = payload.context
+        error = payload.exception
+        if isinstance(error, CommandInvokeError) and error.original is not None:
+            error = error.original
         if isinstance(error, CommandNotFound):
             return None
+        if isinstance(error, twitchio.HTTPException) and error.status == 429:
+            # Responder "ocorreu um erro" também bateria no limite; só registra.
+            return logger.warning(f"mensagem descartada por limite da Twitch (429): {dict(ctx)}")
+        if isinstance(error, CommandOnCooldown):
+            return await ctx.reply(f"aguarde {error.remaining:.1f}s para usar o comando de novo")
         if isinstance(error, CheckFailure):
             return None
-        if isinstance(error, CommandOnCooldown):
-            return await ctx.reply(f"aguarde {error.retry_after:.1f}s para usar o comando de novo")
         if isinstance(error, NotImplementedError):
             return await ctx.reply("esse comando está temporariamente desativado")
         if isinstance(error, InvalidArgument):
-            if ctx.command and hasattr(ctx.command, "usage"):
+            if ctx.command and getattr(ctx.command, "usage", None):
                 return await ctx.reply(ctx.command.usage)
+            return await ctx.reply("ocorreu um erro inesperado")
         logger.error(error, extra={"ctx": dict(ctx)}, exc_info=error)
         return await ctx.reply(f"ocorreu um erro inesperado, por favor, reporte o erro usando o comando {ctx.prefix}bug")
 
-    @routine(seconds=30, wait_first=True)
+    @routine(delta=timedelta(seconds=30), wait_first=True)
     async def check_channels(self) -> None:
-        connected_channels = [channel.name for channel in self.connected_channels]
-        disconnected_channels = [channel for channel in self.channels if channel not in connected_channels]
-        logger.warning(f"channels={len(connected_channels)}/{len(self.channels)} disconnected_channels={disconnected_channels}")
-        for channel in disconnected_channels:
-            await self._connection.send(f"JOIN #{channel}\r\n")
+        missing = [channel for name, channel in self.channels.items() if name not in self.joined]
+        logger.info(f"channels={len(self.joined)}/{len(self.channels)} disconnected_channels={[c.name for c in missing]}")
+        for channel in missing:
+            await self.join_channel(channel)

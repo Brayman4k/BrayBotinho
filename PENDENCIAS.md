@@ -1,0 +1,51 @@
+# Pendências
+
+O que não funciona ou precisa de atenção. Nenhuma funcionalidade foi removida: tudo continua no código, só está anotado aqui.
+
+## Comandos sem implementação (respondem "temporariamente desativado")
+
+- [ ] `cookie.top`: ranking de cookies (a consulta já existe: `UserModel.top_cookies()`)
+- [ ] `dungeon.rank`: ranking da dungeon (a consulta já existe: `UserModel.top_dungeons()`)
+- [ ] `profile.setbadge`
+- [ ] `profile.setcity`
+- [ ] `profile.setcolor`
+- [ ] `stalker.firstfollow` (`ff`)
+- [ ] `tools.rafk`: retomar o AFK
+
+## Dependências externas quebradas ou frágeis
+
+- [ ] **Follows da Twitch.** O endpoint antigo foi removido em 2023, e isso afeta:
+  - `stalker.followage`. O endpoint novo, *Get Channel Followers*, só mostra se um usuário segue o canal quando o bot é moderador do canal ou tem autorização do streamer.
+  - A regra de "mínimo de 50 seguidores" do `misc.join`. Passou a usar o `total` do endpoint novo, que é público.
+  - Na migração, o `followage` passou a responder "ou eu não sou moderador do canal para conferir" quando a Twitch devolve a lista vazia.
+- [ ] **Dicio** (`services/dicio.py`): faz raspagem de HTML por `http://` e quebra se o layout do site mudar. Os métodos `meaning`, `etymology`, `word_class` e `synonyms` usam variáveis inexistentes (`page`, `etymology`); hoje só `exists` é usado pelos jogos.
+- [ ] **Google Translate não oficial** (`deep-translator`): pode parar sem aviso.
+- [ ] **CoinAPI**: o plano gratuito ficou bem limitado. Avaliar uma alternativa.
+- [ ] **Wit.ai**: os lembretes com data ("daqui a 2h") dependem dele. Conferir se a API ainda aceita as chaves antigas.
+- [ ] **Dashbot**: o serviço existe no código, mas nunca é chamado (TODO em `bot.global_after_invoke`).
+- [ ] **Genius + Spotify**: só servem para o jogo "complete a letra", que está comentado em `cogs/games.py`.
+
+## Infraestrutura
+
+- [x] **Python 3.9** não recebe mais suporte. Projeto movido para 3.11+ (Docker usa 3.12).
+- [x] **TwitchIO 2.4 → 3.3**: migrado (EventSub por websocket + envio pela API). Testado ao vivo em 09/12/2026 (OAuth, entrada no canal e `%ping`); os demais comandos ainda não foram testados ao vivo.
+- [ ] **Selo "Chat Bot"**: as mensagens saem com o token de usuário do bot (`Context.send/reply` em `ext/commands.py`), que só exige `user:write:chat`. Com o token do app o bot ganharia o selo, mas cada streamer teria que autorizar `channel:bot` ou dar moderador.
+- [ ] **Escala de canais**: cada canal é uma inscrição EventSub no websocket do bot. A Twitch limita as inscrições por websocket; para centenas de canais, migrar para *conduits* (`AutoBot` da TwitchIO 3).
+- [ ] **Testes (`tests/`) desatualizados**: já estavam fora de sincronia com o código antes da migração (`MockBot` sem `listeners`, testes de Dashbot com outra assinatura) e fazem *mock* de internals da TwitchIO 2 e do aiohttp antigo. Precisam ser reescritos.
+- [x] **DynamoDB + Redis → SQLite**: tudo fica em `db/bobotinho.db` (tabelas separadas para cookies, dungeons, pets, lembretes, casamentos etc.). Os lembretes agendados saíram do Redis para a tabela `scheduled_reminders`. O código antigo está guardado em `legado/dynamodb-redis/`.
+- [x] **Backup do banco**: `scripts/backup.py` + rclone para o Google Drive, agendado pelo cron (passo a passo no README). Falta configurar no servidor quando ele existir.
+- [ ] Os dados antigos (cookies, levels, pets, casamentos) não estão acessíveis. O bot novo começa do zero.
+- [ ] O nome "Bobotinho" ainda aparece no código, no README e nos links. Trocar quando o nome novo for escolhido.
+
+## Bugs pequenos
+
+- [ ] `profile.setcolor`: o texto de uso foi copiado do `setcity`.
+- [ ] `tools.remind` com "on"/"at": usa a variável `date` antes de defini-la (`UnboundLocalError`).
+- [ ] `tools.routine_remind`: dá `return` no primeiro lembrete futuro em vez de `continue`/`break` (funciona porque a lista é ordenada, mas é frágil).
+- [ ] `tools.routine_remind`: a regra que descarta lembretes atrasados há mais de 1h calcula `date - now` (sempre negativo), então nunca descarta. Provavelmente era `now - date`.
+- [ ] Lembretes agendados para alguém cujo último canal está offline ficam na fila e são reavaliados a cada 30s, sem limite.
+- [x] `bot.global_before_invoke`: `content.replace(...)` descartava o resultado. Corrigido na migração.
+- [x] `rand.jokenpo`: comparava tupla com lista e só respondia no empate; vitória e derrota nunca saíam. Corrigido no teste ao vivo (09/12/2026).
+- [x] `misc.help` / `misc.site`: sem `SITE_URL` mandavam o link quebrado `/docs/help`. Agora o `%help` lista as categorias e `%help <categoria>` lista os comandos.
+- [x] Caractere invisível U+034F (7TV/BTTV para burlar "mensagem repetida") virava argumento (ex.: `%fa` respondia "@͏ é um canal inválido"). Agora é removido junto com U+E0000 e outros de largura zero.
+- [ ] Comandos que dependem de chave (`%dolar`, `%wt`, `%remind ... in`) respondem "ocorreu um erro inesperado" quando a chave não está no `.env`. Melhor avisar "serviço não configurado".

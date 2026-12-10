@@ -1,9 +1,15 @@
 # -*- coding: utf-8 -*-
+from dataclasses import dataclass, field
 from datetime import datetime
 
-from pynamodb.attributes import UTCDateTimeAttribute
+
+def utcnow() -> datetime:
+    return datetime.utcnow()
 
 
+@dataclass(eq=False, kw_only=True)
 class DateTimeMixin:
-    created_on = UTCDateTimeAttribute(null=True, default_for_new=datetime.utcnow(), attr_name="co")
-    updated_on = UTCDateTimeAttribute(null=True, default=datetime.utcnow(), attr_name="uo")
+    # Antes cada data ficava fixa no horário em que o módulo foi importado
+    # (`default=datetime.utcnow()`); agora é o horário de criação de verdade.
+    created_on: datetime = field(default_factory=utcnow)
+    updated_on: datetime = field(default_factory=utcnow)

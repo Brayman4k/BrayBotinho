@@ -1,0 +1,224 @@
+# -*- coding: utf-8 -*-
+"""Conexão com o banco SQLite (um arquivo local, sem servidor).
+
+Uma única conexão é compartilhada pelo bot inteiro. As chamadas chegam tanto do loop
+principal quanto de threads (`asyncio.to_thread`), então todo acesso passa por um lock.
+"""
+from __future__ import annotations
+
+import sqlite3
+import threading
+from contextlib import contextmanager
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Iterator, Optional
+
+from bobotinho.ext.config import config
+
+__all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
+
+SCHEMA_VERSION = 1
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS channels (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    online      INTEGER NOT NULL DEFAULT 1,
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS channel_disabled_commands (
+    channel_id  TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    command     TEXT NOT NULL,
+    PRIMARY KEY (channel_id, command)
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id            TEXT PRIMARY KEY,
+    name          TEXT NOT NULL,
+    last_message  TEXT NOT NULL DEFAULT '',
+    last_channel  TEXT NOT NULL DEFAULT '',
+    last_color    TEXT NOT NULL DEFAULT '',
+    created_on    TEXT NOT NULL,
+    updated_on    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_users_name ON users(name);
+
+CREATE TABLE IF NOT EXISTS cookies (
+    user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    daily       INTEGER NOT NULL DEFAULT 1,
+    stocked     INTEGER NOT NULL DEFAULT 0,
+    streak      INTEGER NOT NULL DEFAULT 0,
+    count       INTEGER NOT NULL DEFAULT 0,
+    donated     INTEGER NOT NULL DEFAULT 0,
+    received    INTEGER NOT NULL DEFAULT 0,
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS dungeons (
+    user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    main_class  TEXT NOT NULL,
+    sub_class   TEXT NOT NULL DEFAULT '',
+    wins        INTEGER NOT NULL DEFAULT 0,
+    defeats     INTEGER NOT NULL DEFAULT 0,
+    level       INTEGER NOT NULL DEFAULT 1,
+    experience  INTEGER NOT NULL DEFAULT 0,
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+    user_id    TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    badge      TEXT,
+    block      INTEGER,
+    city       TEXT,
+    unmention  INTEGER,
+    premium    INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS user_colors (
+    user_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    position  INTEGER NOT NULL,
+    color     TEXT NOT NULL,
+    PRIMARY KEY (user_id, position)
+);
+
+-- status de AFK (só existe enquanto o usuário está ausente)
+CREATE TABLE IF NOT EXISTS afk_status (
+    user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    online      INTEGER NOT NULL DEFAULT 1,
+    alias       TEXT NOT NULL DEFAULT '',
+    message     TEXT NOT NULL DEFAULT '',
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pets (
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    position    INTEGER NOT NULL,
+    name        TEXT NOT NULL DEFAULT '',
+    specie      TEXT NOT NULL,
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL,
+    PRIMARY KEY (user_id, position)
+);
+
+-- lembretes entregues na próxima vez que o usuário falar no chat
+CREATE TABLE IF NOT EXISTS reminders (
+    user_id       TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    position      INTEGER NOT NULL,
+    from_user_id  TEXT NOT NULL,
+    message       TEXT NOT NULL DEFAULT '',
+    created_on    TEXT NOT NULL,
+    updated_on    TEXT NOT NULL,
+    PRIMARY KEY (user_id, position)
+);
+
+-- lembretes com hora marcada (antes ficavam no Redis)
+CREATE TABLE IF NOT EXISTS scheduled_reminders (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    to_user_id    TEXT NOT NULL,
+    from_user_id  TEXT NOT NULL,
+    message       TEXT NOT NULL DEFAULT '',
+    remind_at     TEXT NOT NULL,
+    created_on    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_scheduled_reminders_remind_at ON scheduled_reminders(remind_at);
+
+-- cada lado do casamento tem a sua linha, como era no DynamoDB
+CREATE TABLE IF NOT EXISTS weddings (
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    position    INTEGER NOT NULL,
+    partner_id  TEXT NOT NULL,
+    divorced    INTEGER NOT NULL DEFAULT 0,
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL,
+    PRIMARY KEY (user_id, position)
+);
+"""
+
+
+def to_db_datetime(value: Optional[datetime]) -> Optional[str]:
+    """Datas são gravadas como texto ISO 8601 em UTC, sem fuso (ordenáveis como texto)."""
+    if value is None:
+        return None
+    return value.replace(tzinfo=None).isoformat(timespec="microseconds")
+
+
+def from_db_datetime(value: Optional[str]) -> Optional[datetime]:
+    if value is None:
+        return None
+    return datetime.fromisoformat(value)
+
+
+class Database:
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self._lock = threading.RLock()
+        self._conn: Optional[sqlite3.Connection] = None
+
+    @property
+    def conn(self) -> sqlite3.Connection:
+        if self._conn is None:
+            with self._lock:
+                if self._conn is None:
+                    self._conn = self._connect()
+        return self._conn
+
+    def _connect(self) -> sqlite3.Connection:
+        if self.path != ":memory:":
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA journal_mode = WAL")
+        conn.execute("PRAGMA synchronous = NORMAL")
+        conn.executescript(SCHEMA)
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        return conn
+
+    def execute(self, sql: str, params: Any = ()) -> sqlite3.Cursor:
+        with self._lock:
+            return self.conn.execute(sql, params)
+
+    def fetchone(self, sql: str, params: Any = ()) -> Optional[sqlite3.Row]:
+        with self._lock:
+            return self.conn.execute(sql, params).fetchone()
+
+    def fetchall(self, sql: str, params: Any = ()) -> list[sqlite3.Row]:
+        with self._lock:
+            return self.conn.execute(sql, params).fetchall()
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        with self._lock:
+            conn = self.conn
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield conn
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            else:
+                conn.execute("COMMIT")
+
+    def backup(self, destination: str) -> None:
+        """Cópia consistente do banco, mesmo com o bot rodando."""
+        Path(destination).parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            target = sqlite3.connect(destination)
+            try:
+                self.conn.backup(target)
+            finally:
+                target.close()
+
+    def close(self) -> None:
+        with self._lock:
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
+
+
+db = Database(config.database_path)

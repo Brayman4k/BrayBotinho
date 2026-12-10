@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from bobotinho import config
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, Message, cooldown, command, helper, usage
+from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.ext.pyramid import Pyramid
 from bobotinho.models.channel import ChannelModel
 from bobotinho.services.discord import Discord
@@ -21,8 +21,8 @@ class Misc(Cog):
         self.discord = Discord(url=config.webhook_url, session=session)
         self.pyramids: dict[str, Pyramid] = {}
 
-    def cog_unload(self) -> None:
-        self.bot.loop.create_task(self.discord.close())
+    async def component_teardown(self) -> None:
+        await self.discord.close()
 
     async def listener(self, ctx: Context) -> bool:
         pyramid = self.pyramids.get(ctx.channel.name, Pyramid())
@@ -49,7 +49,7 @@ class Misc(Cog):
     @command()
     async def bug(self, ctx: Context, *, content: str) -> None:
         user = await self.bot.fetch_user(ctx.author.name)
-        avatar = user.profile_image if user else None
+        avatar = str(user.profile_image) if user else None
         if await self.discord.webhook(name=ctx.author.name, content=content, avatar=avatar):
             return await ctx.reply("seu bug foi reportado 🐛")
         return await ctx.reply("houve um erro pra registrar seu bug, tente mais tarde")
@@ -59,35 +59,69 @@ class Misc(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["commands"])
     async def help(self, ctx: Context, *, content: str = "") -> None:
-        command = self.bot.get_command(content)
+        content = content.strip().lstrip(ctx.prefix)
+        command = self.bot.get_command(content) if content else None
         if command and command.aliases:
             aliases = ", ".join([f"{ctx.prefix}{alias}" for alias in command.aliases])
             return await ctx.reply(f"{ctx.prefix}{command.name} ({aliases}): {command.description}")
         if command:
             return await ctx.reply(f"{ctx.prefix}{command.name}: {command.description}")
-        return await ctx.reply(f"veja todos os comandos: {config.doc_url}")
+        categories = self._help_categories()
+        category = categories.get(content.lower()) if content else None
+        if category:
+            names = sorted({cmd.name for cmd in self.bot.commands.values() if cmd.component is category})
+            return await ctx.reply(f"{self._category_title(category)}: " + " ".join(f"{ctx.prefix}{name}" for name in names))
+        if config.doc_url:
+            return await ctx.reply(f"veja todos os comandos: {config.doc_url}")
+        titles = ", ".join(sorted({self._category_title(c).lower() for c in categories.values()}))
+        return await ctx.reply(
+            f"categorias: {titles}. Use {ctx.prefix}help <categoria> para ver os comandos "
+            f"ou {ctx.prefix}help <comando> para saber o que ele faz"
+        )
+
+    @staticmethod
+    def _category_title(component) -> str:
+        return (component.__doc__ or type(component).__name__).strip().splitlines()[0]
+
+    def _help_categories(self) -> dict:
+        """Categorias por título em português (sem acento também) e pelo nome da classe."""
+        import unicodedata
+
+        def plain(text: str) -> str:
+            return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(c) != "Mn")
+
+        categories = {}
+        for component in self.bot._components.values():
+            title = self._category_title(component)
+            for key in (title.lower(), plain(title), type(component).__name__.lower()):
+                categories[key] = component
+        return categories
 
     @helper("me adicione no seu chat")
     @command(aliases=["connect"])
     async def join(self, ctx: Context, name: str = "") -> None:
-        if ctx.author.name == config.dev:
-            twitch_user = await self.bot.fetch_user(name.lstrip("@").rstrip(","))
+        if ctx.author.name == config.dev and name:
+            twitch_user = await self.bot.fetch_user(name.lstrip("@").rstrip(",").lower())
+            if not twitch_user:
+                return await ctx.reply(f"@{name} é um usuário inválido")
         else:
             twitch_user = await ctx.author.user()
-            followers = await twitch_user.fetch_followers()
-            if len(followers) < 50:
-                return await ctx.reply(f"infelizmente, só posso me conectar em canais com mais de 50 seguidores")
-        connected_channels = [channel.name for channel in self.bot.connected_channels]
-        if twitch_user.name in connected_channels:
+            # A Twitch removeu a lista pública de seguidores em 2023; o total continua público
+            followers = await twitch_user.fetch_followers(first=1, token_for=self.bot.bot_id)
+            if followers.total < 50:
+                return await ctx.reply("infelizmente, só posso me conectar em canais com mais de 50 seguidores")
+        if twitch_user.name in self.bot.joined:
             if ctx.author.name == config.dev:
                 return await ctx.reply(f"eu já estou conectado no chat de @{twitch_user.name}")
-            return await ctx.reply(f"eu já estou conectado no seu chat")
-        self.bot.channels[twitch_user.name] = ChannelModel.create(id=twitch_user.id, name=twitch_user.name, online=True)
-        await self.bot._connection.send(f"JOIN #{twitch_user.name}\r\n")
-        await self.discord.webhook(name=twitch_user.name, content="Adicionou o bobotinho", avatar=twitch_user.profile_image)
+            return await ctx.reply("eu já estou conectado no seu chat")
+        channel = ChannelModel.create(id=twitch_user.id, name=twitch_user.name, online=True)
+        self.bot.channels[twitch_user.name] = channel
+        if not await self.bot.join_channel(channel):
+            return await ctx.reply("não consegui entrar no chat, tente de novo mais tarde")
+        await self.discord.webhook(name=twitch_user.name, content="Adicionou o bobotinho", avatar=str(twitch_user.profile_image))
         if ctx.author.name == config.dev:
             return await ctx.reply(f"me conectei ao chat de @{twitch_user.name}")
-        return await ctx.reply(f"me conectei ao seu chat!")
+        return await ctx.reply("me conectei ao seu chat!")
 
     @helper("receba o link para adicionar o bot no seu chat")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -104,8 +138,8 @@ class Misc(Cog):
     @helper("me reconecte ao seu chat, caso eu tenha sido banido ou algo do tipo")
     @command(aliases=["reconnect"])
     async def rejoin(self, ctx: Context, name: str = "") -> None:
-        if ctx.author.name == config.dev:
-            name = name.lstrip("@").rstrip(",")
+        if ctx.author.name == config.dev and name:
+            name = name.lstrip("@").rstrip(",").lower()
         else:
             name = ctx.author.name
         if name in self.bot.channels:
@@ -114,18 +148,19 @@ class Misc(Cog):
             return await ctx.reply(f"eu não estou conectado ao chat de @{name}, {ctx.prefix}join")
         else:
             return await ctx.reply(f"eu não estou conectado ao seu chat, use {ctx.prefix}join")
-        connected_channels = [channel.name for channel in self.bot.connected_channels]
-        if name in connected_channels:
-            await self.bot._connection.send(f"PART #{name}\r\n")
-        await self.bot._connection.send(f"JOIN #{name}\r\n")
+        await self.bot.part_channel(name)
+        if not await self.bot.join_channel(self.bot.channels[name]):
+            return await ctx.reply("não consegui me reconectar, tente de novo mais tarde")
         if ctx.author.name == config.dev:
             return await ctx.reply(f"me reconectei ao chat de @{name}")
-        return await ctx.reply(f"me reconectei ao seu chat!")
+        return await ctx.reply("me reconectei ao seu chat!")
 
     @helper("receba o link do site do Bot para mais informações")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["discord", "github", "twitter"])
     async def site(self, ctx: Context) -> None:
+        if not config.site_url:
+            return await ctx.reply("ainda não tenho site")
         return await ctx.reply(f"acesse: {config.site_url}")
 
     @helper("faça uma sugestão de recurso para o bot")
@@ -134,7 +169,7 @@ class Misc(Cog):
     @command(aliases=["suggestion"])
     async def suggest(self, ctx: Context, *, content: str) -> None:
         user = await self.bot.fetch_user(ctx.author.name)
-        avatar = user.profile_image if user else None
+        avatar = str(user.profile_image) if user else None
         if await self.discord.webhook(name=ctx.author.name, content=content, avatar=avatar):
             return await ctx.reply("sua sugestão foi anotada 💡")
         return await ctx.reply("houve um erro pra registrar sua sugestão, tente mais tarde")
@@ -147,5 +182,5 @@ class Misc(Cog):
         return await ctx.reply(f"eu estou ligado há {delta}")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Misc(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Misc(bot))

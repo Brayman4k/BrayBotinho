@@ -5,7 +5,7 @@ PROJECT = bobotinho
 .DEFAULT_GOAL = help
 
 $(VENV)/bin/activate: requirements.txt requirements-dev.txt
-	@python3.9 -m venv $(VENV)
+	@python3.12 -m venv $(VENV)
 	@$(PIP) install -U pip
 	@$(PIP) install -r requirements-dev.txt
 	@$(VENV) pre-commit install

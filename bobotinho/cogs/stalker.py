@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.services.color import Color
 from bobotinho.utils.convert import json_to_dict
 from bobotinho.utils.time import timeago
@@ -18,21 +18,14 @@ class Stalker(Cog):
         self.bot = bot
         self.color_api = Color()
 
-    def cog_unload(self) -> None:
-        self.bot.loop.create_task(self.color_api.close())
-
-    async def cog_check(self, ctx: Context) -> bool:
-        if ctx.args and isinstance(ctx.args[0], str):
-            ctx.args[0] = ctx.args[0].lstrip("@").rstrip(",").lower()
-        if len(ctx.args) > 1 and isinstance(ctx.args[1], str):
-            ctx.args[1] = ctx.args[1].lstrip("@").rstrip(",").lower()
-        return True
+    async def component_teardown(self) -> None:
+        await self.color_api.close()
 
     @helper("saiba há quanto tempo alguém criou sua conta")
     @usage("para usar: %age <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["aa", "age", "creation", "create"])
-    async def accountage(self, ctx: Context, name: str = "") -> None:
+    async def accountage(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
 
         user = await self.bot.fetch_user(name)
@@ -48,7 +41,7 @@ class Stalker(Cog):
     @usage("para usar: %avatar <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["icon", "picture", "photo"])
-    async def avatar(self, ctx: Context, name: str = "") -> None:
+    async def avatar(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
 
         user = await self.bot.fetch_user(name)
@@ -65,7 +58,7 @@ class Stalker(Cog):
     @usage("para usar: %color <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["colour", "colors"])
-    async def color(self, ctx: Context, name: str = "") -> None:
+    async def color(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == ctx.author.name:
             user = ctx.user
@@ -89,7 +82,7 @@ class Stalker(Cog):
     @usage("para usar: %ff <nome_do_usuario|autor> <nome_do_streamer|canal>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["ff"])
-    async def firstfollow(self, ctx: Context, name: str = "", channel: str = "") -> None:
+    async def firstfollow(self, ctx: Context, name: Username = "", channel: Username = "") -> None:
         # TODO: %firstfollow
         raise NotImplementedError()
 
@@ -97,7 +90,7 @@ class Stalker(Cog):
     @usage("para usar: %fa <nome_do_usuario|autor> <nome_do_streamer|canal>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["fa", "followed", "follow"])
-    async def followage(self, ctx: Context, name: str = "", channel: str = "") -> None:
+    async def followage(self, ctx: Context, name: Username = "", channel: Username = "") -> None:
         name = name or ctx.author.name
         channel = channel or ctx.channel.name
 
@@ -114,19 +107,26 @@ class Stalker(Cog):
         if user.name == broadcaster.name:
             return await ctx.reply(f"{mention} não pode se seguir")
 
+        # Desde 2023 a Twitch só informa quem segue um canal se o bot for moderador dele
         try:
-            follow = await user.fetch_follow(broadcaster)
-            delta = timeago(follow.followed_at).humanize(short=True)
-            date = follow.followed_at.strftime("%d/%m/%Y")
-            return await ctx.reply(f"{mention} seguiu {mention_channel} em {date} (há {delta})")
+            followers = await broadcaster.fetch_followers(user=user.id, first=1, token_for=self.bot.bot_id)
+            follow = None
+            async for follow in followers.followers:
+                break
         except Exception:
-            return await ctx.reply(f"{mention} não segue {mention_channel}")
+            return await ctx.reply(f"preciso ser moderador de {mention_channel} para ver quem segue o canal")
+        if not follow:
+            # sem permissão de moderador a Twitch devolve a lista vazia, então não dá para ter certeza
+            return await ctx.reply(f"{mention} não segue {mention_channel} (ou eu não sou moderador do canal para conferir)")
+        delta = timeago(follow.followed_at).humanize(short=True)
+        date = follow.followed_at.strftime("%d/%m/%Y")
+        return await ctx.reply(f"{mention} seguiu {mention_channel} em {date} (há {delta})")
 
     @helper("verifique se alguém está AFK")
     @usage("para usar: %isafk <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def isafk(self, ctx: Context, name: str) -> None:
+    async def isafk(self, ctx: Context, name: Username) -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu sempre estou aqui... observando")
@@ -148,7 +148,7 @@ class Stalker(Cog):
     @usage("para usar: %ls <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["ls"])
-    async def lastseen(self, ctx: Context, name: str) -> None:
+    async def lastseen(self, ctx: Context, name: Username) -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu estou em todos os lugares, a todo momento...")
@@ -167,7 +167,7 @@ class Stalker(Cog):
     @usage("para usar: %live <nome_do_streamer|canal>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["stream"])
-    async def live(self, ctx: Context, channel: str = "") -> None:
+    async def live(self, ctx: Context, channel: Username = "") -> None:
         channel = channel or ctx.channel.name
         if channel == self.bot.nick:
             return await ctx.reply("eu sou um bot, não um streamer")
@@ -176,10 +176,13 @@ class Stalker(Cog):
         if not broadcaster:
             return await ctx.reply(f"@{channel} é um canal inválido")
 
+        stream = None
         try:
-            data = await self.bot.fetch_streams([broadcaster.id])
-            stream = data[0]
+            async for stream in self.bot.fetch_streams(user_ids=[broadcaster.id], first=1):
+                break
         except Exception:
+            stream = None
+        if not stream:
             return await ctx.reply(f"@{channel} está offline")
 
         mention = "você" if broadcaster.name == ctx.author.name else f"@{broadcaster.name}"
@@ -187,5 +190,5 @@ class Stalker(Cog):
         return await ctx.reply(f"{mention} está streamando {stream.game_name} para {stream.viewer_count} viewers: {stream.title} (há {delta})")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Stalker(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Stalker(bot))

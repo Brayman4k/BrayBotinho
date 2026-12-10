@@ -13,7 +13,8 @@ class Settings(Cog):
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
 
-    async def cog_check(self, ctx: Context) -> bool:
+    @Cog.guard()
+    async def cog_guard(self, ctx: Context) -> bool:
         return ctx.author.is_mod or ctx.author.is_broadcaster or ctx.author.name == config.dev
 
     @helper("ative um comando")
@@ -34,7 +35,7 @@ class Settings(Cog):
         command = self.bot.get_command(name.lower().strip())
         if not command:
             return await ctx.reply("esse comando não existe")
-        if command.cog.name == self.name:
+        if command.component is self:
             return await ctx.reply(f'"{command.name}" não pode ser desativado')
         if self.bot.channels[ctx.channel.name].disable_command(command.name):
             return await ctx.reply(f'"{command.name}" foi desativado')
@@ -54,5 +55,5 @@ class Settings(Cog):
             return await ctx.reply("você me desligou 💤")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Settings(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Settings(bot))

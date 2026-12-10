@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.convert import json_to_dict
 from bobotinho.utils.rand import random_choice, random_choices, random_number
 from bobotinho.utils.time import timeago, timedelta
@@ -18,11 +18,6 @@ class Dungeon(Cog):
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
 
-    async def cog_check(self, ctx: Context) -> bool:
-        if ctx.args and isinstance(ctx.args[0], str):
-            ctx.args[0] = ctx.args[0].lstrip("@").rstrip(",").lower()
-        return True
-
     @helper("entre na dungeon, faça sua escolha e adquira experiência")
     @cooldown(rate=2, per=30, bucket=Bucket.member)
     @command(aliases=["ed"])
@@ -36,11 +31,11 @@ class Dungeon(Cog):
             )
             await ctx.reply("antes de continuar, você quer ser um guerreiro(a), arqueiro(a) ou mago(a)?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=60)
+                response = await self.bot.wait_for_message(check, timeout=60)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 main_class = [key for key, value in CLASSES.items() if value[0].lower() == option][0]
                 ctx.user.update_dungeon(main_class=main_class)
@@ -60,11 +55,11 @@ class Dungeon(Cog):
             )
             await ctx.reply(f"antes de continuar, você deve escolher sua nova classe: {options[0]} ou {options[1]}?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=60)
+                response = await self.bot.wait_for_message(check, timeout=60)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 main_class = [key for key, value in CLASSES.items() if value[3].lower() == option][0]
                 ctx.user.update_dungeon(main_class=main_class)
@@ -88,11 +83,11 @@ class Dungeon(Cog):
         )
         await ctx.reply(f'{dungeon["quote"]} você quer {dungeon["1"]["option"]} ou {dungeon["2"]["option"]}? (1 ou 2)')
         try:
-            response = await self.bot.wait_for("message", check, timeout=60)
+            response = await self.bot.wait_for_message(check, timeout=60)
         except Exception:
             return None
         else:
-            message = response[0]
+            message = response
             option = message.content.lower().replace(f"{ctx.prefix}ed ", "")
 
         result = random_choices(["win", "lose"], w=(0.66, 0.33))[0]
@@ -121,11 +116,11 @@ class Dungeon(Cog):
             )
             await ctx.reply("antes de continuar, você quer ser um guerreiro(a), arqueiro(a) ou mago(a)?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=60)
+                response = await self.bot.wait_for_message(check, timeout=60)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 main_class = [key for key, value in CLASSES.items() if value[0].lower() == option][0]
                 ctx.user.update_dungeon(main_class=main_class)
@@ -145,11 +140,11 @@ class Dungeon(Cog):
             )
             await ctx.reply(f"antes de continuar, você deve escolher sua nova classe: {options[0]} ou {options[1]}?")
             try:
-                response = await self.bot.wait_for("message", check, timeout=60)
+                response = await self.bot.wait_for_message(check, timeout=60)
             except Exception:
                 return None
             else:
-                message = response[0]
+                message = response
                 option = message.content.lower()
                 main_class = [key for key, value in CLASSES.items() if value[3].lower() == option][0]
                 ctx.user.update_dungeon(main_class=main_class)
@@ -184,7 +179,7 @@ class Dungeon(Cog):
     @usage("para usar: %level <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["lvl"])
-    async def level(self, ctx: Context, name: str = "") -> None:
+    async def level(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu apenas crio as dungeons...")
@@ -209,10 +204,10 @@ class Dungeon(Cog):
     @helper("saiba quais são os melhores jogadores da dungeon")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def rank(self, ctx: Context, order_by: str = "") -> None:
+    async def rank(self, ctx: Context, order_by: Username = "") -> None:
         # TODO: %rank
         raise NotImplementedError()
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Dungeon(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Dungeon(bot))

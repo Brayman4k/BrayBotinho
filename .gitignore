@@ -133,3 +133,9 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Tokens OAuth salvos pela TwitchIO 3
+.tio.tokens.json
+
+# Banco SQLite local e backups
+db/

@@ -1,33 +1,24 @@
 # -*- coding: utf-8 -*-
+"""Canais, guardados no SQLite (mesma interface do antigo modelo pynamodb)."""
 from __future__ import annotations
+
+from dataclasses import dataclass, field
 from typing import Optional
 
-from pynamodb.attributes import (
-    BooleanAttribute,
-    ListAttribute,
-    NumberAttribute,
-    UnicodeAttribute,
-)
-from pynamodb.exceptions import DoesNotExist
-from pynamodb.models import Condition, Model
-
-from bobotinho import config
-from bobotinho.models.mixins import DateTimeMixin
+from bobotinho.ext.database import db, from_db_datetime as from_dt, to_db_datetime as to_dt
+from bobotinho.models.mixins import DateTimeMixin, utcnow
+from bobotinho.models.user import DoesNotExist
 
 
-class ChannelModel(Model, DateTimeMixin):
-    class Meta:
-        table_name = "channel" if config.stage == "prod" else "channel-dev"
-        aws_access_key_id = config.aws_access_key_id
-        aws_secret_access_key = config.aws_secret_access_key
-        region = config.aws_region_name
-        read_capacity_units = 5
-        write_capacity_units = 5
+@dataclass(eq=False)
+class ChannelModel(DateTimeMixin):
+    id: str = ""
+    name: str = ""
+    online: bool = True
+    commands_disabled: list[str] = field(default_factory=list)
 
-    id = UnicodeAttribute(hash_key=True)
-    name = UnicodeAttribute(null=False)
-    online = BooleanAttribute(default=True)
-    commands_disabled = ListAttribute(of=UnicodeAttribute, default=list)
+    def __post_init__(self) -> None:
+        self.id = str(self.id)
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}(id={self.id})"
@@ -39,9 +30,57 @@ class ChannelModel(Model, DateTimeMixin):
     def offline(self) -> bool:
         return not self.online
 
+    # ------------------------------------------------------------------ #
+    # Leitura e escrita
+    # ------------------------------------------------------------------ #
+
+    @classmethod
+    def _from_row(cls, row) -> ChannelModel:
+        commands = db.fetchall(
+            "SELECT command FROM channel_disabled_commands WHERE channel_id = ? ORDER BY command", (row["id"],)
+        )
+        return cls(
+            id=row["id"],
+            name=row["name"],
+            online=bool(row["online"]),
+            commands_disabled=[command["command"] for command in commands],
+            created_on=from_dt(row["created_on"]),
+            updated_on=from_dt(row["updated_on"]),
+        )
+
+    @classmethod
+    def get(cls, id: str) -> ChannelModel:
+        row = db.fetchone("SELECT * FROM channels WHERE id = ?", (str(id),))
+        if row is None:
+            raise DoesNotExist(id)
+        return cls._from_row(row)
+
+    @classmethod
+    def all(cls) -> list[ChannelModel]:
+        return [cls._from_row(row) for row in db.fetchall("SELECT * FROM channels ORDER BY name")]
+
+    scan = all  # nome antigo (pynamodb)
+
+    def save(self) -> None:
+        self.updated_on = utcnow()
+        with db.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO channels (id, name, online, created_on, updated_on) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    name = excluded.name, online = excluded.online, updated_on = excluded.updated_on
+                """,
+                (self.id, self.name, self.online, to_dt(self.created_on), to_dt(self.updated_on)),
+            )
+            conn.execute("DELETE FROM channel_disabled_commands WHERE channel_id = ?", (self.id,))
+            conn.executemany(
+                "INSERT INTO channel_disabled_commands VALUES (?, ?)",
+                [(self.id, command) for command in dict.fromkeys(self.commands_disabled)],
+            )
+
     @classmethod
     def create(cls, id: str, **attrs) -> ChannelModel:
-        instance = cls(str(id), **attrs)
+        instance = cls(id=str(id), **attrs)
         instance.save()
         return instance
 
@@ -77,6 +116,10 @@ class ChannelModel(Model, DateTimeMixin):
             return instance
         except DoesNotExist:
             return cls.create(str(id), **attrs)
+
+    # ------------------------------------------------------------------ #
+    # Regras (iguais às do modelo antigo)
+    # ------------------------------------------------------------------ #
 
     def update_user(self, **attrs) -> bool:
         for attr, value in attrs.items():

@@ -3,8 +3,8 @@ import re
 
 from bobotinho import config
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, Message, cooldown, command, helper, routine, usage
-from bobotinho.ext.redis import redis
+from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, routine, usage
+from bobotinho.models.reminder import ScheduledReminder
 from bobotinho.services.currency import Currency
 from bobotinho.services.math import Math
 from bobotinho.services.translator import Translator
@@ -31,14 +31,16 @@ class Tools(Cog):
         self.translator_api = Translator()
         self.weather_api = Weather(key=config.weather_key)
         self.witai_api = WitAI(key_duration=config.witai_duration_key, key_datetime=config.witai_datetime_key)
+
+    async def component_load(self) -> None:
         self.routine_remind.start()
 
-    def cog_unload(self) -> None:
-        self.bot.loop.create_task(self.currency_api.close())
-        self.bot.loop.create_task(self.math_api.close())
-        self.bot.loop.create_task(self.translator_api.close())
-        self.bot.loop.create_task(self.weather_api.close())
-        self.bot.loop.create_task(self.witai_api.close())
+    async def component_teardown(self) -> None:
+        await self.currency_api.close()
+        await self.math_api.close()
+        await self.translator_api.close()
+        await self.weather_api.close()
+        await self.witai_api.close()
         self.routine_remind.cancel()
 
     async def listener_afk(self, ctx: Context) -> bool:
@@ -169,9 +171,9 @@ class Tools(Cog):
             if date and date <= datetime.utcnow() + timedelta(seconds=60):
                 return await ctx.reply("o tempo mínimo para lembretes cronometrados é 1 minuto")
             if text and date:
-                content = content.lstrip("in ").replace(text, "").replace(":|:", "")
+                content = content.lstrip("in ").replace(text, "")
                 delta = timeago(date, reverse=True).humanize(precision=3)
-                redis.zadd("reminders", {f"{user.id}:|:{ctx.author.id}:|:{content}:|:{date.isoformat()}:|:{datetime.utcnow().isoformat()}": date.timestamp()})
+                ScheduledReminder.add(to_user_id=user.id, from_user_id=ctx.author.id, message=content, remind_at=date)
                 return await ctx.reply(f"{mention} será lembrado disso daqui {delta} ⏲️")
 
         if content.startswith(("on ", "at ")):
@@ -180,8 +182,8 @@ class Tools(Cog):
                 return await ctx.reply("o tempo mínimo para lembretes agendados é 1 minuto")
             date = datetime.fromisoformat(date_string).replace(tzinfo=None)
             if text and date:
-                content = content.lstrip("at ").lstrip("on ").replace(text, "").replace(":|:", "")
-                redis.zadd("reminders", {f"{user.id}:|:{ctx.author.id}:|:{content}:|:{date.isoformat()}:|:{datetime.utcnow().isoformat()}": date.timestamp()})
+                content = content.lstrip("at ").lstrip("on ").replace(text, "")
+                ScheduledReminder.add(to_user_id=user.id, from_user_id=ctx.author.id, message=content, remind_at=date)
                 date = date.strftime("%d/%m/%Y, às %H:%M:%S")
                 return await ctx.reply(f"{mention} será lembrado disso em {date} 📅")
 
@@ -232,33 +234,31 @@ class Tools(Cog):
         except Exception:
             return await ctx.reply("não há nenhuma previsão para esse local")
 
-    @routine(seconds=30, wait_first=True)
+    @routine(delta=timedelta(seconds=30), wait_first=True)
     async def routine_remind(self) -> None:
         now = datetime.utcnow()
-        for remind in redis.zrange("reminders", 0, -1):
-            user_id_to, user_id_from, content, date_string_to, date_string_from = remind.split(":|:")
-            date = datetime.fromisoformat(date_string_to)
+        for remind in ScheduledReminder.all():
+            user_id_to, user_id_from, content = remind.to_user_id, remind.from_user_id, remind.message
+            date = remind.remind_at
             if date > now:
                 return None
             if (date - now).total_seconds() >= 3600:
-                redis.zrem("reminders", remind)
+                remind.delete()
                 continue
             user_to = await self.bot.fetch_user_db(id=user_id_to)
             if user_to.settings and not user_to.settings.mention:
-                redis.zrem("reminders", remind)
+                remind.delete()
                 continue
             if not self.bot.channels.get(user_to.last_channel) or self.bot.channels[user_to.last_channel].offline:
                 continue
             user_from = await self.bot.fetch_user_db(id=user_id_from)
             mention = "você" if user_to.id == user_from.id else f"@{user_to.name}"
-            date = datetime.fromisoformat(date_string_from)
-            delta = timeago(date).humanize(precision=3, short=True)
-            channel = self.bot.get_channel(user_to.last_channel)
-            if not channel:
+            delta = timeago(remind.created_on).humanize(precision=3, short=True)
+            if user_to.last_channel not in self.bot.joined:
                 continue
-            await channel.send(f"@{user_to.name}, {mention} deixou um lembrete: {content} (há {delta})")
-            redis.zrem("reminders", remind)
+            await self.bot.send_to(user_to.last_channel, f"@{user_to.name}, {mention} deixou um lembrete: {content} (há {delta})")
+            remind.delete()
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Tools(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Tools(bot))

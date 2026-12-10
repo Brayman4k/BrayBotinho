@@ -51,5 +51,5 @@ class Profile(Cog):
         return await ctx.reply(f"não será mais possível usar comandos direcionados a você")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Profile(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Profile(bot))

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.convert import str_to_int
 from bobotinho.utils.rand import random_choice
 
@@ -15,18 +15,11 @@ class Interact(Cog):
         self.bot = bot
         self.fights = {}
 
-    async def cog_check(self, ctx: Context) -> bool:
-        if ctx.args and isinstance(ctx.args[0], str):
-            ctx.args[0] = ctx.args[0].lstrip("@").rstrip(",").lower()
-        if len(ctx.args) > 1 and isinstance(ctx.args[1], str):
-            ctx.args[1] = ctx.args[1].lstrip("@").rstrip(",").lower()
-        return True
-
     @helper("desafie alguém para lutar")
     @usage("para usar: %fight <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def fight(self, ctx: Context, name: str) -> None:
+    async def fight(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("você nunca conseguiria me derrotar...")
         if name == ctx.author.name:
@@ -43,8 +36,8 @@ class Interact(Cog):
                 and message.content.lower() in ("sim", "s", "não", "nao", "n")
             )
             await ctx.reply(f"desafiou @{name} para uma luta! @{name} você aceita? (sim/não)")
-            response = await self.bot.wait_for("message", check, timeout=30)
-            message = response[0]
+            response = await self.bot.wait_for_message(check, timeout=30)
+            message = response
             if message.content.lower() in ("sim", "s"):
                 result = random_choice(
                     [
@@ -82,7 +75,7 @@ class Interact(Cog):
     @usage("para usar: %hug <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def hug(self, ctx: Context, name: str) -> None:
+    async def hug(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("🤗")
         if name == ctx.author.name:
@@ -93,7 +86,7 @@ class Interact(Cog):
     @usage("para usar: %kiss <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def kiss(self, ctx: Context, name: str) -> None:
+    async def kiss(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("😳")
         if name == ctx.author.name:
@@ -104,7 +97,7 @@ class Interact(Cog):
     @usage("para usar: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["ship"])
-    async def love(self, ctx: Context, name1: str, name2: str = "") -> None:
+    async def love(self, ctx: Context, name1: Username, name2: Username = "") -> None:
         if not name2:
             name1, name2 = ctx.author.name, name1
         if name1 == name2:
@@ -124,7 +117,7 @@ class Interact(Cog):
     @usage("para usar: %pat <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def pat(self, ctx: Context, name: str) -> None:
+    async def pat(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("😊")
         if name == ctx.author.name:
@@ -135,7 +128,7 @@ class Interact(Cog):
     @usage("para usar: %penis <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def penis(self, ctx: Context, name: str = "") -> None:
+    async def penis(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu só tenho pen drive")
@@ -148,7 +141,7 @@ class Interact(Cog):
     @usage("para usar: %slap <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def slap(self, ctx: Context, name: str) -> None:
+    async def slap(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("vai bater na mãe 😠")
         if name == ctx.author.name:
@@ -159,7 +152,7 @@ class Interact(Cog):
     @usage("para usar: %tuck <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
-    async def tuck(self, ctx: Context, name: str) -> None:
+    async def tuck(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("eu não posso dormir agora...")
         if name == ctx.author.name:
@@ -167,5 +160,5 @@ class Interact(Cog):
         return await ctx.reply(f"você colocou @{name} na cama 🙂👉🛏")
 
 
-def prepare(bot: Bobotinho) -> None:
-    bot.add_cog(Interact(bot))
+async def setup(bot: Bobotinho) -> None:
+    await bot.add_component(Interact(bot))
