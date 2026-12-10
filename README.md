@@ -19,7 +19,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ### v0.5.0 (09/12/2026): %grelo
 
-- **`%grelo`**: no mesmo estilo do `%penis` e do `%boga`, mostra o tamanho do grelo (1 a 10 cm) com classificação de tímido a gigante. Pedido do chat do gatolloxx.
+- **`%grelo`**: no mesmo estilo do `%penis` e do `%boga`, mostra o tamanho do grelo (1 a 12 cm) com classificação de tímido a "maior que meu pau". Pedido do chat do gatolloxx.
 - **`%rankgrelo`** (`%topgrelo`): ranking de quem já usou o `%grelo`, com as mesmas opções dos outros rankings (`menores`, `reverso` etc.).
 - Os rankings aceitam também `reverso` para inverter a ordem.
 

@@ -55,7 +55,7 @@ Comandos divertidos para interagir com outros usuários
 |---|---|---|
 | `%boga` | - | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
 | `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
-| `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a gigante <br>_uso: %grelo <nome_do_usuario|autor>_ |
+| `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a maior que meu pau <br>_uso: %grelo <nome_do_usuario|autor>_ |
 | `%hug` | - | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
 | `%kiss` | - | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |
 | `%love` | `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |

@@ -48,12 +48,13 @@ GRELO_RANKS = [
     (6, "na média 😌"),
     (8, "avantajado 😳"),
     (10, "gigante 🌋"),
+    (12, "maior que meu pau 🤯"),
 ]
 
 
 def grelo_length(name: str) -> int:
-    """1 a 10 cm; o prefixo faz o resultado não acompanhar o do %penis e o do %boga."""
-    return str_to_int(f"grelo:{name}") % 10 + 1
+    """1 a 12 cm; o prefixo faz o resultado não acompanhar o do %penis e o do %boga."""
+    return str_to_int(f"grelo:{name}") % 12 + 1
 
 
 def grelo_rank(length: int) -> str:
@@ -243,7 +244,7 @@ class Interact(Cog):
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
 
-    @helper("descubra o tamanho do grelo de alguém, de tímido a gigante")
+    @helper("descubra o tamanho do grelo de alguém, de tímido a maior que meu pau")
     @usage("para usar: %grelo <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
