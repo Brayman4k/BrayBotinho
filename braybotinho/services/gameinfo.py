@@ -1,10 +1,13 @@
 # -*- coding: utf-8 -*-
 """Categorias e preço em reais de um jogo, para a página de jogos grátis.
 
-Primeiro a Steam do Brasil (preço oficial em reais e categorias em português, sem chave); se o jogo
-não estiver lá com o mesmo nome, os gêneros do IGDB (traduzidos) e o preço em dólar convertido pela
-cotação do dia (Frankfurter ou ExchangeRate-API, sem chave), marcado como aproximado.
+Na ordem: a loja do próprio link (Steam pelo número do jogo, ou GOG pelo catálogo, as duas com preço
+oficial em reais e sem chave); a Steam do Brasil buscando pelo nome; e, por fim, os gêneros do IGDB
+(traduzidos) com o preço em dólar convertido pela cotação do dia (Frankfurter ou ExchangeRate-API,
+sem chave), marcado como aproximado. A Epic bloqueia acesso automático à loja, então jogos dela só
+têm preço em reais quando também estão na Steam com o mesmo nome.
 """
+import re
 from typing import Optional
 
 from aiohttp import ClientSession, ClientTimeout
@@ -20,6 +23,10 @@ IGDB_GENRES = {
     "Role-playing (RPG)": "RPG", "Shooter": "Tiro", "Simulator": "Simulação", "Sport": "Esportes",
     "Strategy": "Estratégia", "Tactical": "Tático", "Turn-based strategy (TBS)": "Estratégia por turnos",
     "Visual Novel": "Visual novel",
+    # nomes da GOG
+    "Action": "Ação", "Role-playing": "RPG", "Shooter": "Tiro", "Racing": "Corrida", "Sports": "Esportes",
+    "Simulation": "Simulação", "Fantasy": "Fantasia", "Horror": "Terror", "Survival": "Sobrevivência",
+    "Platformer": "Plataforma", "Open World": "Mundo aberto", "Sci-fi": "Ficção científica",
 }
 # categorias da Steam que não dizem que tipo de jogo é
 STEAM_SKIP = {"Gratuito para jogar", "Acesso antecipado", "Free to Play", "Early Access"}
@@ -88,15 +95,53 @@ class GameInfo:
             return url
         return target if target.startswith("https://") else url
 
-    async def info(self, name: str, usd: float) -> dict:
+    async def steam_app(self, appid: str) -> Optional[dict]:
+        """Mesmo formato de steam(), pelo número do jogo na Steam."""
+        details = await self._json(
+            "https://store.steampowered.com/api/appdetails", appids=appid, cc="br", l="brazilian", filters="price_overview,genres"
+        )
+        data = (details.get(str(appid)) or {}).get("data") or {}
+        if not data:
+            return None
+        price = data.get("price_overview") or {}
+        return {
+            "categorias": [g["description"] for g in data.get("genres", []) if g.get("description") not in STEAM_SKIP],
+            "centavos": price.get("initial") if price.get("currency") == "BRL" else None,
+        }
+
+    async def gog(self, name: str, slug: str) -> Optional[dict]:
+        """Mesmo formato de steam(), pelo catálogo da GOG (preço cheio em reais)."""
+        found = await self._json(
+            "https://catalog.gog.com/v1/catalog", query=f"like:{name}", limit=10, countryCode="BR", currencyCode="BRL", locale="en-US"
+        )
+        for product in found.get("products", []):
+            if product.get("slug") == slug or plain(product.get("title", "")) == plain(name):
+                base = ((product.get("price") or {}).get("baseMoney") or {})
+                cents = round(float(base["amount"]) * 100) if base.get("currency") == "BRL" and base.get("amount") else None
+                genres = [IGDB_GENRES.get(g["name"], g["name"]) for g in product.get("genres", []) if g.get("name")]
+                return {"categorias": genres, "centavos": cents}
+        return None
+
+    async def from_link(self, name: str, link: str) -> Optional[dict]:
+        if match := re.match(r"https://store\.steampowered\.com/app/(\d+)", link):
+            return await self.steam_app(match.group(1))
+        if match := re.match(r"https://www\.gog\.com/(?:[a-z]{2}/)?game/([\w-]+)", link):
+            return await self.gog(name, match.group(1))
+        return None
+
+    async def info(self, name: str, usd: float, link: str = "") -> dict:
         """{"categorias": [...], "reais": "R$ 49,99" ou "≈ R$ 230", "valor": reais para ordenar}."""
         if name in self._cache:
             return self._cache[name]
         result = {"categorias": [], "reais": "", "valor": 0.0}
-        try:
-            steam = await self.steam(name)
-        except Exception:
-            steam = None
+        steam = None
+        for lookup in (lambda: self.from_link(name, link), lambda: self.steam(name)):
+            try:
+                steam = await lookup()
+            except Exception:
+                steam = None
+            if steam and (steam["centavos"] or steam["categorias"]):
+                break
         if steam:
             result["categorias"] = steam["categorias"][:3]
             if steam["centavos"]:

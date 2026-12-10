@@ -176,7 +176,7 @@ async function desenhar() {
   $("#lanc-rodape").textContent = ano
     ? `Os 20 mais bem avaliados de ${ano}. A lista de cada ano é atualizada toda semana.`
     : PAGINA_GRATIS
-      ? `Do mais caro para o mais barato, pelo preço original: o da Steam no Brasil ou, com ≈, o preço em dólar convertido. No chat: ${cfg.comando} (os 5 mais populares). Atualizado às ${hora}, de hora em hora.`
+      ? `Do mais caro para o mais barato, pelo preço original: o da loja no Brasil ou, com ≈, o preço em dólar convertido. No chat: ${cfg.comando} (os 5 mais populares). Atualizado às ${hora}, de hora em hora.`
       : `No chat: ${cfg.comando} (o top 5). Atualizado às ${hora}, de hora em hora.`;
 }
 

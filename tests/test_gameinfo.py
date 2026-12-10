@@ -45,3 +45,23 @@ async def test_store_url_keeps_other_links():
     info = GameInfo()
     assert await info.store_url("https://store.steampowered.com/app/1/") == "https://store.steampowered.com/app/1/"
     await info.close()
+
+
+async def test_price_from_the_store_link(monkeypatch):
+    info = GameInfo()
+    seen = []
+
+    async def steam_app(appid):
+        seen.append(("steam", appid))
+        return {"categorias": ["Ação"], "centavos": 4999}
+
+    async def gog(name, slug):
+        seen.append(("gog", slug))
+        return {"categorias": ["RPG"], "centavos": 15999}
+
+    monkeypatch.setattr(info, "steam_app", steam_app)
+    monkeypatch.setattr(info, "gog", gog)
+    assert (await info.info("A", 1, "https://store.steampowered.com/app/204450/X/"))["reais"] == "R$ 49,99"
+    assert (await info.info("B", 1, "https://www.gog.com/en/game/the_witcher_3"))["reais"] == "R$ 159,99"
+    await info.close()
+    assert seen == [("steam", "204450"), ("gog", "the_witcher_3")]
