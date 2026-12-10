@@ -59,6 +59,78 @@ def math_expression(text: str) -> str:
     return text
 
 
+# conversão de tempo feita aqui mesmo, em português: "2 horas para minutos", "90 min em horas", "1h30 em segundos",
+# "2:30:15 para segundos" e "5400 segundos para horas" (que também mostra o tempo por extenso, "1h30min")
+TIME_UNITS = {
+    "h": 3600, "hr": 3600, "hrs": 3600, "hora": 3600, "horas": 3600, "hour": 3600, "hours": 3600,
+    "m": 60, "min": 60, "mins": 60, "minuto": 60, "minutos": 60, "minute": 60, "minutes": 60,
+    "s": 1, "seg": 1, "segs": 1, "segundo": 1, "segundos": 1, "sec": 1, "second": 1, "seconds": 1,
+}
+TIME_NAMES = {3600: ("hora", "horas"), 60: ("minuto", "minutos"), 1: ("segundo", "segundos")}
+_NUMBER = r"\d+(?:[.,]\d+)?"
+_UNIT = "|".join(sorted(TIME_UNITS, key=len, reverse=True))
+_END = r"(?![a-zà-ú])"  # fim da unidade: "1h30" não tem espaço entre o "h" e o 30
+_PART = rf"({_NUMBER})\s*({_UNIT}){_END}"
+TIME_PATTERN = re.compile(
+    rf"^\s*(?P<amount>(?:{_NUMBER}\s*(?:{_UNIT}){_END}(?:\s*(?:e|,)?\s*)?)+?(?:\s*{_NUMBER})?|\d+:\d{{1,2}}(?::\d{{1,2}})?)"
+    rf"\s+(?:para|pra|em|to|in)\s+(?P<target>{_UNIT})\s*$",
+    flags=re.I,
+)
+
+
+def time_seconds(amount: str) -> float | None:
+    """ "1h30" -> 5400, "2 horas e 15 minutos" -> 8100, "2:30" -> 9000 (horas:minutos), "1:02:03" -> 3723."""
+    amount = amount.strip().lower()
+    if ":" in amount:
+        parts = [int(p) for p in amount.split(":")]
+        return sum(value * unit for value, unit in zip(parts, (3600, 60, 1)))
+    pairs = re.findall(_PART, amount, flags=re.I)
+    if not pairs:
+        return None
+    total = sum(float(number.replace(",", ".")) * TIME_UNITS[unit] for number, unit in pairs)
+    # "1h30": o número solto no fim é da unidade seguinte (minutos depois de horas, segundos depois de minutos)
+    rest = re.sub(_PART, "", amount, flags=re.I).replace(" e ", " ").strip(" ,e")
+    if rest:
+        if not re.fullmatch(_NUMBER, rest):
+            return None
+        last = TIME_UNITS[pairs[-1][1].lower()]
+        if last == 1:
+            return None
+        total += float(rest.replace(",", ".")) * (last // 60)
+    return total
+
+
+def time_spelled(seconds: float) -> str:
+    """5400 -> "1h30min", 3723 -> "1h02min03s", 45 -> "45s"."""
+    seconds = round(seconds)
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours}h" + (f"{minutes:02d}min" if minutes or secs else "") + (f"{secs:02d}s" if secs else "")
+    if minutes:
+        return f"{minutes}min" + (f"{secs:02d}s" if secs else "")
+    return f"{secs}s"
+
+
+def convert_time(text: str) -> str | None:
+    """A resposta do %math para uma conversão de tempo, ou None se o texto não for uma."""
+    match = TIME_PATTERN.match(text)
+    if not match:
+        return None
+    seconds = time_seconds(match["amount"])
+    if seconds is None:
+        return None
+    unit = TIME_UNITS[match["target"].lower()]
+    value = round(seconds / unit, 4)
+    shown = f"{value:,.4f}".rstrip("0").rstrip(".").replace(",", "_").replace(".", ",").replace("_", ".")
+    singular, plural = TIME_NAMES[unit]
+    answer = f"{shown} {singular if value == 1 else plural}"
+    spelled = time_spelled(seconds)
+    if seconds >= 60 and spelled != f"{shown}{ {3600: 'h', 60: 'min', 1: 's'}[unit] }".replace(" ", ""):
+        answer += f" ({spelled})"
+    return answer
+
+
 def math_result(result: str) -> str:
     """Infinito, NaN e ponto decimal à brasileira ("6.214 mi" -> "6,214 mi")."""
     result = result.replace("Infinity", "infinito").replace("NaN", "🤯")
@@ -389,12 +461,18 @@ class Tools(Cog):
         ("%math raiz(144)", "raiz quadrada"),
         ("%math 10 km para mi", "converte unidades: km, mi, m, ft, kg, lb, celsius, fahrenheit, hours, minutes..."),
         ("%math 100 fahrenheit para celsius", "converte temperatura"),
+        ("%math 2 horas para minutos", "converte tempo: horas, minutos e segundos, em qualquer direção"),
+        ("%math 5400 segundos para horas", "dá 1,5 horas e o tempo por extenso (1h30min)"),
+        ("%math 1h30 para minutos", "também entende 1h30min, 2 horas e 15 minutos e 1:30:00"),
     )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["evaluate", "calc", "calcular", "conta"])
     async def math(self, ctx: Context, *, content: str = "") -> None:
         if not content.strip():
             return await ctx.reply(ctx.command.usage)
+        time_answer = convert_time(content)
+        if time_answer:
+            return await ctx.reply(time_answer)
         try:
             result = await self.math_api.evaluate(expression=math_expression(content))
             return await ctx.reply(math_result(result))

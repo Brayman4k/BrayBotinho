@@ -34,6 +34,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 - **`%casa fulano`** mostra no chat de qual casa de Hogwarts a pessoa é (`%casa eu` ou `%minhacasa` mostram a sua). Sozinho, `%casa` continua mostrando as casas do canal, igual a `%casas`. Quem optou por não ser mencionado não aparece.
 - **Emojis das casas no site**: o ranking de casas mostra 🦁 🐍 🦅 🦡 ao lado de cada nome, iguais aos do chat.
 - **"Já tenho" na loja do Fortnite**: cada cartão tem um botão para marcar o item como seu. "Selecionar vários" marca ou desmarca vários de uma vez (inclusive todos da lista filtrada), e "Esconder os que já tenho" tira os seus da lista. Fica salvo só no seu navegador, e vale também quando o item volta à loja outro dia, porque cada item agora tem uma identificação fixa.
+- **`%math` converte tempo**: horas, minutos e segundos em qualquer direção, em português: `%math 2 horas para minutos`, `%math 5400 segundos para horas` (dá "1,5 horas (1h30min)"), `%math 1h30 para minutos` e `%math 1:02:03 para segundos`. É feito no próprio bot, sem depender da API de contas.
 
 ### v0.32.1 (10/12/2026): cotações com reserva
 

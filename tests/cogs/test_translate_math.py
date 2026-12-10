@@ -70,3 +70,22 @@ async def test_help_shows_examples_and_link(bot, monkeypatch):
     assert "ex: %t how are you?, %t ->inglês bom dia" in reply
     assert reply.endswith("mais exemplos: https://braybotinho.com.br/comandos#cmd-translate")
     assert len(reply) < 450
+
+
+@pytest.mark.parametrize("typed, reply", [
+    ("2 horas para minutos", "120 minutos (2h)"),
+    ("90 minutos em horas", "1,5 horas (1h30min)"),
+    ("5400 segundos para horas", "1,5 horas (1h30min)"),
+    ("1h30 para minutos", "90 minutos (1h30min)"),
+    ("2 horas e 15 minutos pra segundos", "8.100 segundos (2h15min)"),
+    ("1:02:03 para segundos", "3.723 segundos (1h02min03s)"),
+    ("45 segundos para minutos", "0,75 minutos"),
+])
+async def test_math_converts_time_without_the_api(bot, monkeypatch, typed, reply):
+    from braybotinho.services.math import Math
+
+    async def fake(self, *, expression, precision=4):
+        raise AssertionError("não devia chamar o math.js")
+
+    monkeypatch.setattr(Math, "evaluate", fake)
+    assert await run(bot, "math", content=typed) == [reply]
