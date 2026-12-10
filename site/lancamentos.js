@@ -26,29 +26,56 @@ const LISTAS = {
     titulo: (o, cfg) => `Animes mais bem avaliados ${cfg.opcoes[o].toLowerCase()}` },
 };
 
-const tipo_pagina = location.pathname.split("/").filter(Boolean)[1] || "jogos";
-const atual = LISTAS[tipo_pagina] ? tipo_pagina : "jogos";
-const cfg = LISTAS[atual];
-const params = new URLSearchParams(location.search);
-let cache = null;
+// As abas trocam a lista sem recarregar a página, e cada lista baixada fica guardada aqui:
+// voltar para uma aba já vista é instantâneo. (As APIs de jogos, filmes e animes nunca são chamadas
+// pela página: o servidor as consulta de hora em hora e grava os arquivos em /data/lancamentos/.)
+const cache = {};
+let atual, cfg, params;
+
+function ler_endereco() {
+  const tipo = location.pathname.split("/").filter(Boolean)[1] || "jogos";
+  atual = LISTAS[tipo] ? tipo : "jogos";
+  cfg = LISTAS[atual];
+  params = new URLSearchParams(location.search);
+}
+
+async function dados(kind) {
+  if (!cache[kind]) cache[kind] = fetch(`/data/lancamentos/${kind}.json`, { cache: "no-cache" }).then((r) => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).catch((erro) => { delete cache[kind]; throw erro; });
+  return cache[kind];
+}
 
 function abas() {
   $("#lanc-abas").replaceChildren(...Object.entries(LISTAS).map(([kind, l]) => {
     const a = el("a", "chip", l.nome);
     a.href = `/lancamentos/${kind}`;
     if (kind === atual) a.setAttribute("aria-current", "page");
+    a.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // abrir em outra aba continua normal
+      e.preventDefault();
+      history.pushState(null, "", a.href);
+      ler_endereco(); abas(); desenhar();
+    });
+    a.addEventListener("pointerenter", () => dados(kind).catch(() => {}), { once: true }); // já vai baixando
     return a;
   }));
 }
 
+let rodada = 0;
 async function desenhar() {
+  const vez = ++rodada;
+  let lista_dados;
   try {
-    cache = cache || await (await fetch(`/data/lancamentos/${atual}.json`, { cache: "no-cache" })).json();
+    lista_dados = await dados(atual);
   } catch {
+    if (vez !== rodada) return;
     $("#lanc-titulo").textContent = "Não consegui carregar a lista agora";
     $("#lanc-rodape").textContent = `Tente de novo daqui a pouco, ou use ${cfg.comando} no chat.`;
     return;
   }
+  if (vez !== rodada) return; // outra aba foi clicada enquanto esta carregava
   const padrao = Object.keys(cfg.opcoes)[0];
   const opcao = cfg.opcoes[params.get(cfg.param)] ? params.get(cfg.param) : padrao;
   $("#lanc-opcoes").replaceChildren(...Object.entries(cfg.opcoes).map(([valor, rotulo]) => {
@@ -65,7 +92,7 @@ async function desenhar() {
   document.title = `${titulo}: BrayBotinho`;
   const lista = $("#lanc-lista");
   lista.classList.toggle("placar__lista--sem-posicao", !cfg.ranking);
-  const itens = (cache.listas || {})[opcao] || [];
+  const itens = (lista_dados.listas || {})[opcao] || [];
   lista.replaceChildren(...(itens.length ? itens.map((i) => {
     const li = el("li", "placar__linha");
     // o espaço da linha fica com o span; o link é só o texto do nome
@@ -84,9 +111,11 @@ async function desenhar() {
     li.append(nome, el("span", "placar__valor", i.detalhe));
     return li;
   }) : [el("li", "placar__vazio", "Nada por aqui agora. Volte mais tarde.")]));
-  const hora = cache.atualizado ? new Date(cache.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  const hora = lista_dados.atualizado ? new Date(lista_dados.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   $("#lanc-rodape").textContent = `No chat: ${cfg.comando} (o top 5). Atualizado às ${hora}, de hora em hora.`;
 }
 
+window.addEventListener("popstate", () => { ler_endereco(); abas(); desenhar(); });
+ler_endereco();
 abas();
 desenhar();
