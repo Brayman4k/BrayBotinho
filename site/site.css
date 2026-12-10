@@ -293,3 +293,12 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .paginas__atual { white-space: nowrap; color: var(--color-muted); font-weight: 700; font-size: var(--text-sm); }
 .paginas .chip:disabled { opacity: 0.4; cursor: not-allowed; }
 .placar__antigo { color: var(--color-muted); font-weight: 400; text-decoration-thickness: 2px; }
+/* imagem do jogo à esquerda do nome (jogos grátis) */
+.placar__capa { flex: none; width: 96px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--color-slot); align-self: center; }
+.placar__linha--capa { align-items: center; }
+@media (max-width: 40rem) {
+  .placar__lista--lanc .placar__linha--capa { display: grid; grid-template-columns: 80px minmax(0, 1fr); column-gap: var(--space-sm); row-gap: var(--space-3xs); }
+  .placar__lista--lanc .placar__linha--capa .placar__capa { width: 80px; height: 45px; grid-row: span 2; align-self: start; }
+  .placar__lista--lanc .placar__linha--capa .placar__valor { padding-left: 0; }
+}
+.placar__ate, .placar__antigo { white-space: nowrap; }

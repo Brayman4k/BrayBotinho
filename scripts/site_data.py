@@ -254,6 +254,7 @@ def lancamentos() -> None:
                     "preco": f"US$ {preco:.2f}".replace(".", ",") if preco else "",
                     "valor": preco,
                     "ate": f"{fim[8:10]}/{fim[5:7]}" if fim[:4].isdigit() else "",
+                    "imagem": j.get("thumbnail", "") if str(j.get("thumbnail", "")).startswith("https://") else "",
                 })
                 return dados
 

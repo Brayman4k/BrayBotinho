@@ -82,7 +82,7 @@ function detalhe_gratis(i) {
     preco.append(el("s", "placar__antigo", i.preco), " grátis");
     partes.push(preco);
   } else partes.push(document.createTextNode("grátis"));
-  if (i.ate) partes.push(document.createTextNode(`até ${i.ate}`));
+  if (i.ate) partes.push(el("span", "placar__ate", `até ${i.ate}`));
   partes.forEach((p, n) => span.append(...(n ? [", ", p] : [p])));
   return span;
 }
@@ -140,6 +140,14 @@ async function desenhar() {
     const li = el("li", "placar__linha");
     // o espaço da linha fica com o span; o link é só o texto do nome
     const nome = el("span", "placar__nome", i.link ? null : i.nome);
+    if (i.imagem) {
+      // imagem do jogo à esquerda do nome (decorativa: o nome do lado já diz qual é)
+      const img = el("img", "placar__capa");
+      img.src = i.imagem; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 96; img.height = 54;
+      img.addEventListener("error", () => img.remove(), { once: true });
+      li.classList.add("placar__linha--capa");
+      li.append(img);
+    }
     if (i.link) {
       const a = el("a", "placar__link", i.nome);
       a.href = i.link; a.target = "_blank"; a.rel = "noopener";
