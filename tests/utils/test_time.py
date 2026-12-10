@@ -34,19 +34,20 @@ def test_timeago_with_minimum() -> None:
     now = datetime(2022, 12, 31, 12, 0, 0)
 
     assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="d") == "77 dias"
-    assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="h") == "77 dias"
-    assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="min") == "77 dias"
-    assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="s") == "77 dias"
+    # com precisão 2 (o padrão), mostra as duas maiores unidades a partir da menor permitida
+    assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="h") == "77 dias 1 hora"
+    assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="min") == "77 dias 1 hora"
+    assert timeago(datetime(2022, 10, 15, 10, 30, 59), now=now).humanize(minimum="s") == "77 dias 1 hora"
 
     assert timeago(datetime(2022, 12, 31, 3, 48, 22), now=now).humanize(minimum="d") == "pouco tempo"
     assert timeago(datetime(2022, 12, 31, 3, 48, 22), now=now).humanize(minimum="h") == "8 horas"
-    assert timeago(datetime(2022, 12, 31, 3, 48, 22), now=now).humanize(minimum="min") == "8 horas"
-    assert timeago(datetime(2022, 12, 31, 3, 48, 22), now=now).humanize(minimum="s") == "8 horas"
+    assert timeago(datetime(2022, 12, 31, 3, 48, 22), now=now).humanize(minimum="min") == "8 horas 11 minutos"
+    assert timeago(datetime(2022, 12, 31, 3, 48, 22), now=now).humanize(minimum="s") == "8 horas 11 minutos"
 
     assert timeago(datetime(2022, 12, 31, 11, 48, 22), now=now).humanize(minimum="d") == "pouco tempo"
     assert timeago(datetime(2022, 12, 31, 11, 48, 22), now=now).humanize(minimum="h") == "pouco tempo"
     assert timeago(datetime(2022, 12, 31, 11, 48, 22), now=now).humanize(minimum="min") == "11 minutos"
-    assert timeago(datetime(2022, 12, 31, 11, 48, 22), now=now).humanize(minimum="s") == "11 minutos"
+    assert timeago(datetime(2022, 12, 31, 11, 48, 22), now=now).humanize(minimum="s") == "11 minutos 38 segundos"
 
     assert timeago(datetime(2022, 12, 31, 11, 59, 22), now=now).humanize(minimum="d") == "pouco tempo"
     assert timeago(datetime(2022, 12, 31, 11, 59, 22), now=now).humanize(minimum="h") == "pouco tempo"

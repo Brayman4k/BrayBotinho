@@ -24,7 +24,7 @@ run: $(VENV)/bin/activate  ## 🏃 Run bot
 	@$(PYTHON) -m ${PROJECT}
 
 test: $(VENV)/bin/activate  ## 🧪 Run tests
-	@pre-commit run --hook-stage manual pytest
+	@$(PYTHON) -m pytest
 
 format: $(VENV)/bin/activate  ## ✍  Format code
 	@pre-commit run --hook-stage manual isort

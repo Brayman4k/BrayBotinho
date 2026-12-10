@@ -39,10 +39,11 @@ class Misc(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["bot", "info"])
     async def botinfo(self, ctx: Context) -> None:
+        channels = len(self.bot.joined)
+        commands = len({command.name for command in self.bot.commands.values()})  # sem contar os atalhos
         return await ctx.reply(
-            f"estou conectado à {len(self.bot.connected_channels)} canais, "
-            f"com {len(self.bot.commands)} comandos, "
-            f"feito por @{config.dev} com TwitchIO"
+            f"estou conectado em {channels} {'canal' if channels == 1 else 'canais'}, "
+            f"com {commands} comandos, feito por @{config.dev} com TwitchIO"
         )
 
     @helper("reporte um bug que está ocorrendo no Bot")

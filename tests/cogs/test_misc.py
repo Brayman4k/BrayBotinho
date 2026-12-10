@@ -1,80 +1,111 @@
 # -*- coding: utf-8 -*-
-from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace as NS
 
-import pytest
-from braybotinho.cogs.misc import Misc
-
-
-@pytest.fixture
-def misc(mock_bot, mock_session):
-    return Misc(bot=mock_bot(), session=mock_session())
+from tests.conftest import run
 
 
-async def test_botinfo(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.botinfo._callback(misc, mock_context)
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("estou conectado à 0 canais, com 1 comandos, feito por @discretinho com TwitchIO",)
+async def test_botinfo_counts_commands_without_aliases(bot):
+    reply = (await run(bot, "botinfo"))[0]
+    commands = len({command.name for command in bot.commands.values()})
+    assert f"com {commands} comandos" in reply
+    assert commands < len(bot.commands)  # o total com atalhos é maior
+    assert reply.startswith("estou conectado em 0 canais")
 
 
-async def test_bug(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.bug._callback(misc, mock_context, content="content")
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("seu bug foi reportado 🐛",)
+async def test_simple_replies(bot):
+    assert await run(bot, "invite") == ["basta enviar: %join"]
+    assert await run(bot, "ping") == ["pong 🏓"]
+    assert await run(bot, "site") == ["ainda não tenho site"]
+    assert (await run(bot, "uptime"))[0].startswith("eu estou ligado há")
 
 
-async def test_help(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.help._callback(misc, mock_context, content="content")
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("veja todos os comandos: https://test.com/docs/help",)
-
-    mock_context.reset_mock()
-
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.help._callback(misc, mock_context)
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("veja todos os comandos: https://test.com/docs/help",)
-
-    mock_context.reset_mock()
-
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.help._callback(misc, mock_context, content="command_name")
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("%command_name (%cmd_alias): description",)
+async def test_help(bot):
+    assert (await run(bot, "help"))[0].startswith("categorias:")
+    assert await run(bot, "help", content="%abraco") == ["%hug (%abraco, %abraço): dê um abraço em alguém do chat"]
+    assert (await run(bot, "help", content="comando-que-nao-existe"))[0].startswith("categorias:")
 
 
-async def test_invite(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.invite._callback(misc, mock_context)
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("me adicione no seu chat: https://test.com/invite",)
+async def test_bug_and_suggest_without_discord(bot, monkeypatch):
+    async def fetch_user(name=None, id=None):
+        return None
+
+    monkeypatch.setattr(bot, "fetch_user", fetch_user)
+    assert await run(bot, "bug", content="quebrou") == ["houve um erro pra registrar seu bug, tente mais tarde"]
+    assert await run(bot, "suggest", content="ideia") == ["houve um erro pra registrar sua sugestão, tente mais tarde"]
 
 
-async def test_ping(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.ping._callback(misc, mock_context)
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("pong 🏓",)
+async def test_bug_with_discord(bot, http, monkeypatch):
+    async def fetch_user(name=None, id=None):
+        return None
+
+    monkeypatch.setattr(bot, "fetch_user", fetch_user)
+    misc = bot.get_command("bug").component
+    monkeypatch.setattr(misc.discord, "url", "https://discord.test/webhook")
+    http.add("discord.test/webhook", status=204)
+    assert await run(bot, "bug", content="quebrou") == ["seu bug foi reportado 🐛"]
+    assert http.calls[-1].json["content"] == "quebrou"
 
 
-async def test_site(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.site._callback(misc, mock_context)
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("acesse: https://test.com",)
+async def test_apoiar(bot, monkeypatch):
+    from braybotinho.ext.config import config
+
+    monkeypatch.setattr(config, "support_pix", "")
+    monkeypatch.setattr(config, "support_url", "")
+    assert "ainda não há uma forma de apoiar" in (await run(bot, "pix"))[0]
+    monkeypatch.setattr(config, "support_pix", "chave-teste")
+    monkeypatch.setattr(config, "support_url", "https://exemplo.test/doar")
+    reply = (await run(bot, "apoiar"))[0]
+    assert "Pix: chave-teste" in reply and "https://exemplo.test/doar" in reply
+    for alias in ("apoio", "pix", "doar", "doacao", "donate"):
+        assert bot.get_command(alias).name == "apoiar"
 
 
-async def test_suggest(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.suggest._callback(misc, mock_context, content="content")
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("sua sugestão foi anotada 💡",)
+class Followers:
+    def __init__(self, total, items):
+        self.total = total
+        self._items = items
+
+    @property
+    def followers(self):
+        async def generator():
+            for item in self._items:
+                yield item
+        return generator()
 
 
-async def test_uptime(misc):
-    with patch("twitchio.ext.commands.core.Context", new_callable=AsyncMock) as mock_context:
-        await misc.uptime._callback(misc, mock_context)
-        assert mock_context.reply.await_count == 1
-        assert mock_context.reply.await_args[0] == ("eu estou ligado há pouco tempo",)
+def broadcaster(*, moderator: bool, follows: bool, total: int = 100):
+    import datetime
+
+    async def fetch_followers(first=1, token_for=None, user=None):
+        if not moderator:
+            return Followers(total, [])
+        followed = NS(followed_at=datetime.datetime(2024, 1, 1, tzinfo=datetime.timezone.utc))
+        if user:
+            return Followers(total, [followed] if follows else [])
+        return Followers(total, [followed] if total else [])
+
+    return NS(name="canal", id="2", fetch_followers=fetch_followers)
+
+
+async def followage_reply(bot, monkeypatch, channel):
+    async def fetch_user(name=None, id=None):
+        return channel if name == "canal" else NS(name=name, id="9")
+
+    monkeypatch.setattr(bot, "fetch_user", fetch_user)
+    return (await run(bot, "followage"))[0]
+
+
+async def test_followage_as_moderator(bot, monkeypatch):
+    reply = await followage_reply(bot, monkeypatch, broadcaster(moderator=True, follows=True))
+    assert reply.startswith("você seguiu @canal em 01/01/2024 (há ")
+    assert "não segue" in await followage_reply(bot, monkeypatch, broadcaster(moderator=True, follows=False))
+
+
+async def test_followage_without_moderator_asks_for_it(bot, monkeypatch):
+    reply = await followage_reply(bot, monkeypatch, broadcaster(moderator=False, follows=True))
+    assert "preciso ser moderador" in reply and "/mod braybotinho" in reply
+
+
+async def test_followage_channel_without_followers(bot, monkeypatch):
+    reply = await followage_reply(bot, monkeypatch, broadcaster(moderator=False, follows=False, total=0))
+    assert "não segue" in reply

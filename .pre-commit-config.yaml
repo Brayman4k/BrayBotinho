@@ -8,8 +8,9 @@ repos:
   hooks:
     - id: pytest
       language: system
-      entry: pytest .
+      entry: python -m pytest
       types: [python]
+      pass_filenames: false
 
 - repo: https://github.com/pre-commit/mirrors-isort
   rev: v4.3.21

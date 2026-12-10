@@ -17,6 +17,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.22.1 (10/12/2026): testes automáticos em dia
+
+- Os testes antigos eram do Bobotinho original e quase todos quebravam: chamavam serviços que mudaram, APIs que saíram e partes do TwitchIO que não existem mais na versão 3.
+- Agora são 83 testes que rodam em cerca de 1 segundo, sem internet e sem conectar na Twitch: cada site consultado é simulado, e um pedido para um site sem resposta simulada faz o teste falhar.
+- Cobrem os comandos novos (`%loteria`, `%pais`, `%hora`, `%meme`, `%brasileirao`, `%time`, `%libertadores`, `%significado`, `%ddd`, `%steam`, `%mc`, `%apoiar`, `%followage`), o `%love` e o `%hate` do dia, os rankings por canal, a conferência do `%dicio` com o dicionário reserva, a gravação em lote da v0.22.0 e a troca do banco antigo pelo novo.
+- **`%botinfo`**: dizia que o bot estava em 0 canais e somava cada atalho como um comando à parte (400 em vez de 126). Agora mostra os canais e os comandos de verdade.
+- O GitHub roda os testes sozinho a cada envio, na aba Actions.
+
 ### v0.22.0 (10/12/2026): menos gravações no banco a cada mensagem
 
 - Antes, a cada mensagem do chat, o bot lia a ficha inteira de quem falou (cookies, pets, lembretes, casamentos...) e regravava tudo no banco, mesmo sem nenhum comando.
@@ -372,6 +380,15 @@ $ docker run --env-file=.env -p 4343:4343 -v "$(pwd)/db:/app/db" braybotinho
 ```bash
 $ docker-compose up
 ```
+
+### 🧪 Testes
+
+```bash
+$ pip install -r requirements-dev.txt
+$ python -m pytest
+```
+
+Não precisam de internet, de chaves nem de conta na Twitch: usam um banco temporário e respostas simuladas dos sites.
 
 ### 🎉 Usar
 
