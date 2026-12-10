@@ -17,9 +17,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.15.1 (10/12/2026): %hate aleatório
+
+- **`%hate`**: a porcentagem de ódio agora é sorteada a cada uso.
+
 ### v0.15.0 (10/12/2026): %hate e atalhos em português
 
-- **`%hate`** (`%odio`, `%ódio`, `%rivalidade`): o contrário do `%love`, com a porcentagem de ódio entre duas pessoas. É sempre a mesma para o mesmo par, em qualquer ordem.
+- **`%hate`** (`%odio`, `%ódio`, `%rivalidade`): o contrário do `%love`, com a porcentagem de ódio entre duas pessoas. A porcentagem é sorteada a cada uso (desde a v0.15.1).
 - **Atalhos em português** para os comandos que só tinham nome em inglês: `%forca`, `%abraco`, `%beijo`, `%tapa`, `%cafune`, `%luta`, `%briga`, `%casar`, `%divorciar`, `%casamento`, `%amor`, `%clima`, `%tempo`, `%traduzir`, `%lembrete`, `%dado`, `%moeda`, `%escolha`, `%bola8`, `%numero`, `%ajuda`, `%comandos`, `%presente`, `%cookies`, `%foto`, `%cor`, `%maiorpalavra`, `%maispalavras`, `%dungeon`, `%nivel`, `%sugestao` e `%visto`.
 - **`%wiki` e `%hoje`** configurados: o contato que a Wikimedia exige é o link deste repositório.
 

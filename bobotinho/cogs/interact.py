@@ -199,9 +199,7 @@ class Interact(Cog):
             return await ctx.reply("ninguém consegue se odiar tanto assim... né?")
         if self.bot.nick in (name1, name2):
             return await ctx.reply("eu não odeio ninguém, sou só um bot 🤖")
-        # a ordem dos nomes não importa: o ódio entre A e B é o mesmo entre B e A
-        pair = ":".join(sorted((name1, name2)))
-        percentage = str_to_int(f"hate:{pair}") % 101
+        percentage = random.randint(0, 100)  # sorteado a cada uso
         emojis = ["😇", "🙂", "😐", "😒", "😤", "😠", "😡", "🤬", "💢", "🔪", "💀"]
         emoji = emojis[round(percentage / 10)]
         return await ctx.reply(f"@{name1} & @{name2}: {percentage}% de ódio {emoji}")
