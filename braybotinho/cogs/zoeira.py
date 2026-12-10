@@ -2,6 +2,8 @@
 """Comandos de zoeira no estilo do %love e do %hate: o resultado de cada pessoa fica fixo durante o dia
 e muda à meia-noite, para o chat poder zoar a mesma resposta o dia inteiro."""
 import hashlib
+import random
+from collections import deque
 
 from braybotinho.bot import BrayBotinho
 from braybotinho.cogs.interact import daily_percentage, today
@@ -247,11 +249,12 @@ def level(percentage: int, levels: list[tuple[int, str]]) -> str:
 class Zoeira(Cog):
     """Zoeira
 
-    Larp, roast, aura, delulu, red flag e sigma: cada pessoa tem um resultado por dia
+    Larp, aura, delulu, red flag e sigma (um resultado por pessoa a cada dia) e roast (uma zoada nova a cada vez)
     """
 
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
+        self.recent_roasts: dict[str, deque] = {}  # as últimas zoadas de cada canal, para não repetir logo
 
     async def target(self, ctx: Context, name: str) -> tuple[str, str] | None:
         """Quem é o alvo e como chamá-lo ("você" ou "@fulano"); None se a pessoa optou por não ser mencionada."""
@@ -280,7 +283,7 @@ class Zoeira(Cog):
         percentage = daily_percentage(f"larp:{name}")
         return await ctx.reply(f"{who} hoje está larpando de {persona} 🎭 nível de larp: {percentage}% ({level(percentage, LARP_LEVELS)})")
 
-    @helper("o bot dá uma zoada em alguém (uma por dia para cada pessoa)")
+    @helper("o bot dá uma zoada em alguém (uma diferente a cada vez)")
     @usage("para usar: %roast <nome_do_usuario|autor>")
     @examples(("%roast fulano", "zoa o fulano"), ("%roast", "zoa você mesmo"))
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -292,7 +295,10 @@ class Zoeira(Cog):
         if not found:
             return None
         name, who = found
-        line = daily_pick(f"roast:{name}", ROASTS)
+        # aleatória a cada uso, sem repetir as 40 últimas do canal
+        recent = self.recent_roasts.setdefault(ctx.channel.name, deque(maxlen=40))
+        line = random.choice([r for r in ROASTS if r not in recent])
+        recent.append(line)
         return await ctx.reply(f"{who}, {line} 🔥" if who != "você" else f"{line} 🔥")
 
     @helper("veja quantos pontos de aura alguém ganhou ou perdeu hoje")

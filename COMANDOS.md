@@ -264,7 +264,7 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 
 ## Zoeira
 
-Larp, roast, aura, delulu, red flag e sigma: cada pessoa tem um resultado por dia
+Larp, aura, delulu, red flag e sigma (um resultado por pessoa a cada dia) e roast (uma zoada nova a cada vez)
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
@@ -272,5 +272,5 @@ Larp, roast, aura, delulu, red flag e sigma: cada pessoa tem um resultado por di
 | `%delulu` | `%iludida`, `%iludido` | veja quanto alguém está delulu (iludido) hoje, de 1 a 100% <br>_uso: %delulu <nome_do_usuario\|autor>_ |
 | `%larp` | `%larpando` | descubra de quem alguém está larpando hoje e o nível de larp <br>_uso: %larp <nome_do_usuario\|autor>_ <br>exemplos: `%larp` (o seu larp de hoje); `%larp fulano` (o larp do fulano hoje) |
 | `%redflag` | `%bandeiravermelha`, `%flag` | descubra a red flag de alguém hoje <br>_uso: %redflag <nome_do_usuario\|autor>_ |
-| `%roast` | `%flame`, `%zoar` | o bot dá uma zoada em alguém (uma por dia para cada pessoa) <br>_uso: %roast <nome_do_usuario\|autor>_ <br>exemplos: `%roast fulano` (zoa o fulano); `%roast` (zoa você mesmo) |
+| `%roast` | `%flame`, `%zoar` | o bot dá uma zoada em alguém (uma diferente a cada vez) <br>_uso: %roast <nome_do_usuario\|autor>_ <br>exemplos: `%roast fulano` (zoa o fulano); `%roast` (zoa você mesmo) |
 | `%sigma` | `%alfa`, `%beta` | descubra se alguém é sigma, alfa, beta ou NPC hoje <br>_uso: %sigma <nome_do_usuario\|autor>_ |

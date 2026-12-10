@@ -18,7 +18,7 @@ def module(bot):
     return bot.get_command("larp")._callback.__globals__
 
 
-@pytest.mark.parametrize("name", COMMANDS)
+@pytest.mark.parametrize("name", [c for c in COMMANDS if c != "roast"])
 async def test_fixed_during_the_day_and_changes_between_days(bot, monkeypatch, nobody_on_twitch, name):
     zoeira = module(bot)
     answers = set()
@@ -57,3 +57,9 @@ async def test_respects_unmention(bot, monkeypatch):
     monkeypatch.setattr(bot, "fetch_user_db", fetch_user_db)
     for name in COMMANDS:
         assert await run(bot, name, name="tímido") == ["esse usuário optou por não permitir ser mencionado"]
+
+
+async def test_roast_changes_every_time_without_quick_repeats(bot, nobody_on_twitch):
+    replies = [(await run(bot, "roast", name="ana"))[0] for _ in range(40)]
+    assert len(set(replies)) == 40
+    assert all(r.startswith("@ana, ") for r in replies)
