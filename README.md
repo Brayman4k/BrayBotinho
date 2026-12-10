@@ -5,7 +5,7 @@
 
 # BrayBotinho
 
-Bot para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, lembretes, AFK e mais de 70 comandos.
+Bot para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, lembretes, AFK e mais de 70 comandos. A lista completa está em [`COMANDOS.md`](COMANDOS.md).
 
 ## 📜 A história
 
@@ -16,6 +16,13 @@ Nós gostávamos do Bobotinho e quisemos revivê-lo. Como não temos acesso à c
 Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório mantém o histórico de commits do projeto original.
 
 ## 🆕 Versões
+
+### v0.2.0 (09/12/2026): primeiro comando novo
+
+- **`%tinder`** (atalhos `%match` e `%crush`): sorteia alguém que falou no chat nos últimos 10 minutos e mostra se deu match, com a mesma compatibilidade do `%ship`. Quem usou `%unmention` nunca é sorteado. Primeiro comando criado no BrayBotinho, que não existia no Bobotinho.
+- **[`COMANDOS.md`](COMANDOS.md)**: lista de todos os comandos, atalhos e como usar.
+- **Mensagem repetida:** a Twitch recusa a mesma mensagem duas vezes em 30 segundos; o bot agora reenvia com um caractere invisível, em vez de ficar sem responder.
+- **`%join`** não dá mais erro quando o webhook do Discord não está configurado.
 
 ### v0.1.0 (09/12/2026): o renascimento
 

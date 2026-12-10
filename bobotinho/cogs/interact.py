@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
+import asyncio
+import random
+
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.utils.convert import str_to_int
+from bobotinho.models.user import UserModel
 from bobotinho.utils.rand import random_choice
 
 
@@ -103,15 +107,44 @@ class Interact(Cog):
         if name1 == name2:
             return await ctx.reply("uma pessoa não pode ser shipada com ela mesma...")
 
-        ship = name1[:len(name1)//2 + 1] + name2[len(name2)//2 + 1:]
-        percentage = str_to_int(ship) % 101
-
-        if ship in ("pchantinho", "discretre"):  # it's love, not manipulation
-            percentage = 100
-
+        ship, percentage = self.ship(name1, name2)
         emojis = ["😭", "😥", "💔", "😢", "😐", "😊", "❤", "💕", "💘", "😍", "PogChamp ❤"]
         emoji = emojis[round(percentage / 10)]
         return await ctx.reply(f"@{name1} & @{name2}: {ship} com {percentage}% de amor {emoji}")
+
+    @staticmethod
+    def ship(name1: str, name2: str) -> tuple[str, int]:
+        """Nome do casal e a porcentagem de amor (sempre a mesma para o mesmo par, como no Bobotinho)."""
+        ship = name1[:len(name1)//2 + 1] + name2[len(name2)//2 + 1:]
+        percentage = str_to_int(ship) % 101
+        if ship in ("pchantinho", "discretre"):  # it's love, not manipulation
+            percentage = 100
+        return ship, percentage
+
+    @helper("deslize no chat e veja com quem você dá match")
+    @cooldown(rate=1, per=30, bucket=Bucket.member)
+    @command(aliases=["match", "crush"])
+    async def tinder(self, ctx: Context) -> None:
+        # Candidatos: quem falou neste chat nos últimos 10 minutos, menos o autor e o bot
+        recent = self.bot.get_recent_chatters(ctx.channel.id, within=600)
+        recent.pop(str(ctx.author.id), None)
+        recent.pop(str(self.bot.bot_id), None)
+        candidates = list(recent.items())
+        random.shuffle(candidates)
+        for user_id, name in candidates:
+            user = await asyncio.to_thread(UserModel.get_or_none, user_id)
+            if user and user.settings and not user.settings.mention:
+                continue  # optou por não ser mencionado (%unmention)
+            break
+        else:
+            return await ctx.reply("não tem ninguém no chat para dar match agora... tente quando o chat estiver mais animado 🥲")
+
+        ship, percentage = self.ship(ctx.author.name, name)
+        if percentage == 100:
+            return await ctx.reply(f"SUPER LIKE! você e @{name} são almas gêmeas: {ship} com {percentage}% 💖✨")
+        if percentage >= 50:
+            return await ctx.reply(f"é um match! você e @{name} formam {ship}, com {percentage}% de compatibilidade 💘")
+        return await ctx.reply(f"você deu like em @{name}, mas não rolou match ({percentage}%)... próximo! 💔")
 
     @helper("faça carinho em alguém do chat")
     @usage("para usar: %pat <nome_do_usuario>")

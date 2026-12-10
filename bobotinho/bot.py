@@ -40,6 +40,8 @@ BOT_SCOPES = " ".join([
 
 # Caracteres invisíveis/de largura zero inseridos por clientes de chat (U+034F, U+200B-U+200D, U+2060, U+FEFF, U+E0000)
 INVISIBLE = re.compile("[" + "".join(map(chr, (0x034F, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xE0000))) + "]")
+DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
+RECENT_CHATTERS_MAX = 500  # por canal
 
 
 class Bobotinho(Bot):
@@ -68,6 +70,8 @@ class Bobotinho(Bot):
         # Fila de envio por canal: a Twitch devolve 429 se o bot (sem moderador) fala rápido demais.
         self._send_locks: dict[str, asyncio.Lock] = {}
         self._last_sent: dict[str, float] = {}
+        # canal -> {id do usuário: (nome, horário)}, só em memória
+        self.recent_chatters: dict[str, dict[str, tuple[str, float]]] = {}
 
     # ------------------------------------------------------------------ #
     # Utilidades usadas pelos cogs
@@ -129,6 +133,12 @@ class Bobotinho(Bot):
                     return await broadcaster.send_message(
                         content, sender=self.bot_id, token_for=self.bot_id, reply_to_message_id=reply_to
                     )
+                except twitchio.MessageRejectedError as error:
+                    # A Twitch recusa a mesma mensagem repetida em menos de 30s; um caractere
+                    # invisível no final faz ela passar (o mesmo truque dos clientes de chat).
+                    if error.code != "msg_duplicate" or attempt:
+                        raise
+                    content = f"{content} {DUPLICATE_BYPASS}"
                 except twitchio.HTTPException as error:
                     if error.status != 429 or attempt:
                         raise
@@ -136,6 +146,20 @@ class Bobotinho(Bot):
                     await asyncio.sleep(2)
                 finally:
                     self._last_sent[key] = asyncio.get_running_loop().time()
+
+    def remember_chatter(self, payload: twitchio.ChatMessage) -> None:
+        """Guarda em memória quem falou em cada chat nos últimos minutos (usado pelo %tinder)."""
+        chatters = self.recent_chatters.setdefault(str(payload.broadcaster.id), {})
+        chatters.pop(str(payload.chatter.id), None)  # reinsere no fim: o dict fica em ordem de atividade
+        chatters[str(payload.chatter.id)] = (payload.chatter.name, asyncio.get_running_loop().time())
+        while len(chatters) > RECENT_CHATTERS_MAX:
+            chatters.pop(next(iter(chatters)))
+
+    def get_recent_chatters(self, broadcaster_id: str, *, within: float = 600) -> dict[str, str]:
+        """{id: nome} de quem falou no chat nos últimos `within` segundos."""
+        now = asyncio.get_running_loop().time()
+        chatters = self.recent_chatters.get(str(broadcaster_id), {})
+        return {id: name for id, (name, seen) in chatters.items() if now - seen <= within}
 
     async def send_to(self, channel_name: str, content: str) -> None:
         channel = self.channels.get(channel_name)
@@ -267,6 +291,7 @@ class Bobotinho(Bot):
         if payload.source_broadcaster is not None:  # mensagem vinda de "chat compartilhado"
             return None
         message = Message(payload)
+        self.remember_chatter(payload)
         if not self.is_online(message):
             return None
         # Remove os caracteres invisíveis que clientes de chat usam para burlar "mensagem repetida"
@@ -305,6 +330,9 @@ class Bobotinho(Bot):
         if isinstance(error, twitchio.HTTPException) and error.status == 429:
             # Responder "ocorreu um erro" também bateria no limite; só registra.
             return logger.warning(f"mensagem descartada por limite da Twitch (429): {dict(ctx)}")
+        if isinstance(error, twitchio.MessageRejectedError):
+            # Mensagem barrada pela Twitch (AutoMod, duplicada, canal em modo restrito): avisar também seria barrado.
+            return logger.warning(f"mensagem recusada pela Twitch ({error.code}): {dict(ctx)}")
         if isinstance(error, CommandOnCooldown):
             return await ctx.reply(f"aguarde {error.remaining:.1f}s para usar o comando de novo")
         if isinstance(error, CheckFailure):

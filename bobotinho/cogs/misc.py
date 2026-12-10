@@ -118,7 +118,7 @@ class Misc(Cog):
         self.bot.channels[twitch_user.name] = channel
         if not await self.bot.join_channel(channel):
             return await ctx.reply("não consegui entrar no chat, tente de novo mais tarde")
-        await self.discord.webhook(name=twitch_user.name, content="Adicionou o bobotinho", avatar=str(twitch_user.profile_image))
+        await self.discord.webhook(name=twitch_user.name, content="Adicionou o BrayBotinho", avatar=str(twitch_user.profile_image))
         if ctx.author.name == config.dev:
             return await ctx.reply(f"me conectei ao chat de @{twitch_user.name}")
         return await ctx.reply("me conectei ao seu chat!")

@@ -1,0 +1,163 @@
+# Comandos do BrayBotinho
+
+Prefixo: `%`. No chat, `%help <comando>` explica um comando e `%help <categoria>` lista os de uma categoria.
+
+## Administração
+
+Comandos para os moderadores do canal controlarem o bot
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%disable` | - | desative um comando <br>_uso: %disable <nome_do_comando>_ |
+| `%enable` | - | ative um comando <br>_uso: %enable <nome_do_comando>_ |
+| `%start` | - | despause o bot |
+| `%stop` | - | pause o bot |
+
+## Casamento
+
+Use cookies para se casar com alguém (não, não há poligamia... por enquanto)
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%divorce` | - | divorcie-se da pessoa com quem você é casada <br>_uso: %divorce <nome_do_usuario>_ |
+| `%marriage` | `%ma`, `%married` | saiba há quanto tempo algum usuário está casado <br>_uso: %ma <nome_do_usuario|autor>_ |
+| `%marry` | - | case-se e seja feliz para sempre, mas isso custará cookies <br>_uso: %marry <nome_do_usuario>_ |
+
+## Cookie
+
+Todos os usuários ganham 1 cookie por dia, e existem diversas formas de gastá-lo
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%cookie` | - | coma um cookie e receba uma frase da sorte <br>_uso: %cookie <quantidade|1>_ |
+| `%cookiecount` | `%cc` | veja quantos cookies alguém já comeu <br>_uso: %cc <nome_do_usuario|autor>_ |
+| `%gift` | `%give` | presenteie alguém com seu cookie diário <br>_uso: %gift <nome_do_usuario>_ |
+| `%slotmachine` | `%sm` | aposte seu cookie diário para ter a chance de ganhar outros |
+| `%stock` | - | estoque o seu cookie diário, caso não queira usá-lo |
+| `%top` | - | veja quais são os maiores comedores ou doadores de cookies |
+
+## Dungeon
+
+Participe de um mini RPG com os outros usuários, escolha sua classe e aumente seu nível
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%enterdungeon` | `%ed` | entre na dungeon, faça sua escolha e adquira experiência |
+| `%fastdungeon` | `%fd`, `%fed` | entre na dungeon e adquira experiência sem precisar tomar uma escolha |
+| `%level` | `%lvl` | veja qual o seu level (ou de alguém) e outras estatísticas da dungeon <br>_uso: %level <nome_do_usuario|autor>_ |
+| `%rank` | - | saiba quais são os melhores jogadores da dungeon |
+
+## Interação
+
+Comandos divertidos para interagir com outros usuários
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
+| `%hug` | - | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
+| `%kiss` | - | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |
+| `%love` | `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
+| `%pat` | - | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
+| `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario|autor>_ |
+| `%slap` | - | dê um tapa em alguém do chat <br>_uso: %slap <nome_do_usuario>_ |
+| `%tinder` | `%crush`, `%match` | deslize no chat e veja com quem você dá match |
+| `%tuck` | - | coloque alguém do chat na cama para dormir <br>_uso: %tuck <nome_do_usuario>_ |
+
+## Jogos
+
+Comandos para jogar no chat com outros usuários
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%hangman` | `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
+| `%longestword` | `%lw` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
+| `%mostword` | `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
+
+## Miscelânea
+
+Comandos gerais que contém informações básicas sobre o bot
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%botinfo` | `%bot`, `%info` | veja as principais informações sobre o bot |
+| `%bug` | - | reporte um bug que está ocorrendo no Bot <br>_uso: %bug <mensagem>_ |
+| `%help` | `%commands` | receba o link da lista de comandos ou veja como utilizar um comando específico <br>_uso: %help <nome_do_comando>_ |
+| `%invite` | - | receba o link para adicionar o bot no seu chat |
+| `%join` | `%connect` | me adicione no seu chat |
+| `%ping` | `%pong` | verifique se o bot está online |
+| `%rejoin` | `%reconnect` | me reconecte ao seu chat, caso eu tenha sido banido ou algo do tipo |
+| `%site` | `%discord`, `%github`, `%twitter` | receba o link do site do Bot para mais informações |
+| `%suggest` | `%suggestion` | faça uma sugestão de recurso para o bot <br>_uso: %suggest <mensagem>_ |
+| `%uptime` | - | verifique há quanto tempo o bot está online |
+
+## Perfil
+
+Comandos para salvar seus dados ou customizar seu perfil no bot
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%mention` | - | permita que utilizem comandos direcionados a você novamente |
+| `%savebadge` | `%setbadge` | defina sua badge de apoiador <br>_digite o comando e um emoji que quiser usar como badge_ |
+| `%savecity` | `%setcity` | defina sua cidade para facilitar a consulta da sua previsão do tempo <br>_digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
+| `%savecolor` | `%setcolor` | salve um código hexadecimal de cor <br>_digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
+| `%unmention` | - | impeça que utilizem comandos direcionados a você |
+
+## Pets
+
+Use cookies para adquirir pets das mais diferentes espécies
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%pet` | `%pets` | veja os pets de alguém <br>_uso: %pet <nome_do_usuario|autor>_ |
+| `%petbuy` | - | adquira um dos pets disponíveis na loja (%petlist) <br>_uso: %petbuy <especie_do_pet>_ |
+| `%petlist` | - | veja os pets disponíveis para adquirir |
+| `%petname` | - | dê um nome para o seu pet |
+| `%petpat` | - | faça carinho nos seus pets |
+| `%petsell` | - | devolva um pet em troca de parte da quantia que gastou |
+
+## Randômicos
+
+Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%chance` | `%%` | receba uma probabilidade de 0 a 100 |
+| `%choice` | `%choose`, `%pick` | dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida <br>_uso: %choice <list_de_opcoes>_ |
+| `%coin` | `%cf`, `%coinflip` | jogue uma moeda e veja se deu cara ou coroa |
+| `%jokenpo` | `%jokempo` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra|papel|tesoura>_ |
+| `%magicball` | `%8ball` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
+| `%randomcolor` | `%rcg` | gere uma cor hexadecimal aleatória |
+| `%randomjoke` | `%4head`, `%hahaa`, `%joke` | receba uma piada ou trocadilho |
+| `%randomnumber` | `%rng` | gere um número aleatório dentre o intervalo fornecido <br>_uso: %rng <valor_minimo> <valor_maximo>_ |
+| `%randomsadcat` | `%sadcat`, `%sc` | receba uma foto aleatória de um gatinho triste |
+| `%roll` | `%dice` | role um dado e veja o resultado <br>_uso: %roll <quantidade_de_dados>d<quantidade_de_lados>_ |
+
+## Stalker
+
+Obtenha informações de outros usuários da Twitch
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%accountage` | `%aa`, `%age`, `%create`, `%creation` | saiba há quanto tempo alguém criou sua conta <br>_uso: %age <nome_do_usuario|autor>_ |
+| `%avatar` | `%icon`, `%photo`, `%picture` | receba o link da foto de perfil de alguém <br>_uso: %avatar <nome_do_usuario|autor>_ |
+| `%color` | `%colors`, `%colour` | saiba a cor de alguém <br>_uso: %color <nome_do_usuario|autor>_ |
+| `%firstfollow` | `%ff` | saiba qual canal alguém seguiu primeiro e por quem ele foi seguido primeiro <br>_uso: %ff <nome_do_usuario|autor> <nome_do_streamer|canal>_ |
+| `%followage` | `%fa`, `%follow`, `%followed` | saiba há quanto tempo alguém segue um canal <br>_uso: %fa <nome_do_usuario|autor> <nome_do_streamer|canal>_ |
+| `%isafk` | - | verifique se alguém está AFK <br>_uso: %isafk <nome_do_usuario>_ |
+| `%lastseen` | `%ls` | saiba a última vez que alguém foi visto por mim <br>_uso: %ls <nome_do_usuario>_ |
+| `%live` | `%stream` | veja as informações da live de algum canal <br>_uso: %live <nome_do_streamer|canal>_ |
+
+## Utilitários
+
+Comandos úteis com ferramentas para facilitar e agilizar sua vida
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%afk` | `%art`, `%brb`, `%code`, `%food`, `%game`, `%gn`, `%read`, `%shower`, `%study`, `%watch`, `%work` | informe que você está se ausentando do chat <br>_uso: %afk <mensagem>_ |
+| `%currency` | `%crypto` | saiba o valor da conversão de uma moeda em reais <br>_uso: %currency <sigla_da_moeda> <quantidade>_ |
+| `%dolar` | `%bitcoin`, `%ethereum`, `%euro`, `%libra` | saiba o valor da conversão de uma moeda em reais <br>_uso: %dolar <quantidade>_ |
+| `%math` | `%calc`, `%evaluate` | saiba o resultado de alguma expressão matemática <br>_uso: %math <expressao_matematica>_ |
+| `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
+| `%remind` | `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
+| `%translate` | `%t` | saiba a tradução de alguma mensagem <br>_uso: %t <mensagem>_ |
+| `%weather` | `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade>_ |

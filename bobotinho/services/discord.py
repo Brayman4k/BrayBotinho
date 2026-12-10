@@ -13,6 +13,8 @@ class Discord:
         await self.session.close()
 
     async def webhook(self, *, name: str, content: str, avatar: str = None) -> bool:
+        if not self.url:  # DISCORD_WEBHOOK_URL não configurado
+            return False
         async with self.session.post(
             url=self.url,
             json={"username": name, "content": content, "avatar_url": avatar},
