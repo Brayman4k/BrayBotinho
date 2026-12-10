@@ -91,6 +91,24 @@ class Stalker(Cog):
             f"de funcionar (o {ctx.prefix}fa ainda funciona nos canais em que eu sou moderador)"
         )
 
+    async def first_follower(self, broadcaster, *, user_id: str = None):
+        """O follow de `user_id` (ou o mais recente do canal, sem `user_id`), ou None."""
+        kwargs = {"user": user_id} if user_id else {}
+        followers = await broadcaster.fetch_followers(first=1, token_for=self.bot.bot_id, **kwargs)
+        async for follow in followers.followers:
+            return follow
+        return None
+
+    async def can_see_followers(self, broadcaster) -> bool:
+        """Sem ser moderador, a Twitch devolve só o total, com a lista vazia. Então: se o canal tem
+        seguidores mas a lista volta vazia, o bot não é moderador."""
+        followers = await broadcaster.fetch_followers(first=1, token_for=self.bot.bot_id)
+        if not followers.total:
+            return True  # canal sem nenhum seguidor: a lista vazia é a resposta certa
+        async for _ in followers.followers:
+            return True
+        return False
+
     @helper("saiba há quanto tempo alguém segue um canal")
     @usage("para usar: %fa <nome_do_usuario|autor> <nome_do_streamer|canal>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -113,16 +131,18 @@ class Stalker(Cog):
             return await ctx.reply(f"{mention} não pode se seguir")
 
         # Desde 2023 a Twitch só informa quem segue um canal se o bot for moderador dele
+        not_moderator = (
+            f"preciso ser moderador do canal de {mention_channel} para ver os follows "
+            f"(o streamer pode usar /mod {self.bot.nick})"
+        )
         try:
-            followers = await broadcaster.fetch_followers(user=user.id, first=1, token_for=self.bot.bot_id)
-            follow = None
-            async for follow in followers.followers:
-                break
+            follow = await self.first_follower(broadcaster, user_id=user.id)
+            if not follow and not await self.can_see_followers(broadcaster):
+                return await ctx.reply(not_moderator)
         except Exception:
-            return await ctx.reply(f"preciso ser moderador de {mention_channel} para ver quem segue o canal")
+            return await ctx.reply(not_moderator)
         if not follow:
-            # sem permissão de moderador a Twitch devolve a lista vazia, então não dá para ter certeza
-            return await ctx.reply(f"{mention} não segue {mention_channel} (ou eu não sou moderador do canal para conferir)")
+            return await ctx.reply(f"{mention} não segue {mention_channel}")
         delta = timeago(follow.followed_at).humanize(short=True)
         date = follow.followed_at.strftime("%d/%m/%Y")
         return await ctx.reply(f"{mention} seguiu {mention_channel} em {date} (há {delta})")

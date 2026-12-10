@@ -123,7 +123,9 @@ class Misc(Cog):
         await self.discord.webhook(name=twitch_user.name, content="Adicionou o BrayBotinho", avatar=str(twitch_user.profile_image))
         if ctx.author.name == config.dev:
             return await ctx.reply(f"me conectei ao chat de @{twitch_user.name}")
-        return await ctx.reply("me conectei ao seu chat!")
+        return await ctx.reply(
+            f"me conectei ao seu chat! Para o {ctx.prefix}followage funcionar, me dê moderador: /mod {self.bot.nick}"
+        )
 
     @helper("receba o link para adicionar o bot no seu chat")
     @cooldown(rate=3, per=10, bucket=Bucket.member)

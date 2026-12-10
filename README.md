@@ -17,6 +17,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.20.2 (10/12/2026): %followage avisa quando o bot não é moderador
+
+- **`%followage`**: quando o bot não é moderador do canal, ele avisa que precisa ser e mostra o comando `/mod braybotinho`, em vez de dizer que a pessoa não segue o canal. A Twitch só mostra os follows de um canal para os moderadores dele.
+- **`%join`**: ao entrar num canal novo, o bot lembra que precisa de moderador para o `%followage` funcionar.
+
 ### v0.20.1 (10/12/2026): %meme com "/"
 
 - **`%meme`**: o `/` também separa as linhas de texto (`%meme drake estudar / jogar`), além do `|`.
