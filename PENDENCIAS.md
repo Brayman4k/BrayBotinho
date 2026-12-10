@@ -2,15 +2,17 @@
 
 O que não funciona ou precisa de atenção. Nenhuma funcionalidade foi removida: tudo continua no código, só está anotado aqui.
 
-## Comandos sem implementação (respondem "temporariamente desativado")
+## Comandos sem implementação (respondiam "temporariamente desativado")
 
-- [ ] `cookie.top`: ranking de cookies (a consulta já existe: `UserModel.top_cookies()`)
-- [ ] `dungeon.rank`: ranking da dungeon (a consulta já existe: `UserModel.top_dungeons()`)
-- [ ] `profile.setbadge`
-- [ ] `profile.setcity`
-- [ ] `profile.setcolor`
-- [ ] `stalker.firstfollow` (`ff`)
-- [ ] `tools.rafk`: retomar o AFK
+Implementados na v0.6.0 (10/12/2026).
+
+- [x] `cookie.top`: ranking de cookies comidos, doados ou recebidos
+- [x] `dungeon.rank`: ranking da dungeon por nível ou vitórias
+- [x] `profile.setbadge`: salva a badge, mas ela ainda não aparece em nenhum outro comando
+- [x] `profile.setcity`: o `%wt` sem cidade usa a cidade salva
+- [x] `profile.setcolor`: salva até 10 cores, que aparecem no `%color`
+- [x] `stalker.firstfollow` (`ff`): não tem como funcionar (a Twitch não deixa mais ver os follows de ninguém). Agora explica isso em vez de dizer "temporariamente desativado"
+- [x] `tools.rafk`: retoma o AFK até 2 minutos depois de voltar (guardado em memória, então se perde se o bot reiniciar nesse intervalo)
 
 ## Dependências externas quebradas ou frágeis
 
@@ -40,6 +42,7 @@ O que não funciona ou precisa de atenção. Nenhuma funcionalidade foi removida
 ## Bugs pequenos
 
 - [x] `profile.setcolor`: o texto de uso foi copiado do `setcity`. Corrigido.
+- [x] `dungeon.level`: `%level fulano` mostrava a classe de quem digitou o comando (e quebrava se essa pessoa nunca tinha jogado). Corrigido.
 - [x] `tools.remind` com "on"/"at": usava a variável `date` antes de defini-la (`UnboundLocalError`). Corrigido; a data do Wit.ai agora é convertida para UTC (antes o fuso era descartado e o lembrete saía 3h depois).
 - [x] `tools.remind`: `lstrip("in ")` tirava letras soltas do começo da mensagem ("in 2h nada" virava "ada"). Trocado por `removeprefix`.
 - [x] `tools.routine_remind`: dava `return` no primeiro lembrete futuro. Agora é `break`.

@@ -319,21 +319,30 @@ class UserModel(DateTimeMixin):
         return [row["name"] for row in rows]
 
     @staticmethod
-    def top_cookies(limit: int = 5) -> list[tuple[str, int]]:
+    def top_cookies(limit: int = 5, order_by: str = "count") -> list[tuple[str, int]]:
+        """Maiores comedores (`count`), doadores (`donated`) ou ganhadores (`received`) de cookies."""
+        if order_by not in ("count", "donated", "received"):
+            raise ValueError(order_by)
         rows = db.fetchall(
-            "SELECT u.name, c.count FROM cookies c JOIN users u ON u.id = c.user_id ORDER BY c.count DESC LIMIT ?",
+            f"SELECT u.name, c.{order_by} AS total FROM cookies c JOIN users u ON u.id = c.user_id "
+            f"LEFT JOIN user_settings s ON s.user_id = u.id "
+            f"WHERE c.{order_by} > 0 AND COALESCE(s.unmention, 0) = 0 "
+            f"ORDER BY c.{order_by} DESC, u.name LIMIT ?",
             (limit,),
         )
-        return [(row["name"], row["count"]) for row in rows]
+        return [(row["name"], row["total"]) for row in rows]
 
     @staticmethod
-    def top_dungeons(limit: int = 5) -> list[tuple[str, int, int]]:
+    def top_dungeons(limit: int = 5, order_by: str = "level") -> list[tuple[str, int, int, int]]:
+        """Melhores da dungeon por nível (`level`) ou por vitórias (`wins`): (nome, nível, xp, vitórias)."""
+        order = {"level": "d.level DESC, d.experience DESC", "wins": "d.wins DESC, d.level DESC"}[order_by]
         rows = db.fetchall(
-            "SELECT u.name, d.level, d.experience FROM dungeons d JOIN users u ON u.id = d.user_id "
-            "ORDER BY d.level DESC, d.experience DESC LIMIT ?",
+            "SELECT u.name, d.level, d.experience, d.wins FROM dungeons d JOIN users u ON u.id = d.user_id "
+            "LEFT JOIN user_settings s ON s.user_id = u.id "
+            f"WHERE COALESCE(s.unmention, 0) = 0 ORDER BY {order}, u.name LIMIT ?",
             (limit,),
         )
-        return [(row["name"], row["level"], row["experience"]) for row in rows]
+        return [(row["name"], row["level"], row["experience"], row["wins"]) for row in rows]
 
     # ------------------------------------------------------------------ #
     # Regras (iguais às do modelo antigo)
@@ -414,10 +423,16 @@ class UserModel(DateTimeMixin):
         self.save()
         return True
 
-    def update_settings(self, *, badge: str = None, city: str = None, color: str = None, mention: bool = None) -> bool:
+    def update_settings(
+        self, *, badge: str = None, city: str = None, color: str = None, mention: bool = None, clear: str = None
+    ) -> bool:
         if not self.settings:
             self.settings = Settings()
-        if badge:
+        if clear == "colors":
+            self.settings.colors = []
+        elif clear in ("badge", "city"):
+            setattr(self.settings, clear, None)
+        elif badge:
             self.settings.badge = badge
         elif city:
             self.settings.city = city

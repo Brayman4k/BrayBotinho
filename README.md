@@ -17,6 +17,18 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.6.0 (10/12/2026): comandos que estavam desativados
+
+- **`%top`** (`%topcookie`): ranking de cookies comidos, doados (`%top doados`) ou recebidos (`%top recebidos`).
+- **`%rank`** (`%rankdungeon`, `%topdungeon`): ranking da dungeon por nível ou por vitórias (`%rank vitorias`).
+- **`%setcity`**: salva sua cidade, e o `%wt` sem nada passa a usar ela.
+- **`%setcolor`**: salva até 10 cores, que aparecem no `%color`. `%setcolor limpar` apaga.
+- **`%setbadge`**: salva um emoji como badge. `%setbadge remover` tira.
+- **`%rafk`** (`%rgn`, `%rwork` etc.): retoma o AFK até 2 minutos depois de voltar, sem zerar o tempo.
+- **`%ff`**: a Twitch não permite mais ver os follows de ninguém, então agora o comando explica isso.
+- Rankings de cookies e da dungeon deixam de fora quem usou `%unmention` e mostram os nomes sem `@`.
+- Corrigido o `%level fulano`, que mostrava a classe de quem digitou o comando.
+
 ### v0.5.1 (10/12/2026): correções
 
 - **`%remind ... on/at`** (lembrete com data) não quebra mais, e o horário respeita o fuso. **`%remind ... in`** não come mais letras do começo da mensagem.

@@ -34,7 +34,7 @@ Todos os usuários ganham 1 cookie por dia, e existem diversas formas de gastá-
 | `%gift` | `%give` | presenteie alguém com seu cookie diário <br>_uso: %gift <nome_do_usuario>_ |
 | `%slotmachine` | `%sm` | aposte seu cookie diário para ter a chance de ganhar outros |
 | `%stock` | - | estoque o seu cookie diário, caso não queira usá-lo |
-| `%top` | - | veja quais são os maiores comedores ou doadores de cookies |
+| `%top` | `%topcookie`, `%topcookies` | veja quais são os maiores comedores ou doadores de cookies <br>_uso: %top <comidos|doados|recebidos>_ |
 
 ## Dungeon
 
@@ -45,7 +45,7 @@ Participe de um mini RPG com os outros usuários, escolha sua classe e aumente s
 | `%enterdungeon` | `%ed` | entre na dungeon, faça sua escolha e adquira experiência |
 | `%fastdungeon` | `%fd`, `%fed` | entre na dungeon e adquira experiência sem precisar tomar uma escolha |
 | `%level` | `%lvl` | veja qual o seu level (ou de alguém) e outras estatísticas da dungeon <br>_uso: %level <nome_do_usuario|autor>_ |
-| `%rank` | - | saiba quais são os melhores jogadores da dungeon |
+| `%rank` | `%rankdungeon`, `%topdungeon` | saiba quais são os melhores jogadores da dungeon <br>_uso: %rank <nivel|vitorias>_ |
 
 ## Interação
 

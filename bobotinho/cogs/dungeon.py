@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
+import asyncio
+
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.models.user import UserModel
 from bobotinho.utils.convert import json_to_dict
 from bobotinho.utils.rand import random_choice, random_choices, random_number
 from bobotinho.utils.time import timeago, timedelta
@@ -193,7 +196,7 @@ class Dungeon(Cog):
             return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         mention = "você" if name == ctx.author.name else f"@{name}"
         if user.dungeons:
-            _class = CLASSES[ctx.user.dungeons._class][min(ctx.user.dungeons.level, 60) // 10]
+            _class = CLASSES[user.dungeons._class][min(user.dungeons.level, 60) // 10]
             winrate = user.dungeons.wins / (user.dungeons.total or 1) * 100
             return await ctx.reply(
                 f"{mention} é {_class} (LVL {user.dungeons.level}), com {user.dungeons.total} dungeons "
@@ -202,11 +205,27 @@ class Dungeon(Cog):
         return await ctx.reply(f"{mention} ainda não entrou em nenhuma dungeon")
 
     @helper("saiba quais são os melhores jogadores da dungeon")
+    @usage("para usar: %rank <nivel|vitorias>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
-    async def rank(self, ctx: Context, order_by: Username = "") -> None:
-        # TODO: %rank
-        raise NotImplementedError()
+    @command(aliases=["rankdungeon", "topdungeon"])
+    async def rank(self, ctx: Context, order_by: str = "") -> None:
+        order_by = order_by.strip().lower()
+        if order_by in ("", "nivel", "nível", "level", "lvl"):
+            column = "level"
+        elif order_by in ("vitorias", "vitórias", "wins"):
+            column = "wins"
+        else:
+            return await ctx.reply(f"para usar: {ctx.prefix}rank <nivel|vitorias>")
+        top = await asyncio.to_thread(UserModel.top_dungeons, 5, column)
+        if not top:
+            return await ctx.reply(f"ainda ninguém entrou em uma dungeon, use {ctx.prefix}ed para começar")
+        if column == "level":
+            title = "melhores da dungeon"
+            entries = [f"{i}º {name} (LVL {level})" for i, (name, level, _, _) in enumerate(top, start=1)]
+        else:
+            title = "mais vitórias na dungeon"
+            entries = [f"{i}º {name} ({wins} vitórias)" for i, (name, _, _, wins) in enumerate(top, start=1)]
+        return await ctx.reply(f"{title}: {' | '.join(entries)} ♦")
 
 
 async def setup(bot: Bobotinho) -> None:

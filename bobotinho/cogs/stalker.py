@@ -83,8 +83,13 @@ class Stalker(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["ff"])
     async def firstfollow(self, ctx: Context, name: Username = "", channel: Username = "") -> None:
-        # TODO: %firstfollow
-        raise NotImplementedError()
+        # Desde 2023 a Twitch só mostra os canais que alguém segue com autorização da própria pessoa
+        # (user:read:follows), e os seguidores de um canal só para moderadores, do mais novo para o
+        # mais antigo. Não dá mais para descobrir o primeiro follow de ninguém.
+        return await ctx.reply(
+            f"a Twitch não deixa mais bots verem a lista de follows de ninguém, então esse comando parou "
+            f"de funcionar (o {ctx.prefix}fa ainda funciona nos canais em que eu sou moderador)"
+        )
 
     @helper("saiba há quanto tempo alguém segue um canal")
     @usage("para usar: %fa <nome_do_usuario|autor> <nome_do_streamer|canal>")

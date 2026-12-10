@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
+import asyncio
+
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.models.user import UserModel
 from bobotinho.utils.rand import random_line_from_txt, random_choices
 
 
@@ -99,11 +102,30 @@ class Cookie(Cog):
         return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
 
     @helper("veja quais são os maiores comedores ou doadores de cookies")
+    @usage("para usar: %top <comidos|doados|recebidos>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
-    async def top(self, ctx: Context, order_by: Username = "count") -> None:
-        # TODO: %top
-        raise NotImplementedError()
+    @command(aliases=["topcookie", "topcookies"])
+    async def top(self, ctx: Context, order_by: str = "") -> None:
+        options = {
+            "": ("count", "maiores comedores de cookies", "comidos"),
+            "comidos": ("count", "maiores comedores de cookies", "comidos"),
+            "count": ("count", "maiores comedores de cookies", "comidos"),
+            "doados": ("donated", "maiores doadores de cookies", "doados"),
+            "doadores": ("donated", "maiores doadores de cookies", "doados"),
+            "donated": ("donated", "maiores doadores de cookies", "doados"),
+            "recebidos": ("received", "quem mais ganhou cookies", "recebidos"),
+            "received": ("received", "quem mais ganhou cookies", "recebidos"),
+        }
+        option = options.get(order_by.strip().lower())
+        if not option:
+            return await ctx.reply(f"para usar: {ctx.prefix}top <comidos|doados|recebidos>")
+        column, title, label = option
+        top = await asyncio.to_thread(UserModel.top_cookies, 5, column)
+        if not top:
+            return await ctx.reply(f"ainda não tem ninguém nesse ranking, use {ctx.prefix}cookie para começar")
+        # sem "@" para não notificar todo mundo do ranking
+        entries = " | ".join(f"{i}º {name} ({total} {label})" for i, (name, total) in enumerate(top, start=1))
+        return await ctx.reply(f"{title}: {entries} 🥠")
 
 
 async def setup(bot: Bobotinho) -> None:

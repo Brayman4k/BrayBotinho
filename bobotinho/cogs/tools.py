@@ -20,6 +20,7 @@ NOT_CONFIGURED = "esse comando ainda não foi configurado neste bot (falta a cha
 # lembretes agendados que atrasaram mais que isso (bot fora do ar, canal desligado...) viram
 # lembretes comuns, entregues na próxima vez que a pessoa falar no chat
 SCHEDULED_LATE_LIMIT = timedelta(hours=1)
+RAFK_WINDOW = timedelta(minutes=2)
 
 
 class Tools(Cog):
@@ -30,6 +31,7 @@ class Tools(Cog):
 
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
+        self.returned_afk: dict[str, dict] = {}
         self.bot.listeners.insert(1, self.listener_afk)
         self.bot.listeners.insert(2, self.listener_remind)
         self.currency_api = Currency(key=config.currency_key)
@@ -59,6 +61,13 @@ class Tools(Cog):
         delta = timeago(ctx.user.status.updated_on).humanize(short=True)
         action = [afk for afk in AFKs if afk["alias"] == ctx.user.status.alias][0]["returned"]
         await ctx.reply(f"você {action}: {ctx.user.status.message} (há {delta})")
+        # guardado em memória por 2 minutos para o %rafk
+        self.returned_afk[ctx.user.id] = {
+            "alias": ctx.user.status.alias,
+            "message": ctx.user.status.message,
+            "since": ctx.user.status.updated_on,
+            "returned_on": datetime.utcnow(),
+        }
         ctx.user.update_status(online=True)
         return True
 
@@ -141,8 +150,17 @@ class Tools(Cog):
     @cooldown(rate=3, per=60)
     @command(aliases=["r" + afk["alias"] for afk in AFKs if afk["alias"] != "afk"])
     async def rafk(self, ctx: Context) -> None:
-        # TODO: %rafk
-        raise NotImplementedError()
+        if ctx.user.status and not ctx.user.status.online:
+            return await ctx.reply("você ainda está ausente")
+        returned = self.returned_afk.pop(ctx.user.id, None)
+        if not returned or datetime.utcnow() - returned["returned_on"] > RAFK_WINDOW:
+            return await ctx.reply("você não voltou de nenhum AFK nos últimos 2 minutos")
+        ctx.user.update_status(online=False, alias=returned["alias"], message=returned["message"])
+        # mantém o horário de quando saiu, para o "há X" continuar contando de onde parou
+        ctx.user.status.updated_on = returned["since"]
+        ctx.user.save()
+        afk = [afk for afk in AFKs if afk["alias"] == returned["alias"]][0]
+        return await ctx.reply(f"você voltou a ficar {afk['rafk']}: {returned['message']}")
 
     @helper("deixe um lembrete para algum usuário")
     @usage("para usar: %remind <nome_do_usuario> <mensagem>")
@@ -237,9 +255,12 @@ class Tools(Cog):
     @usage("para usar: %wt <cidade>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["wt"])
-    async def weather(self, ctx: Context, *, content: str) -> None:
+    async def weather(self, ctx: Context, *, content: str = "") -> None:
         if not config.weather_key:
             return await ctx.reply(NOT_CONFIGURED)
+        content = content.strip() or (ctx.user.settings.city if ctx.user and ctx.user.settings else "") or ""
+        if not content:
+            return await ctx.reply(f"para usar: {ctx.prefix}wt <cidade> (ou salve sua cidade com {ctx.prefix}setcity)")
         if "," not in content:
             content = f"{content}, br"
         try:

@@ -23,7 +23,7 @@ digite o comando e o nome da sua cidade para agilizar a previsão do tempo
 ### `%savecolor` (`%setcolor`)
 Salve um código hexadecimal de cor
 ```
-digite o comando e o nome da sua cidade para agilizar a previsão do tempo
+digite o comando e um código de cor hexadecimal (ex: #FF0000)
 ```
 
 ### `%unmention`

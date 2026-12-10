@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 from bobotinho.bot import Bobotinho
+import re
+
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+
+CLEAR_WORDS = ("remover", "limpar", "apagar", "nenhuma", "nenhum")
+HEX_COLOR = re.compile(r"#?([0-9a-fA-F]{6})")
 
 
 class Profile(Cog):
@@ -17,24 +22,58 @@ class Profile(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["setbadge"])
     async def savebadge(self, ctx: Context, *, emoji: str = "") -> None:
-        # TODO: %savebadge
-        raise NotImplementedError()
+        emoji = emoji.strip()
+        if emoji.lower() in CLEAR_WORDS:
+            ctx.user.update_settings(clear="badge")
+            return await ctx.reply("sua badge foi removida")
+        if not emoji:
+            badge = ctx.user.settings.badge if ctx.user.settings else None
+            if badge:
+                return await ctx.reply(f"sua badge é {badge} (para remover: {ctx.prefix}setbadge remover)")
+            return await ctx.reply(f"para usar: {ctx.prefix}setbadge <emoji>")
+        if " " in emoji or len(emoji) > 12 or emoji.isascii():
+            return await ctx.reply("a badge precisa ser um único emoji")
+        ctx.user.update_settings(badge=emoji)
+        return await ctx.reply(f"sua badge agora é {emoji}")
 
     @helper("defina sua cidade para facilitar a consulta da sua previsão do tempo")
     @usage("digite o comando e o nome da sua cidade para agilizar a previsão do tempo")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["setcity"])
     async def savecity(self, ctx: Context, *, content: str = "") -> None:
-        # TODO: %savecity
-        raise NotImplementedError()
+        content = " ".join(content.split())
+        if content.lower() in CLEAR_WORDS:
+            ctx.user.update_settings(clear="city")
+            return await ctx.reply("sua cidade foi removida")
+        if not content:
+            city = ctx.user.settings.city if ctx.user.settings else None
+            if city:
+                return await ctx.reply(f"sua cidade salva é {city} (para remover: {ctx.prefix}setcity remover)")
+            return await ctx.reply(f"para usar: {ctx.prefix}setcity <cidade>")
+        if len(content) > 60:
+            return await ctx.reply("esse nome de cidade é muito comprido")
+        ctx.user.update_settings(city=content)
+        return await ctx.reply(f"cidade salva: {content}, agora é só usar {ctx.prefix}wt sem nada para ver a previsão 🌤")
 
     @helper("salve um código hexadecimal de cor")
     @usage("digite o comando e um código de cor hexadecimal (ex: #FF0000)")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["setcolor"])
     async def savecolor(self, ctx: Context, *, content: str = "") -> None:
-        # TODO: %savecolor
-        raise NotImplementedError()
+        content = content.strip()
+        if content.lower() in CLEAR_WORDS:
+            ctx.user.update_settings(clear="colors")
+            return await ctx.reply("suas cores salvas foram apagadas")
+        match = HEX_COLOR.fullmatch(content)
+        if not match:
+            return await ctx.reply(f"para usar: {ctx.prefix}setcolor <código hexadecimal, ex: #FF0000>")
+        color = "#" + match.group(1).upper()
+        colors = ctx.user.settings.colors if ctx.user.settings else []
+        if color in (colors or []):
+            return await ctx.reply(f"você já salvou a cor {color}")
+        if not ctx.user.update_settings(color=color):
+            return await ctx.reply(f"você já salvou 10 cores, apague com {ctx.prefix}setcolor limpar")
+        return await ctx.reply(f"cor {color} salva, veja suas cores com {ctx.prefix}color")
 
     @helper("permita que utilizem comandos direcionados a você novamente")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
