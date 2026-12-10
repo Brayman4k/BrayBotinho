@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 import asyncio
+import hashlib
 import random
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from bobotinho import config
 from bobotinho.bot import Bobotinho
@@ -18,6 +21,17 @@ BOGA_RANKS = [
     (11, "folgado 🍩"),
     (13, "arrombado 🕳️"),
 ]
+
+def today() -> str:
+    """Data de hoje no fuso do bot: o %love e o %hate mudam à meia-noite."""
+    return datetime.now(ZoneInfo(config.timezone)).date().isoformat()
+
+
+def daily_percentage(key: str) -> int:
+    """0 a 100, fixo durante o dia para a mesma chave e bem diferente de um dia para o outro."""
+    digest = hashlib.sha256(f"{key}:{today()}".encode()).hexdigest()
+    return int(digest, 16) % 101
+
 
 def with_badge(name: str, badges: dict[str, str]) -> str:
     """Nome com a badge do %setbadge na frente, se a pessoa tiver uma."""
@@ -199,16 +213,18 @@ class Interact(Cog):
             return await ctx.reply("ninguém consegue se odiar tanto assim... né?")
         if self.bot.nick in (name1, name2):
             return await ctx.reply("eu não odeio ninguém, sou só um bot 🤖")
-        percentage = random.randint(0, 100)  # sorteado a cada uso
+        # a ordem dos nomes não importa, e o valor muda todo dia (fica fixo durante o dia)
+        pair = ":".join(sorted((name1, name2)))
+        percentage = daily_percentage(f"hate:{pair}")
         emojis = ["😇", "🙂", "😐", "😒", "😤", "😠", "😡", "🤬", "💢", "🔪", "💀"]
         emoji = emojis[round(percentage / 10)]
         return await ctx.reply(f"@{name1} & @{name2}: {percentage}% de ódio {emoji}")
 
     @staticmethod
     def ship(name1: str, name2: str) -> tuple[str, int]:
-        """Nome do casal e a porcentagem de amor (sempre a mesma para o mesmo par, como no Bobotinho)."""
+        """Nome do casal e a porcentagem de amor (a mesma para o mesmo par durante o dia; muda no dia seguinte)."""
         ship = name1[:len(name1)//2 + 1] + name2[len(name2)//2 + 1:]
-        percentage = str_to_int(ship) % 101
+        percentage = daily_percentage(f"love:{ship}")
         if ship in ("pchantinho", "discretre"):  # it's love, not manipulation
             percentage = 100
         return ship, percentage

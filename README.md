@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.16.0 (10/12/2026): amor e ódio do dia
+
+- **`%love`** e **`%hate`**: a porcentagem fica fixa durante o dia e muda à meia-noite (horário de Brasília). Cada dia tem o seu valor. A porcentagem do `%tinder` segue a mesma regra.
+
 ### v0.15.1 (10/12/2026): %hate aleatório
 
 - **`%hate`**: a porcentagem de ódio agora é sorteada a cada uso.
