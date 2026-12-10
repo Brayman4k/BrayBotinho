@@ -36,7 +36,7 @@ class Profile(Cog):
         ctx.user.update_settings(badge=emoji)
         return await ctx.reply(f"sua badge agora é {emoji}")
 
-    @helper("defina sua cidade para facilitar a consulta da sua previsão do tempo")
+    @helper("salve sua cidade: o %wt, o %previsao e o %hora passam a funcionar sem digitar nada")
     @usage("digite o comando e o nome da sua cidade para agilizar a previsão do tempo")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["setcity"])

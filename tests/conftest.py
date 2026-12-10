@@ -147,12 +147,13 @@ async def bot():
 
 
 async def run(bot, name: str, /, *args, author: str = "fulano", author_id: str = "100", channel: str = "canal",
-              user: bool = False, **kwargs) -> list[str]:
+              user: bool = False, mod: bool = False, **kwargs) -> list[str]:
     """Roda o comando (ou atalho) `name` e devolve o que o bot respondeu. `user=True` carrega a ficha
     de quem chamou, como acontece antes de um comando de verdade."""
     command = bot.get_command(name)
     assert command is not None, f"comando inexistente: {name}"
     ctx = Ctx(bot, author=author, author_id=author_id, channel=channel, invoked_with=name)
+    ctx.author.is_mod = mod
     if user:
         from braybotinho.models.user import UserModel
 

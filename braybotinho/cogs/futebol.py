@@ -9,6 +9,7 @@ from braybotinho.services.footballdata import FootballData, find_team, team_name
 from braybotinho.services.sportsdb import SportsDB
 from braybotinho.utils.time import datetime
 
+CLEAR_WORDS = ("remover", "limpar", "apagar", "nenhum", "nenhuma")
 FORM = {"W": "✅", "D": "➖", "L": "❌"}
 
 
@@ -177,15 +178,57 @@ class Futebol(Cog):
         home = match["homeTeam"]["id"] == team_id
         return "W" if (winner == "HOME_TEAM") == home else "L"
 
+    @helper("salve o seu time do coração: depois é só digitar %time sem nada")
+    @usage("para usar: %saveteam <nome do time>, ex: %saveteam flamengo (para remover: %saveteam remover)")
+    @examples(
+        ("%saveteam corinthians", "salva o seu time (aceita apelidos, como mengão, galo, verdão)"),
+        ("%saveteam", "mostra o time que você salvou"),
+        ("%saveteam remover", "apaga o time salvo"),
+        ("%time", "depois de salvar: mostra como está o seu time"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["setteam", "settime", "savetime", "salvartime", "definirtime"])
+    async def saveteam(self, ctx: Context, *, name: str = "") -> None:
+        name = " ".join(name.split())
+        if name.lower() in CLEAR_WORDS:
+            ctx.user.update_settings(clear="team")
+            return await ctx.reply("seu time foi removido")
+        if not name:
+            team = ctx.user.settings.team if ctx.user.settings else None
+            if team:
+                return await ctx.reply(f"seu time salvo é o {team} (para trocar: {ctx.prefix}saveteam <time>, para remover: {ctx.prefix}saveteam remover)")
+            return await ctx.reply(f"para usar: {ctx.prefix}saveteam <nome do time>, ex: {ctx.prefix}saveteam flamengo")
+        if len(name) > 40:
+            return await ctx.reply("esse nome de time é muito comprido")
+        if config.football_data_key:
+            # confere o time na tabela e salva o nome certinho ("mengão" -> "Flamengo")
+            try:
+                _, table = await self.football_api.standings()
+            except Exception:
+                table = None
+            if table is not None:
+                row = find_team(table, name)
+                if not row:
+                    return await ctx.reply("não achei esse time na Série A do Brasileirão")
+                name = team_name(row["team"])
+        ctx.user.update_settings(team=name)
+        return await ctx.reply(f"time salvo: {name}! Agora é só digitar {ctx.prefix}time para ver como ele está ⚽")
+
     @helper("veja posição, pontos, últimos jogos e o próximo jogo de um time do Brasileirão")
-    @usage("para usar: %time <nome do time>")
+    @usage("para usar: %time <nome do time> (ou salve o seu com %saveteam e digite só %time)")
+    @examples(
+        ("%time palmeiras", "como está um time"),
+        ("%time galo", "também aceita apelidos e siglas"),
+        ("%time", "sem nada: o seu time salvo com %saveteam"),
+    )
     @cooldown(rate=2, per=20, bucket=Bucket.channel)
     @command(aliases=["clube", "meutime"])
     async def time(self, ctx: Context, *, name: str = "") -> None:
         if not config.football_data_key:
             return await ctx.reply("esse comando precisa da chave do football-data.org (FOOTBALL_DATA_KEY)")
-        if not name.strip():
-            return await ctx.reply(f"para usar: {ctx.prefix}time <nome do time>")
+        name = name.strip() or (ctx.user.settings.team if ctx.user and ctx.user.settings else "") or ""
+        if not name:
+            return await ctx.reply(f"para usar: {ctx.prefix}time <nome do time> (ou salve o seu com {ctx.prefix}saveteam <time>)")
         season, table = await self.football_api.standings()
         row = find_team(table, name)
         if not row:

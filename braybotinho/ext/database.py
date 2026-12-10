@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS channels (
     name        TEXT NOT NULL,
     online      INTEGER NOT NULL DEFAULT 1,
     created_on  TEXT NOT NULL,
-    updated_on  TEXT NOT NULL
+    updated_on  TEXT NOT NULL,
+    mc_server   TEXT
 );
 
 CREATE TABLE IF NOT EXISTS channel_disabled_commands (
@@ -75,7 +76,8 @@ CREATE TABLE IF NOT EXISTS user_settings (
     block      INTEGER,
     city       TEXT,
     unmention  INTEGER,
-    premium    INTEGER
+    premium    INTEGER,
+    team       TEXT
 );
 
 CREATE TABLE IF NOT EXISTS user_colors (
@@ -224,6 +226,10 @@ class Database:
                 "SELECT r.kind, u.last_channel, r.user_id, r.created_on FROM ranking_participants r "
                 "JOIN users u ON u.id = r.user_id WHERE u.last_channel != ''"
             )
+        # colunas novas da v0.27.0: o time do %saveteam e o servidor de Minecraft do %setmc
+        for table, column in (("user_settings", "team"), ("channels", "mc_server")):
+            if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         return conn
 

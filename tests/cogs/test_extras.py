@@ -144,3 +144,96 @@ def test_find_team_by_nickname():
     assert team_name(find_team(TABLE, "galo")["team"]) == "Atlético-MG"
     assert team_name(find_team(TABLE, "remo")["team"]) == "Remo"
     assert find_team(TABLE, "real madrid") is None
+
+
+def tracks(*pairs):
+    return {"data": [{"title": title, "artist": {"name": artist}} for title, artist in pairs]}
+
+
+async def test_topmusicas_by_country(bot, http):
+    http.add("api.deezer.com/chart/0/tracks", tracks(("Resenha 011", "MC A")))
+    http.add("api.deezer.com/playlist/1362508955/tracks", tracks(("A Rainy Night in Soho", "B")))
+    http.add("api.deezer.com/playlist/3155776842/tracks", tracks(("Song", "C")))
+    assert await run(bot, "topmusicas") == ["mais tocadas no Brasil: 1º Resenha 011 - MC A 🎶"]
+    assert await run(bot, "topmusicas", option="Japão") == ["mais tocadas no Japão: 1º A Rainy Night in Soho - B 🎶"]
+    assert await run(bot, "topmusicas", option="global") == ["mais tocadas no mundo: 1º Song - C 🎶"]
+    assert "Coreia do Sul" in (await run(bot, "topmusicas", option="paises"))[0]
+    assert (await run(bot, "topmusicas", option="marte"))[0].startswith("não tenho as mais tocadas de \"marte\"")
+
+
+async def test_previsao(bot, http, monkeypatch):
+    from braybotinho.utils.time import datetime
+
+    class Today(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 10, 12, 0, tzinfo=tz)
+
+    monkeypatch.setitem(bot.get_command("previsao")._callback.__globals__, "datetime", Today)
+    http.add("api/cptec/v1/cidade/bom jesus", [
+        {"nome": "Bom Jesus", "id": 1, "estado": "RS"}, {"nome": "Bom Jesus", "id": 2, "estado": "PI"},
+        {"nome": "Bom Jesus da Lapa", "id": 3, "estado": "BA"},
+    ])
+    http.add("api/cptec/v1/cidade/marte", [], status=404)
+    days = {"clima": [
+        {"data": "2026-12-10", "condicao_desc": "Chuva", "min": 19, "max": 25},
+        {"data": "2026-12-11", "condicao_desc": "Predomínio de Sol", "min": 18, "max": 29},
+        {"data": "2026-12-12", "condicao_desc": "Parcialmente Nublado", "min": 17, "max": 24},
+        {"data": "2026-12-13", "condicao_desc": "Tempestade", "min": 20, "max": 28},
+    ]}
+    http.add("api/cptec/v1/clima/previsao/1/4", days)
+    http.add("api/cptec/v1/clima/previsao/2/4", days)
+    assert await run(bot, "previsao", content="bom jesus") == [
+        "Bom Jesus (RS): hoje 🌧️ 19° a 25° | amanhã ☀️ 18° a 29° | sáb ⛅ 17° a 24° | dom ⛈️ 20° a 28° "
+        "(é outra? use %previsao bom jesus, UF)"
+    ]
+    assert (await run(bot, "previsao", content="Bom Jesus, pi"))[0].startswith("Bom Jesus (PI): hoje 🌧️")
+    assert (await run(bot, "previsao", content="marte"))[0].startswith("não achei essa cidade")
+
+
+async def test_saveteam_then_time_without_name(bot, football):
+    football.add("/matches", {"matches": []})
+    me = dict(author="torcedor", author_id="t1", user=True)
+    assert (await run(bot, "time", **me))[0].startswith("para usar: %time <nome do time> (ou salve")
+    assert await run(bot, "saveteam", name="mengão", **me) == [
+        "time salvo: Flamengo! Agora é só digitar %time para ver como ele está ⚽"
+    ]
+    assert (await run(bot, "time", **me))[0].startswith("Flamengo: 1º lugar")
+    assert (await run(bot, "saveteam", **me))[0].startswith("seu time salvo é o Flamengo")
+    assert await run(bot, "saveteam", name="barcelona", **me) == ["não achei esse time na Série A do Brasileirão"]
+    assert await run(bot, "saveteam", name="remover", **me) == ["seu time foi removido"]
+    assert (await run(bot, "time", **me))[0].startswith("para usar:")
+
+
+def test_old_database_gets_the_team_column(tmp_path):
+    import sqlite3
+
+    from braybotinho.ext.database import Database
+
+    path = tmp_path / "antigo.db"
+    old = sqlite3.connect(path)
+    old.execute("CREATE TABLE user_settings (user_id TEXT PRIMARY KEY, badge TEXT, block INTEGER, city TEXT, unmention INTEGER, premium INTEGER)")
+    old.execute("INSERT INTO user_settings VALUES ('1', '⭐', 0, 'Curitiba', 0, NULL)")
+    old.execute("PRAGMA user_version = 2")
+    old.commit()
+    old.close()
+    db = Database(str(path))
+    row = db.fetchone("SELECT * FROM user_settings WHERE user_id = '1'")
+    assert row["city"] == "Curitiba" and row["team"] is None
+    db.close()
+
+
+async def test_setmc_saves_the_channel_server(bot, http):
+    from braybotinho.models.channel import ChannelModel
+
+    bot.channels["minecrafteiro"] = ChannelModel.create("77", name="minecrafteiro")
+    http.add("api.mcstatus.io/v2/status/java/mc.server.net", {"online": True, "players": {"online": 3, "max": 20}})
+    here = dict(channel="minecrafteiro")
+    assert "os moderadores podem salvar" in (await run(bot, "mc", **here))[0]
+    assert await run(bot, "setmc", "mc.server.net", **here) == ["só os moderadores do canal podem trocar o servidor de Minecraft"]
+    assert (await run(bot, "setmc", "MC.Server.net", mod=True, **here))[0].startswith("servidor salvo: mc.server.net!")
+    assert await run(bot, "mc", **here) == ["⛏️ mc.server.net está online: 3/20 jogadores"]
+    assert ChannelModel.get("77").mc_server == "mc.server.net"  # ficou no banco
+    assert (await run(bot, "setmc", **here))[0].startswith("o servidor do canal é mc.server.net")
+    assert await run(bot, "setmc", "remover", mod=True, **here) == ["o servidor de Minecraft do canal foi removido"]
+    assert ChannelModel.get("77").mc_server is None

@@ -143,6 +143,7 @@ class Settings:
     colors: list[str] = field(default_factory=list)
     unmention: Optional[bool] = None
     premium: Optional[int] = None
+    team: Optional[str] = None
 
     @property
     def mention(self) -> bool:
@@ -223,7 +224,7 @@ class UserModel(DateTimeMixin):
             user.settings = Settings(
                 badge=row["badge"], block=_bool(row["block"]), city=row["city"],
                 colors=[color["color"] for color in colors], unmention=_bool(row["unmention"]),
-                premium=row["premium"],
+                premium=row["premium"], team=row["team"],
             )
         if row := db.fetchone("SELECT * FROM afk_status WHERE user_id = ?", (id,)):
             user.status = Status(
@@ -278,8 +279,8 @@ class UserModel(DateTimeMixin):
             conn.execute("DELETE FROM user_colors WHERE user_id = ?", (id,))
             if s := self.settings:
                 conn.execute(
-                    "INSERT INTO user_settings VALUES (?, ?, ?, ?, ?, ?)",
-                    (id, s.badge, s.block, s.city, s.unmention, s.premium),
+                    "INSERT INTO user_settings (user_id, badge, block, city, unmention, premium, team) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (id, s.badge, s.block, s.city, s.unmention, s.premium, s.team),
                 )
                 conn.executemany(
                     "INSERT INTO user_colors VALUES (?, ?, ?)",
@@ -502,18 +503,21 @@ class UserModel(DateTimeMixin):
         return True
 
     def update_settings(
-        self, *, badge: str = None, city: str = None, color: str = None, mention: bool = None, clear: str = None
+        self, *, badge: str = None, city: str = None, color: str = None, mention: bool = None, clear: str = None,
+        team: str = None,
     ) -> bool:
         if not self.settings:
             self.settings = Settings()
         if clear == "colors":
             self.settings.colors = []
-        elif clear in ("badge", "city"):
+        elif clear in ("badge", "city", "team"):
             setattr(self.settings, clear, None)
         elif badge:
             self.settings.badge = badge
         elif city:
             self.settings.city = city
+        elif team:
+            self.settings.team = team
         elif color:
             if self.settings.colors and len(self.settings.colors) >= 10:
                 return False

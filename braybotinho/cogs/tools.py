@@ -20,7 +20,7 @@ from braybotinho.services.wit_ai import WitAI
 from braybotinho.utils.convert import json_to_dict
 from braybotinho.utils.languages import language_code, languages_list
 from braybotinho.utils.when import parse_datetime, parse_duration
-from datetime import timezone
+from datetime import date, timezone
 from zoneinfo import ZoneInfo
 
 from braybotinho.utils.time import datetime, timeago, timedelta
@@ -30,6 +30,20 @@ AFKs = json_to_dict("braybotinho//data//afk.json")
 # lembretes comuns, entregues na próxima vez que a pessoa falar no chat
 SCHEDULED_LATE_LIMIT = timedelta(hours=1)
 RAFK_WINDOW = timedelta(minutes=2)
+WEEKDAYS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+
+
+def forecast_emoji(condition: str) -> str:
+    """Emoji para a descrição do CPTEC ("Chuva", "Pancadas de Chuva à Tarde", "Predomínio de Sol"...)."""
+    text = plain(condition)
+    for words, emoji in (
+        (("tempestade",), "⛈️"), (("neve", "geada"), "❄️"), (("nevoeiro",), "🌫️"),
+        (("pancada", "chuva", "chuvisco", "chuvoso"), "🌧️"), (("parcialmente", "variacao", "instavel"), "⛅"),
+        (("nublado", "encoberto"), "☁️"), (("sol", "claro"), "☀️"),
+    ):
+        if any(word in text for word in words):
+            return emoji
+    return "🌡️"
 
 
 def math_expression(text: str) -> str:
@@ -561,6 +575,44 @@ class Tools(Cog):
         if not translation or translation == content:
             return await ctx.reply("não foi possível traduzir isso")
         return await ctx.reply(translation)
+
+    @helper("veja a previsão do tempo dos próximos dias de uma cidade do Brasil (CPTEC/INPE)")
+    @usage("para usar: %previsao <cidade> (ou <cidade>, <UF>), ex: %previsao curitiba, %previsao santa maria, rs")
+    @examples(
+        ("%previsao recife", "os próximos 4 dias, com mínima e máxima"),
+        ("%previsao bom jesus, pi", "diga o estado quando houver cidades com o mesmo nome"),
+        ("%previsao", "sem nada: usa a cidade salva com %savecity"),
+        ("%wt recife", "para o clima de agora, use o %wt"),
+    )
+    @cooldown(rate=2, per=15, bucket=Bucket.member)
+    @command(aliases=["previsão", "previsaodotempo", "previsãodotempo", "forecast", "semana"])
+    async def previsao(self, ctx: Context, *, content: str = "") -> None:
+        content = content.strip() or (ctx.user.settings.city if ctx.user and ctx.user.settings else "") or ""
+        if not content:
+            return await ctx.reply(f"para usar: {ctx.prefix}previsao <cidade> (ou salve sua cidade com {ctx.prefix}savecity)")
+        name, _, state = content.partition(",")
+        name, state = name.strip(), state.strip().upper()
+        try:
+            cities = await self.brasil_api.cptec_cities(name.lower())
+            wanted = plain(name)
+            matches = [c for c in cities if not state or c.get("estado") == state]
+            city = next((c for c in matches if plain(c["nome"]) == wanted), matches[0] if matches else None)
+            if not city:
+                return await ctx.reply("não achei essa cidade no Brasil (a previsão do CPTEC é só de cidades brasileiras)")
+            days = await self.brasil_api.forecast(city["id"], days=4)
+        except Exception:
+            return await ctx.reply("não consegui falar com o CPTEC agora, tente de novo daqui a pouco")
+        if not days:
+            return await ctx.reply("o CPTEC ainda não tem a previsão dessa cidade")
+        today = datetime.now(ZoneInfo(config.timezone)).date()
+        parts = []
+        for day in days:
+            when = date.fromisoformat(day["data"])
+            label = "hoje" if when == today else "amanhã" if when == today + timedelta(days=1) else WEEKDAYS[when.weekday()]
+            parts.append(f"{label} {forecast_emoji(day.get('condicao_desc', ''))} {day['min']}° a {day['max']}°")
+        others = [c for c in cities if plain(c["nome"]) == plain(city["nome"]) and c is not city]
+        hint = f" (é outra? use {ctx.prefix}previsao {name}, UF)" if others and not state else ""
+        return await ctx.reply(f"{city['nome']} ({city['estado']}): " + " | ".join(parts) + hint)
 
     @helper("saiba o clima atual de alguma cidade")
     @usage("para usar: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)")

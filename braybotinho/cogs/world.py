@@ -136,24 +136,32 @@ class World(Cog):
         return await ctx.reply(" | ".join(parts))
 
     @helper("veja que horas são agora em qualquer cidade do mundo")
-    @usage("para usar: %hora <cidade>")
+    @usage("para usar: %hora <cidade> (sem nada: a sua cidade salva com %savecity, ou Brasília)")
     @examples(
         ("%hora tokyo", "que horas são em Tóquio"),
         ("%hora lisboa", "funciona com qualquer cidade do mundo"),
+        ("%hora", "sem nada: a hora da sua cidade salva com %savecity (ou de Brasília)"),
     )
     @cooldown(rate=2, per=10, bucket=Bucket.member)
     @command(aliases=["horas", "fuso", "horario", "horário"])
     async def hora(self, ctx: Context, *, city: str = "") -> None:
         home = ZoneInfo(config.timezone)
+        saved = not city.strip()
+        if saved:
+            city = (ctx.user.settings.city if ctx.user and ctx.user.settings else "") or ""
         if not city.strip():
             now = datetime.now(home)
             return await ctx.reply(f"🕐 em Brasília agora são {now:%H:%M} de {WEEKDAYS[now.weekday()]}")
         try:
-            place = await self.open_meteo_api.place(city)
+            # a cidade salva pode vir como "toledo, es" (formato do %wt): o nome é o que vem antes da vírgula
+            place = await self.open_meteo_api.place(city.split(",")[0].strip() if saved else city)
         except LookupError:
-            return await ctx.reply("não achei essa cidade")
-        if not place.get("timezone"):
-            return await ctx.reply("não sei o fuso horário dessa cidade")
+            place = None
+        if not place or not place.get("timezone"):
+            if saved:  # não achou a cidade salva: mostra Brasília, como antes
+                now = datetime.now(home)
+                return await ctx.reply(f"🕐 em Brasília agora são {now:%H:%M} de {WEEKDAYS[now.weekday()]}")
+            return await ctx.reply("não achei essa cidade" if not place else "não sei o fuso horário dessa cidade")
         now = datetime.now(ZoneInfo(place["timezone"]))
         here = datetime.now(home)
         diff = (now.utcoffset() - here.utcoffset()).total_seconds() / 3600

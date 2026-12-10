@@ -1,11 +1,31 @@
 # -*- coding: utf-8 -*-
 import asyncio
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 
+from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.cogs.interact import ranking_link, with_badge
+from braybotinho.models.mixins import utcnow
 from braybotinho.models.user import UserModel
 from braybotinho.utils.rand import random_line_from_txt, random_choices
+
+
+def next_batch() -> tuple[str, str]:
+    """A próxima fornada (o cookie diário volta à meia-noite UTC): a hora local e quanto falta, ex. ("21h", "2h15min")."""
+    now = utcnow()
+    batch = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    local = batch.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo(config.timezone))
+    minutes = max(1, -(-int((batch - now).total_seconds()) // 60))  # arredonda para cima
+    hours, minutes = divmod(minutes, 60)
+    left = (f"{hours}h" if hours else "") + (f"{minutes:02d}min" if hours and minutes else f"{minutes}min" if minutes else "")
+    return local.strftime("%Hh%M" if local.minute else "%Hh"), left
+
+
+def daily_used_message() -> str:
+    hour, left = next_batch()
+    return f"você já usou seu cookie diário, a próxima fornada sai às {hour} (daqui {left}) ⌛"
 
 
 class Cookie(Cog):
@@ -32,7 +52,7 @@ class Cookie(Cog):
         if ctx.user.update_cookie(daily=True, eat=1) or ctx.user.update_cookie(eat=1):
             cookie = random_line_from_txt("braybotinho//data//cookies.txt")
             return await ctx.reply(f"{cookie} 🥠")
-        return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
+        return await ctx.reply(daily_used_message())
 
     @helper("veja quantos cookies alguém já comeu")
     @usage("para usar: %cc <nome_do_usuario|autor>")
@@ -76,7 +96,7 @@ class Cookie(Cog):
         if ctx.user.update_cookie(daily=True, donate=1):
             user_to.update_cookie(receive=1)
             return await ctx.reply(f"você presenteou @{name} com um cookie 🎁")
-        return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
+        return await ctx.reply(daily_used_message())
 
     @helper("aposte seu cookie diário para ter a chance de ganhar outros")
     @cooldown(rate=1, per=30, bucket=Bucket.member)
@@ -92,7 +112,24 @@ class Cookie(Cog):
                 return await ctx.reply(f"[{x}{y}{z}] você usou seu cookie diário e ganhou 3 cookies!")
             else:
                 return await ctx.reply(f"[{x}{y}{z}] você perdeu seu cookie diário...")
-        return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
+        return await ctx.reply(daily_used_message())
+
+    @helper("veja se o seu cookie diário de hoje está disponível e quando sai a próxima fornada")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command(aliases=["proximocookie", "próximocookie", "proximafornada", "próximafornada"])
+    async def fornada(self, ctx: Context) -> None:
+        hour, left = next_batch()
+        cookies = ctx.user.cookies
+        today = utcnow().date()
+        available = not cookies or cookies.daily > 0 or cookies.updated_on.date() != today
+        stocked = cookies.stocked if cookies else 0
+        estoque = f" Você tem {stocked} {'cookie' if stocked == 1 else 'cookies'} no estoque." if stocked else ""
+        if available:
+            return await ctx.reply(
+                f"seu cookie diário está fresquinho esperando você: use {ctx.prefix}cookie, {ctx.prefix}stock, "
+                f"{ctx.prefix}gift ou {ctx.prefix}sm. A fornada seguinte sai às {hour} 🥠{estoque}"
+            )
+        return await ctx.reply(f"a próxima fornada sai às {hour} (daqui {left}) ⌛{estoque}")
 
     @helper("estoque o seu cookie diário para gastar depois: cookies são a moeda de vários comandos")
     @cooldown(rate=1, per=30, bucket=Bucket.member)
@@ -100,7 +137,7 @@ class Cookie(Cog):
     async def stock(self, ctx: Context) -> None:
         if ctx.user.update_cookie(daily=True):
             return await ctx.reply("você estocou seu cookie diário")
-        return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
+        return await ctx.reply(daily_used_message())
 
     @helper("veja quais são os maiores comedores ou doadores de cookies")
     @usage("para usar: %top <comidos|doados|recebidos>")

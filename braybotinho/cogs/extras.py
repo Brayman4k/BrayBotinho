@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 import re
+import unicodedata
+
+from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.services.deezer import Deezer
@@ -21,6 +24,45 @@ def shorten(text: str, limit: int = WIKI_LIMIT) -> str:
     return cut[: cut.rfind(" ")].rstrip(",;:") + "…"
 
 
+# listas oficiais da conta Deezer Charts (deezer.com/profile/637006841): chave -> id da playlist
+CHARTS = {
+    "brasil": 1111141961, "mundo": 3155776842, "eua": 1313621735, "uk": 1111142221, "japao": 1362508955,
+    "coreia": 1362510315, "portugal": 1362519755, "argentina": 1279119721, "mexico": 1111142361, "chile": 1279119121,
+    "colombia": 1116188451, "peru": 1362518525, "espanha": 1116190041, "franca": 1109890291, "alemanha": 1111143121,
+    "italia": 1116187241, "canada": 1652248171, "australia": 1313616925, "holanda": 1266971851, "turquia": 1116189071,
+    "mulheres": 13578432881, "mulheres mundo": 13562522521,
+    "2025": 14590090081, "2026": 16009387203, "mundo 2025": 14575176963,
+}
+CHART_NAMES = {
+    "mundo": "mundo", "eua": "EUA", "uk": "Reino Unido", "japao": "Japão", "coreia": "Coreia do Sul",
+    "portugal": "Portugal", "argentina": "Argentina", "mexico": "México", "chile": "Chile", "colombia": "Colômbia",
+    "peru": "Peru", "espanha": "Espanha", "franca": "França", "alemanha": "Alemanha", "italia": "Itália",
+    "canada": "Canadá", "australia": "Austrália", "holanda": "Holanda", "turquia": "Turquia",
+}
+CHART_TITLES = {
+    "mundo": "no mundo", "eua": "nos EUA", "uk": "no Reino Unido", "japao": "no Japão", "mexico": "no México",
+    "chile": "no Chile", "peru": "no Peru", "canada": "no Canadá", "coreia": "na Coreia do Sul", "portugal": "em Portugal",
+    "argentina": "na Argentina", "colombia": "na Colômbia", "espanha": "na Espanha", "franca": "na França",
+    "alemanha": "na Alemanha", "italia": "na Itália", "australia": "na Austrália", "holanda": "na Holanda",
+    "turquia": "na Turquia", "mulheres": "no Brasil, de artistas mulheres",
+    "mulheres mundo": "no mundo, de artistas mulheres", "2025": "no Brasil em 2025", "2026": "no Brasil em 2026",
+    "mundo 2025": "no mundo em 2025",
+}
+CHART_ALIASES = {
+    "global": "mundo", "world": "mundo", "mundial": "mundo", "br": "brasil", "usa": "eua", "estados unidos": "eua",
+    "us": "eua", "inglaterra": "uk", "reino unido": "uk", "japan": "japao", "coreia do sul": "coreia", "korea": "coreia",
+    "kpop": "coreia", "pt": "portugal", "france": "franca", "germany": "alemanha", "spain": "espanha",
+    "mulher": "mulheres", "women": "mulheres", "mundo mulheres": "mulheres mundo", "2025 mundo": "mundo 2025",
+    "brasil 2025": "2025", "brasil 2026": "2026", "países": "paises",
+}
+
+
+def chart_key(option: str) -> str:
+    """"Japão" -> "japao", "Estados Unidos" -> "eua", "" -> ""."""
+    key = " ".join(unicodedata.normalize("NFD", option.lower()).encode("ascii", "ignore").decode().split())
+    return CHART_ALIASES.get(key, key)
+
+
 class Extras(Cog):
     """Extras
 
@@ -38,17 +80,34 @@ class Extras(Cog):
         await self.steam_api.close()
         await self.minecraft_api.close()
 
-    @helper("veja as músicas mais tocadas no Brasil agora (Deezer)")
+    @helper("veja as músicas mais tocadas agora no Brasil, no mundo ou em outro país (Deezer)")
+    @usage("para usar: %topmusicas <mundo|país|mulheres|ano>, ex: %topmusicas mundo, %topmusicas japão, %topmusicas 2025")
+    @examples(
+        ("%topmusicas", "as mais tocadas no Brasil agora"),
+        ("%topmusicas mundo", "as mais tocadas no mundo"),
+        ("%topmusicas coreia", "de outro país (eua, japão, portugal, argentina, méxico, frança, uk...)"),
+        ("%topmusicas mulheres", "as mais tocadas de artistas mulheres no Brasil (ou: mulheres mundo)"),
+        ("%topmusicas 2025", "as mais tocadas do ano no Brasil (ou: mundo 2025)"),
+        ("%topmusicas paises", "a lista de países"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topmúsicas", "rankmusicas", "hits", "paradas"])
-    async def topmusicas(self, ctx: Context) -> None:
-        tracks = await self.deezer_api.chart(limit=5)
+    async def topmusicas(self, ctx: Context, *, option: str = "") -> None:
+        key = chart_key(option)
+        if key in ("paises", "pais", "lista"):
+            return await ctx.reply("países do " + ctx.prefix + "topmusicas: " + ", ".join(CHART_NAMES.values()))
+        if key and key not in CHARTS:
+            return await ctx.reply(f"não tenho as mais tocadas de \"{option.strip()}\". Veja os países com {ctx.prefix}topmusicas paises")
+        if key in ("", "brasil"):
+            tracks, place = await self.deezer_api.chart(limit=5), "no Brasil"
+        else:
+            tracks, place = await self.deezer_api.playlist(CHARTS[key], limit=5), CHART_TITLES[key]
         if not tracks:
             return await ctx.reply("não consegui ver as mais tocadas agora")
         entries = " | ".join(
             f"{i}º {track['title']} - {track['artist']['name']}" for i, track in enumerate(tracks, start=1)
         )
-        return await ctx.reply(f"mais tocadas no Brasil: {entries} 🎶")
+        return await ctx.reply(f"mais tocadas {place}: {entries} 🎶")
 
     @helper("procure uma música: artista, álbum, duração e link para ouvir")
     @usage("para usar: %musica <nome da música ou artista>")
@@ -94,14 +153,24 @@ class Extras(Cog):
     @helper("veja se um servidor de Minecraft está online e quantos jogadores tem")
     @usage("para usar: %mc <endereço do servidor>, ex: %mc mc.hypixel.net (servidor Bedrock: %mc <endereço> bedrock)")
     @examples(
+        ("%mc", "sem nada: o servidor do canal, salvo pelos moderadores com %setmc"),
         ("%mc mc.hypixel.net", "status de um servidor Java"),
         ("%mc play.cubecraft.net bedrock", "status de um servidor Bedrock"),
     )
     @cooldown(rate=2, per=10, bucket=Bucket.member)
     @command(aliases=["minecraft", "servidormc"])
     async def mc(self, ctx: Context, host: str = "", edition: str = "") -> None:
+        if not host.strip():
+            channel = self.bot.channels.get(ctx.channel.name)
+            saved = channel.mc_server if channel else None
+            if not saved:
+                return await ctx.reply(
+                    f"para usar: {ctx.prefix}mc <endereço do servidor>, por exemplo {ctx.prefix}mc mc.hypixel.net "
+                    f"(os moderadores podem salvar o servidor do canal com {ctx.prefix}setmc)"
+                )
+            host, _, edition = saved.partition(" ")
         host = host.strip().lower()
-        if not host or not re.fullmatch(r"[a-z0-9.-]+(:\d{1,5})?", host):
+        if not re.fullmatch(r"[a-z0-9.-]+(:\d{1,5})?", host):
             return await ctx.reply(f"para usar: {ctx.prefix}mc <endereço do servidor>, por exemplo {ctx.prefix}mc mc.hypixel.net")
         bedrock = edition.lower() in ("bedrock", "be", "pe")
         data = await self.minecraft_api.status(host, "bedrock" if bedrock else "java")
@@ -117,6 +186,38 @@ class Extras(Cog):
             parts.append(shorten(motd, 120))
         return await ctx.reply(" | ".join(parts))
 
+    @helper("moderadores: salve o servidor de Minecraft do canal, para todos verem com %mc")
+    @usage("para usar: %setmc <endereço do servidor> (Bedrock: %setmc <endereço> bedrock; para remover: %setmc remover)")
+    @examples(
+        ("%setmc mc.meuservidor.com", "salva o servidor do canal: depois é só digitar %mc"),
+        ("%setmc play.meuservidor.com bedrock", "salva um servidor Bedrock"),
+        ("%setmc", "mostra o servidor salvo"),
+        ("%setmc remover", "apaga o servidor salvo"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["savemc", "salvarmc", "setminecraft", "saveminecraft"])
+    async def setmc(self, ctx: Context, host: str = "", edition: str = "") -> None:
+        channel = self.bot.channels.get(ctx.channel.name)
+        if not channel:
+            return await ctx.reply("não consegui achar este canal, tente de novo daqui a pouco")
+        host = host.strip().lower()
+        if not host:
+            if channel.mc_server:
+                return await ctx.reply(f"o servidor do canal é {channel.mc_server} (veja com {ctx.prefix}mc)")
+            return await ctx.reply(f"nenhum servidor salvo. Moderadores: {ctx.prefix}setmc <endereço do servidor>")
+        author = ctx.author
+        if not (getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False) or author.name == config.dev):
+            return await ctx.reply("só os moderadores do canal podem trocar o servidor de Minecraft")
+        if host in ("remover", "limpar", "apagar", "nenhum"):
+            channel.mc_server = None
+            channel.save()
+            return await ctx.reply("o servidor de Minecraft do canal foi removido")
+        if not re.fullmatch(r"[a-z0-9.-]+(:\d{1,5})?", host) or len(host) > 80:
+            return await ctx.reply(f"esse endereço não parece de um servidor, ex: {ctx.prefix}setmc mc.hypixel.net")
+        bedrock = edition.lower() in ("bedrock", "be", "pe")
+        channel.mc_server = f"{host} bedrock" if bedrock else host
+        channel.save()
+        return await ctx.reply(f"servidor salvo: {channel.mc_server}! Agora qualquer um pode digitar {ctx.prefix}mc para ver se está online ⛏️")
 
 async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Extras(bot))

@@ -72,3 +72,15 @@ def test_money_format():
     assert money(450_000) == "R$ 450 mil"
     assert money(804.73) == "R$ 804,73"
     assert people(1_410_000_000) == "1,41 bilhões"
+
+
+async def test_hora_uses_the_saved_city(bot, http):
+    from braybotinho.models.user import UserModel
+
+    http.add("geocoding-api.open-meteo.com", {"results": [
+        {"name": "Lisboa", "country": "Portugal", "country_code": "PT", "timezone": "Europe/Lisbon", "population": 500000, "latitude": 0, "longitude": 0},
+    ]})
+    UserModel.get_or_create("h1", name="portuga").update_settings(city="Lisboa")
+    reply = (await run(bot, "hora", author="portuga", author_id="h1", user=True))[0]
+    assert reply.startswith("🕐 em Lisboa (Portugal) agora são") and "a mais que Brasília" in reply
+    assert (await run(bot, "hora", author="semcidade", author_id="h2", user=True))[0].startswith("🕐 em Brasília agora são")

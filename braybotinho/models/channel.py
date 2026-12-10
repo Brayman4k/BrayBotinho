@@ -16,6 +16,7 @@ class ChannelModel(DateTimeMixin):
     name: str = ""
     online: bool = True
     commands_disabled: list[str] = field(default_factory=list)
+    mc_server: Optional[str] = None  # servidor de Minecraft do canal (%setmc), ex.: "mc.hypixel.net" ou "play.x.net bedrock"
 
     def __post_init__(self) -> None:
         self.id = str(self.id)
@@ -44,6 +45,7 @@ class ChannelModel(DateTimeMixin):
             name=row["name"],
             online=bool(row["online"]),
             commands_disabled=[command["command"] for command in commands],
+            mc_server=row["mc_server"] if "mc_server" in row.keys() else None,
             created_on=from_dt(row["created_on"]),
             updated_on=from_dt(row["updated_on"]),
         )
@@ -66,11 +68,12 @@ class ChannelModel(DateTimeMixin):
         with db.transaction() as conn:
             conn.execute(
                 """
-                INSERT INTO channels (id, name, online, created_on, updated_on) VALUES (?, ?, ?, ?, ?)
+                INSERT INTO channels (id, name, online, created_on, updated_on, mc_server) VALUES (?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
-                    name = excluded.name, online = excluded.online, updated_on = excluded.updated_on
+                    name = excluded.name, online = excluded.online, updated_on = excluded.updated_on,
+                    mc_server = excluded.mc_server
                 """,
-                (self.id, self.name, self.online, to_dt(self.created_on), to_dt(self.updated_on)),
+                (self.id, self.name, self.online, to_dt(self.created_on), to_dt(self.updated_on), self.mc_server),
             )
             conn.execute("DELETE FROM channel_disabled_commands WHERE channel_id = ?", (self.id,))
             conn.executemany(

@@ -31,6 +31,7 @@ Todos os usuários ganham 1 cookie por dia, e existem diversas formas de gastá-
 |---|---|---|
 | `%cookie` | - | coma um cookie e receba uma frase da sorte <br>_uso: %cookie <quantidade\|1>_ |
 | `%cookiecount` | `%cc`, `%cookies` | veja quantos cookies alguém já comeu <br>_uso: %cc <nome_do_usuario\|autor>_ |
+| `%fornada` | `%proximafornada`, `%próximafornada`, `%proximocookie`, `%próximocookie` | veja se o seu cookie diário de hoje está disponível e quando sai a próxima fornada |
 | `%gift` | `%give`, `%presente` | presenteie alguém com seu cookie diário <br>_uso: %gift <nome_do_usuario>_ |
 | `%slotmachine` | `%sm` | aposte seu cookie diário para ter a chance de ganhar outros |
 | `%stock` | - | estoque o seu cookie diário para gastar depois: cookies são a moeda de vários comandos |
@@ -66,10 +67,11 @@ Música, Steam e Minecraft
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%mc` | `%minecraft`, `%servidormc` | veja se um servidor de Minecraft está online e quantos jogadores tem <br>_uso: %mc <endereço do servidor>, ex: %mc mc.hypixel.net (servidor Bedrock: %mc <endereço> bedrock)_ <br>exemplos: `%mc mc.hypixel.net` (status de um servidor Java); `%mc play.cubecraft.net bedrock` (status de um servidor Bedrock) |
+| `%mc` | `%minecraft`, `%servidormc` | veja se um servidor de Minecraft está online e quantos jogadores tem <br>_uso: %mc <endereço do servidor>, ex: %mc mc.hypixel.net (servidor Bedrock: %mc <endereço> bedrock)_ <br>exemplos: `%mc` (sem nada: o servidor do canal, salvo pelos moderadores com %setmc); `%mc mc.hypixel.net` (status de um servidor Java); `%mc play.cubecraft.net bedrock` (status de um servidor Bedrock) |
 | `%musica` | `%música`, `%som`, `%song` | procure uma música: artista, álbum, duração e link para ouvir <br>_uso: %musica <nome da música ou artista>_ |
+| `%setmc` | `%salvarmc`, `%savemc`, `%saveminecraft`, `%setminecraft` | moderadores: salve o servidor de Minecraft do canal, para todos verem com %mc <br>_uso: %setmc <endereço do servidor> (Bedrock: %setmc <endereço> bedrock; para remover: %setmc remover)_ <br>exemplos: `%setmc mc.meuservidor.com` (salva o servidor do canal: depois é só digitar %mc); `%setmc play.meuservidor.com bedrock` (salva um servidor Bedrock); `%setmc` (mostra o servidor salvo); `%setmc remover` (apaga o servidor salvo) |
 | `%steam` | `%preco`, `%preço` | veja o preço de um jogo na Steam, em reais <br>_uso: %steam <nome do jogo>_ |
-| `%topmusicas` | `%hits`, `%paradas`, `%rankmusicas`, `%topmúsicas` | veja as músicas mais tocadas no Brasil agora (Deezer) |
+| `%topmusicas` | `%hits`, `%paradas`, `%rankmusicas`, `%topmúsicas` | veja as músicas mais tocadas agora no Brasil, no mundo ou em outro país (Deezer) <br>_uso: %topmusicas <mundo\|país\|mulheres\|ano>, ex: %topmusicas mundo, %topmusicas japão, %topmusicas 2025_ <br>exemplos: `%topmusicas` (as mais tocadas no Brasil agora); `%topmusicas mundo` (as mais tocadas no mundo); `%topmusicas coreia` (de outro país (eua, japão, portugal, argentina, méxico, frança, uk...)); `%topmusicas mulheres` (as mais tocadas de artistas mulheres no Brasil (ou: mulheres mundo)); `%topmusicas 2025` (as mais tocadas do ano no Brasil (ou: mundo 2025)); `%topmusicas paises` (a lista de países) |
 
 ## Fandoms
 
@@ -94,7 +96,8 @@ Tabela do Brasileirão, das ligas e das copas, e como anda o seu time
 | `%champions` | `%championsleague`, `%ligadoscampeoes`, `%ucl` | veja o campeão, os próximos jogos ou os últimos resultados da Champions League |
 | `%libertadores` | `%copalibertadores`, `%liberta` | veja o campeão, os próximos jogos ou os últimos resultados da Libertadores |
 | `%liga` | `%campeonato`, `%tabelaeuropa` | veja o topo da tabela de um campeonato europeu <br>_uso: %liga <premier\|laliga\|seriea\|bundesliga\|ligue1\|portugal\|eredivisie\|champions>_ <br>exemplos: `%liga premier` (o topo da Premier League); `%liga laliga` (o topo do Campeonato Espanhol) |
-| `%time` | `%clube`, `%meutime` | veja posição, pontos, últimos jogos e o próximo jogo de um time do Brasileirão <br>_uso: %time <nome do time>_ |
+| `%saveteam` | `%definirtime`, `%salvartime`, `%savetime`, `%setteam`, `%settime` | salve o seu time do coração: depois é só digitar %time sem nada <br>_uso: %saveteam <nome do time>, ex: %saveteam flamengo (para remover: %saveteam remover)_ <br>exemplos: `%saveteam corinthians` (salva o seu time (aceita apelidos, como mengão, galo, verdão)); `%saveteam` (mostra o time que você salvou); `%saveteam remover` (apaga o time salvo); `%time` (depois de salvar: mostra como está o seu time) |
+| `%time` | `%clube`, `%meutime` | veja posição, pontos, últimos jogos e o próximo jogo de um time do Brasileirão <br>_uso: %time <nome do time> (ou salve o seu com %saveteam e digite só %time)_ <br>exemplos: `%time palmeiras` (como está um time); `%time galo` (também aceita apelidos e siglas); `%time` (sem nada: o seu time salvo com %saveteam) |
 
 ## Interação
 
@@ -171,7 +174,7 @@ Loterias, países, a hora pelo mundo e memes
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%hora` | `%fuso`, `%horario`, `%horário`, `%horas` | veja que horas são agora em qualquer cidade do mundo <br>_uso: %hora <cidade>_ <br>exemplos: `%hora tokyo` (que horas são em Tóquio); `%hora lisboa` (funciona com qualquer cidade do mundo) |
+| `%hora` | `%fuso`, `%horario`, `%horário`, `%horas` | veja que horas são agora em qualquer cidade do mundo <br>_uso: %hora <cidade> (sem nada: a sua cidade salva com %savecity, ou Brasília)_ <br>exemplos: `%hora tokyo` (que horas são em Tóquio); `%hora lisboa` (funciona com qualquer cidade do mundo); `%hora` (sem nada: a hora da sua cidade salva com %savecity (ou de Brasília)) |
 | `%loteria` | `%loterias`, `%lotofacil`, `%lotofácil`, `%mega`, `%megasena`, `%milionaria`, `%quina` | veja o último resultado de uma loteria da Caixa <br>_uso: %loteria <megasena\|lotofacil\|quina\|lotomania\|duplasena\|timemania\|diadesorte\|milionaria>_ <br>exemplos: `%loteria megasena` (o último resultado da Mega-Sena); `%quina` (atalho direto para uma loteria) |
 | `%meme` | `%memegen`, `%memes` | crie um meme com um modelo e o seu texto <br>_uso: %meme <modelo> <texto de cima> / <texto de baixo>, ex: %meme drake estudar / jogar_ <br>exemplos: `%meme drake estudar / jogar` (o texto antes da barra vai em cima, o depois vai embaixo); `%meme stonks investi em cookies` (modelo com uma linha só); `%meme` (mostra os modelos mais usados e o link da lista completa) |
 | `%pais` | `%country`, `%país`, `%paises`, `%países` | veja capital, continente, língua, moeda, área e população de um país <br>_uso: %pais <nome do país>_ |
@@ -184,7 +187,7 @@ Comandos para salvar seus dados ou customizar seu perfil no bot
 |---|---|---|
 | `%mention` | - | permita que utilizem comandos direcionados a você novamente |
 | `%savebadge` | `%setbadge` | defina sua badge de apoiador <br>_uso: digite o comando e um emoji que quiser usar como badge_ |
-| `%savecity` | `%setcity` | defina sua cidade para facilitar a consulta da sua previsão do tempo <br>_uso: digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
+| `%savecity` | `%setcity` | salve sua cidade: o %wt, o %previsao e o %hora passam a funcionar sem digitar nada <br>_uso: digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
 | `%savecolor` | `%setcolor` | salve um código hexadecimal de cor <br>_uso: digite o comando e um código de cor hexadecimal (ex: #FF0000)_ |
 | `%unmention` | - | impeça que utilizem comandos direcionados a você |
 
@@ -250,6 +253,7 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%math` | `%calc`, `%calcular`, `%conta`, `%evaluate` | calculadora: faça contas, porcentagens, potências, raízes e conversões de unidades <br>_uso: %math <conta>, ex: %math 2+2*3, %math 15% de 200, %math 2^10, %math raiz(144) ou %math 10 km para mi_ <br>exemplos: `%math 12,50 x 3` (multiplicação (pode usar x ou * e vírgula nos decimais)); `%math (2+3)*4` (parênteses resolvem primeiro: dá 20); `%math 1500 / 12` (divisão); `%math 15% de 200` (porcentagem de um valor: dá 30); `%math 100 + 10%` (valor com acréscimo: dá 110); `%math 2^10` (potência (2 elevado a 10)); `%math raiz(144)` (raiz quadrada); `%math 10 km para mi` (converte unidades: km, mi, m, ft, kg, lb, celsius, fahrenheit, hours, minutes...); `%math 100 fahrenheit para celsius` (converte temperatura) |
 | `%nome` | `%nomes` | veja quantas pessoas no Brasil têm um nome e quando ele bombou (Censo 2010 do IBGE) <br>_uso: %nome <nome>_ |
 | `%pokemon` | `%dex`, `%pokedex`, `%pokédex`, `%pokémon` | veja os dados de um Pokémon pelo nome ou número (sem nada: um aleatório) <br>_uso: %pokemon <nome\|número>_ <br>exemplos: `%pokemon pikachu` (pelo nome); `%pokemon 25` (pelo número da Pokédex); `%pokemon` (sem nada: um aleatório) |
+| `%previsao` | `%forecast`, `%previsão`, `%previsaodotempo`, `%previsãodotempo`, `%semana` | veja a previsão do tempo dos próximos dias de uma cidade do Brasil (CPTEC/INPE) <br>_uso: %previsao <cidade> (ou <cidade>, <UF>), ex: %previsao curitiba, %previsao santa maria, rs_ <br>exemplos: `%previsao recife` (os próximos 4 dias, com mínima e máxima); `%previsao bom jesus, pi` (diga o estado quando houver cidades com o mesmo nome); `%previsao` (sem nada: usa a cidade salva com %savecity); `%wt recife` (para o clima de agora, use o %wt) |
 | `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
 | `%remind` | `%lembrar`, `%lembrete`, `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario\|me> <mensagem> (avisa quando a pessoa falar no chat), %remind me in 10min <mensagem> (daqui a um tempo) ou %remind me on 25/12 às 10h <mensagem> (num dia e hora)_ <br>exemplos: `%remind fulano devolve meu cookie` (avisa o fulano na próxima vez que ele falar no chat); `%remind me in 30min beber água` (te lembra daqui a 30 minutos (também: 2h, 1h30min)); `%remind me on amanhã às 9h tirar o lixo` (te lembra num dia e hora); `%remind fulano on 25/12 às 10h feliz natal` (lembra outra pessoa numa data) |
 | `%topnomes` | `%ranknomes` | veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE) <br>_uso: %topnomes <década> <homens\|mulheres>, ex: %topnomes 1990 mulheres_ <br>exemplos: `%topnomes` (os nomes mais comuns do Brasil); `%topnomes 1990 mulheres` (os nomes de mulher mais comuns nos anos 90); `%topnomes homens` (só os nomes de homem) |

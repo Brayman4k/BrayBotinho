@@ -29,6 +29,16 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.27.0 (10/12/2026): dados salvos, previsão do tempo e paradas do mundo
+
+- **`%saveteam`** (atalhos `%settime`, `%setteam`, `%savetime`, `%salvartime`, `%definirtime`): salve o seu time do coração e o `%time` (ou `%meutime`) sem nada mostra como ele está.
+- **`%setmc`** (moderadores): salve o servidor de Minecraft do canal e qualquer um vê se ele está online só com `%mc`.
+- **`%hora`** sem nada mostra a hora da sua cidade salva com `%savecity` (quem não salvou continua vendo Brasília).
+- **`%previsao`**: previsão do tempo de 4 dias de qualquer cidade do Brasil, pelo CPTEC/INPE (via BrasilAPI). Sem nada, usa a cidade salva.
+- **`%topmusicas`** de outros lugares: `mundo`, 19 países (`japão`, `eua`, `coreia`...), `mulheres` e as do ano (`2025`), pelas listas oficiais do Deezer. `%topmusicas paises` mostra a lista.
+- **`%fornada`** (atalhos `%proximocookie`, `%proximafornada`): diz se o seu cookie diário está disponível e quanto falta para a próxima fornada. Quando o cookie de hoje já foi usado, o aviso agora diz a hora (21h de Brasília) em vez de "amanhã".
+- Banco de dados: as colunas novas (time e servidor de Minecraft) são criadas sozinhas ao iniciar.
+
 ### v0.26.0 (10/12/2026): exemplos, tradutor e calculadora mais fáceis
 
 - **Categorias novas**: Futebol (`%brasileirao`, `%champions`, `%libertadores`, `%liga`, `%time`) e Curiosidades (`%curiosidade`, `%wiki`, `%hoje`, `%significado`, `%ddd`, `%lua`). `%help <categoria>` agora sempre lista a categoria; para explicar um comando de mesmo nome, use `%help %comando`.

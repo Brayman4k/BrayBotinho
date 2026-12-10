@@ -21,6 +21,10 @@ class Deezer:
     async def chart(self, limit: int = 5) -> list[dict]:
         return (await self.get("chart/0/tracks", limit=limit)).get("data") or []
 
+    async def playlist(self, playlist_id: int, limit: int = 5) -> list[dict]:
+        """Músicas de uma playlist (as listas "Top <país>" da conta Deezer Charts)."""
+        return (await self.get(f"playlist/{playlist_id}/tracks", limit=limit)).get("data") or []
+
     async def search(self, query: str) -> Optional[dict]:
         tracks = (await self.get("search", q=query, limit=1)).get("data") or []
         return tracks[0] if tracks else None
