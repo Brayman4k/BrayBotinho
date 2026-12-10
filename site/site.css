@@ -217,7 +217,8 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .placar__lista { margin: 0; padding: 0; list-style: none; counter-reset: pos; display: grid; }
 .placar__linha { counter-increment: pos; display: flex; align-items: baseline; gap: var(--space-md); padding: var(--space-sm) 0; border-top: var(--rule-bar) dashed var(--color-rule); font-weight: 700; }
 .placar__linha::before { content: counter(pos) "º"; min-width: 2.5em; font-family: var(--font-display); font-weight: 600; color: var(--color-accent); }
-.placar__lista:not(.placar__lista--paginada) .placar__linha:nth-child(-n+3), .placar__linha--podio { font-size: var(--text-lg); }
+/* top 3 maior só em listas que são ranking (não nas de data ou de jogos grátis) */
+.placar__lista:not(.placar__lista--paginada):not(.placar__lista--sem-posicao) .placar__linha:nth-child(-n+3), .placar__linha--podio { font-size: var(--text-lg); }
 .placar__nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .placar__valor { font-family: var(--font-display); font-weight: 600; white-space: nowrap; }
 .placar__vazio { padding: var(--space-md) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
@@ -291,3 +292,4 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .paginas { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .paginas__atual { white-space: nowrap; color: var(--color-muted); font-weight: 700; font-size: var(--text-sm); }
 .paginas .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+.placar__antigo { color: var(--color-muted); font-weight: 400; text-decoration-thickness: 2px; }

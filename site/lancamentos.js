@@ -72,6 +72,21 @@ function abas() {
   }));
 }
 
+// jogos grátis: loja, o preço original riscado (agora é de graça) e até quando fica
+function detalhe_gratis(i) {
+  const span = el("span", "placar__valor");
+  const partes = [];
+  if (i.loja) partes.push(document.createTextNode(i.loja));
+  if (i.preco) {
+    const preco = document.createDocumentFragment();
+    preco.append(el("s", "placar__antigo", i.preco), " grátis");
+    partes.push(preco);
+  } else partes.push(document.createTextNode("grátis"));
+  if (i.ate) partes.push(document.createTextNode(`até ${i.ate}`));
+  partes.forEach((p, n) => span.append(...(n ? [", ", p] : [p])));
+  return span;
+}
+
 let rodada = 0;
 async function desenhar() {
   const vez = ++rodada;
@@ -136,13 +151,15 @@ async function desenhar() {
       steam.setAttribute("aria-label", `${i.nome} na Steam`);
       nome.append(" ", steam);
     }
-    li.append(nome, el("span", "placar__valor", i.detalhe));
+    li.append(nome, "loja" in i ? detalhe_gratis(i) : el("span", "placar__valor", i.detalhe));
     return li;
   }) : [el("li", "placar__vazio", "Nada por aqui agora. Volte mais tarde.")]));
   const hora = lista_dados.atualizado ? new Date(lista_dados.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   $("#lanc-rodape").textContent = ano
     ? `Os 20 mais bem avaliados de ${ano}. A lista de cada ano é atualizada toda semana.`
-    : `No chat: ${cfg.comando} (o top 5). Atualizado às ${hora}, de hora em hora.`;
+    : PAGINA_GRATIS
+      ? `Do mais caro para o mais barato, pelo preço original. No chat: ${cfg.comando} (os 5 mais populares). Atualizado às ${hora}, de hora em hora.`
+      : `No chat: ${cfg.comando} (o top 5). Atualizado às ${hora}, de hora em hora.`;
 }
 
 window.addEventListener("popstate", () => { ler_endereco(); abas(); desenhar(); });

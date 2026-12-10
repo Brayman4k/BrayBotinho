@@ -241,21 +241,31 @@ def lancamentos() -> None:
                 if listas:
                     write("lancamentos/topfilmes.json", {"atualizado": agora, "listas": listas})
 
-            # jogos de graça, por loja
+            # jogos de graça, por loja: do mais caro para o mais barato (preço original), para a página
+            # mostrar o preço riscado; o chat continua com os mais populares
+            def gratis(j: dict, mostrar_loja: bool) -> dict:
+                nome, loja = GamerPower.split_title(j.get("title", "?"))
+                valor = j.get("worth") or ""
+                preco = float(valor[1:]) if re.fullmatch(r"\$\d+(\.\d+)?", valor) else 0.0
+                fim = j.get("end_date") or ""
+                dados = item(nome, "", j.get("open_giveaway_url", ""))
+                dados.update({
+                    "loja": loja if mostrar_loja else "",
+                    "preco": f"US$ {preco:.2f}".replace(".", ",") if preco else "",
+                    "valor": preco,
+                    "ate": f"{fim[8:10]}/{fim[5:7]}" if fim[:4].isdigit() else "",
+                })
+                return dados
+
             listas = {}
             for plataforma in ("", "steam", "epic", "gog", "itch", "celular", "console"):
                 consulta, _ = PLATFORMS[plataforma]
-                jogos = await tentar(f"gratis {plataforma or 'lojas'}", gamerpower.giveaways(consulta, limit=LIMITE_LISTA))
+                jogos = await tentar(f"gratis {plataforma or 'lojas'}", gamerpower.giveaways(consulta, limit=100))
                 if jogos is not None:
                     unica = plataforma in ("steam", "epic", "gog", "itch")
-                    listas[plataforma or "lojas"] = [
-                        item(*(Releases.free_game(j, show_store=not unica).split(" (", 1) + [""])[:2], j.get("open_giveaway_url", ""))
-                        for j in jogos
-                    ]
+                    lista = sorted((gratis(j, not unica) for j in jogos), key=lambda i: (-i["valor"], i["nome"].lower()))
+                    listas[plataforma or "lojas"] = lista[:LIMITE_LISTA]
             if listas:
-                for lista in listas.values():
-                    for i in lista:
-                        i["detalhe"] = i["detalhe"].removesuffix(")")
                 write("lancamentos/gratis.json", {"atualizado": agora, "listas": listas})
 
             # animes mais bem avaliados
