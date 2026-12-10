@@ -1,0 +1,295 @@
+# -*- coding: utf-8 -*-
+"""Comandos de zoeira no estilo do %love e do %hate: o resultado de cada pessoa fica fixo durante o dia
+e muda à meia-noite, para o chat poder zoar a mesma resposta o dia inteiro."""
+import hashlib
+
+from braybotinho.bot import BrayBotinho
+from braybotinho.cogs.interact import daily_percentage, today
+from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, examples, helper, usage
+
+LARPS = [
+    "\"eu sou diferente das outras pessoas\"",
+    "personagem principal",
+    "vilão incompreendido",
+    "gamer profissional que nunca passou do ouro",
+    "ex-jogador de futebol (jogou no recreio)",
+    "especialista em tudo depois de ver um vídeo de 1 minuto",
+    "influencer com 12 seguidores",
+    "coach quântico",
+    "CEO de startup que nunca lançou nada",
+    "trader de cripto que só perdeu dinheiro",
+    "sigma que ainda pede dinheiro pra mãe",
+    "rico de Instagram com cartão bloqueado",
+    "sommelier de vinho de caixinha",
+    "hacker porque abriu o inspecionar elemento",
+    "\"eu leio muito\" (leu a sinopse)",
+    "streamer que vai estourar mês que vem desde 2019",
+    "lobo solitário que manda bom dia no grupo da família",
+    "psicólogo formado em vídeo de 30 segundos",
+    "atleta de academia que foi duas vezes",
+    "romântico incurável que visualiza e não responde",
+    "investidor anjo com R$ 12 na conta",
+    "\"eu não ligo pra opinião dos outros\" (lê todos os comentários)",
+    "nerd de anime que viu só os filmes",
+    "músico incompreendido que sabe tocar 2 acordes",
+    "programador sênior que só copia do fórum",
+    "monge zen que surta na fila do mercado",
+    "pessoa misteriosa que posta 40 stories por dia",
+    "chef de cozinha que só faz miojo",
+    "intelectual que cita frase de filme como se fosse dele",
+    "ex-pro player de um campeonato da escola",
+]
+LARP_LEVELS = [  # (até quantos %, comentário)
+    (20, "quase convincente"),
+    (40, "dá pra acreditar se não prestar atenção"),
+    (60, "o chat já percebeu"),
+    (80, "ninguém tá acreditando"),
+    (95, "pode parar, ficou feio"),
+    (100, "larp nível Oscar, já virou personagem de novela"),
+]
+
+ROASTS = [
+    "você é a prova de que até a Twitch tem bug",
+    "seu carisma tá em modo avião",
+    "se fosse pra ser engraçado, você já teria sido",
+    "você é o tipo de pessoa que perde no pedra, papel e tesoura contra o bot",
+    "até o seu Wi-Fi tem mais conexão com as pessoas do que você",
+    "você é o \"lagou\" em forma de gente",
+    "sua opinião tem o mesmo peso de um termo de uso: ninguém lê",
+    "você entra no chat e até os emotes ficam em silêncio",
+    "você é tipo atualização do Windows: ninguém pediu e ainda demora",
+    "se vergonha alheia gerasse energia, você abastecia o Brasil",
+    "você não é burro, só tem azar quando pensa",
+    "você é o motivo de o streamer ter ativado o slow mode",
+    "nem o algoritmo te recomenda",
+    "você tem a energia de um carregador paraguaio",
+    "suas piadas chegam com 3 dias de atraso, igual entrega dos Correios",
+    "você é aquele tutorial de 20 minutos que resolve o problema no último segundo, só que não resolve",
+    "você é o NPC que dá a missão errada",
+    "até o seu reflexo no espelho dá unfollow",
+    "você é tipo bateria de celular velho: some quando mais precisa",
+    "seu QI e o seu ping estão disputando quem é menor",
+    "você é a pessoa que responde \"kkk\" sozinha no grupo",
+    "se ser chato fosse profissão, você já era CEO",
+    "você ganhou na loteria da vida e perdeu o bilhete",
+    "você é o spoiler que ninguém pediu",
+    "seu humor é igual sinal de operadora: some no meio da frase",
+    "você é tão esquecível que até o bot precisou pesquisar quem é você",
+    "você tem a confiança de quem nunca jogou ranqueada",
+    "até o Clippy te acharia irritante",
+    "você é a tela de carregamento da vida de alguém",
+    "seu brilho é igual o da tela no modo economia",
+]
+
+AURA_UP = [
+    "chegou no chat e não mandou \"oi sumido\"",
+    "acertou o palpite do jogo",
+    "não deu spoiler de nada hoje",
+    "segurou o sub mesmo na crise",
+    "mandou um meme que todo mundo riu",
+    "chegou atrasado na live com uma desculpa boa",
+    "ganhou a aposta sem se gabar",
+    "ficou quieto quando era pra ficar quieto",
+    "foi o primeiro a dar bom dia e todo mundo respondeu",
+    "fez a jogada e saiu como se nada tivesse acontecido",
+]
+AURA_DOWN = [
+    "mandou \"kkk\" sozinho no chat",
+    "perdeu a aposta pra um bot",
+    "pediu pro streamer jogar outra coisa",
+    "deu spoiler sem querer (querendo)",
+    "mandou o mesmo emote 15 vezes",
+    "riu da própria piada antes de terminar",
+    "tomou timeout e voltou fingindo que nada aconteceu",
+    "falou \"primeiro\" e chegou em décimo",
+    "explicou a piada depois que ninguém riu",
+    "foi pego larpando de gamer profissional",
+]
+
+DELULU = [  # (até quantos %, comentário)
+    (15, "pé no chão, nem parece da internet"),
+    (35, "uma ilusãozinha saudável"),
+    (55, "já acha que o streamer leu a mensagem dele de propósito"),
+    (75, "jura que o crush curtiu o story porque gosta"),
+    (90, "já escolheu o nome dos filhos com alguém que nem sabe que existe"),
+    (100, "delulu é a solução e você é o presidente"),
+]
+
+RED_FLAGS = [
+    "responde áudio de 2 minutos com \"ok\"",
+    "manda \"oi\" e some por 3 dias",
+    "fala \"então, voltando\" e nunca volta",
+    "tem 47 abas abertas e diz que é organizado",
+    "fala \"sem ofensa\" antes de ofender",
+    "visualiza no story mas não responde a mensagem",
+    "deixa o celular sempre no modo silencioso de propósito",
+    "pula a abertura do anime mas assiste os créditos de filme",
+    "diz que não liga pra futebol e xinga o juiz",
+    "nunca devolve o carregador emprestado",
+    "come a última fatia sem perguntar",
+    "diz \"já tô chegando\" ainda no banho",
+    "acha que \"kkkkk\" é resposta completa",
+    "joga ranqueada às 3 da manhã em dia de semana",
+    "grava áudio andando de bicicleta",
+    "põe o leite antes do cereal",
+    "tem o volume do celular no máximo no transporte público",
+    "fala \"vou ver e te aviso\" e nunca avisa",
+    "lê só o título da notícia e já tem opinião formada",
+    "dá unfollow e follow de novo pra ver se a pessoa percebe",
+]
+
+SIGMAS = [  # (classe, emoji)
+    ("sigma", "🐺"),
+    ("alfa", "🦁"),
+    ("beta", "🐑"),
+    ("ômega", "🐢"),
+    ("NPC", "🤖"),
+    ("gigachad", "🗿"),
+    ("sigma de Taubaté", "🐕"),
+    ("lobo solitário (de pelúcia)", "🧸"),
+]
+SIGMA_REASONS = [
+    "dorme às 4 da manhã e chama isso de grindset",
+    "toma café sem açúcar só pra postar",
+    "não responde mensagem e diz que é foco",
+    "assistiu um vídeo de motivação e já se sente outra pessoa",
+    "anda sempre com fone sem nada tocando",
+    "fala \"eu e Deus\" no story toda segunda",
+    "faz musculação mental (não faz nada)",
+    "acordou às 5h uma vez em 2022 e não para de falar disso",
+    "tem foto de perfil olhando pro horizonte",
+    "chama a mãe de \"minha gerente\"",
+    "come frango com batata doce e conta pra todo mundo",
+    "diz que não tem tempo pra relacionamento (ninguém pediu)",
+]
+
+
+def daily_pick(key: str, options: list):
+    """Um item da lista, fixo durante o dia para a mesma chave (como o %love e o %hate)."""
+    digest = hashlib.sha256(f"{key}:{today()}".encode()).hexdigest()
+    return options[int(digest, 16) % len(options)]
+
+
+def level(percentage: int, levels: list[tuple[int, str]]) -> str:
+    return next(comment for limit, comment in levels if percentage <= limit)
+
+
+class Zoeira(Cog):
+    """Zoeira
+
+    Larp, roast, aura, delulu, red flag e sigma: cada pessoa tem um resultado por dia
+    """
+
+    def __init__(self, bot: BrayBotinho) -> None:
+        self.bot = bot
+
+    async def target(self, ctx: Context, name: str) -> tuple[str, str] | None:
+        """Quem é o alvo e como chamá-lo ("você" ou "@fulano"); None se a pessoa optou por não ser mencionada."""
+        name = name or ctx.author.name
+        if name == ctx.author.name:
+            return name, "você"
+        user = await self.bot.fetch_user_db(name)
+        if user and user.settings and not user.settings.mention:
+            await ctx.reply("esse usuário optou por não permitir ser mencionado")
+            return None
+        return name, f"@{name}"
+
+    @helper("descubra de quem alguém está larpando hoje e o nível de larp")
+    @usage("para usar: %larp <nome_do_usuario|autor>")
+    @examples(("%larp", "o seu larp de hoje"), ("%larp fulano", "o larp do fulano hoje"))
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["larpando"])
+    async def larp(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("eu não larpo, eu sou literalmente um robô 🤖")
+        found = await self.target(ctx, name)
+        if not found:
+            return None
+        name, who = found
+        persona = daily_pick(f"larp:{name}", LARPS)
+        percentage = daily_percentage(f"larp:{name}")
+        return await ctx.reply(f"{who} hoje está larpando de {persona} 🎭 nível de larp: {percentage}% ({level(percentage, LARP_LEVELS)})")
+
+    @helper("o bot dá uma zoada em alguém (uma por dia para cada pessoa)")
+    @usage("para usar: %roast <nome_do_usuario|autor>")
+    @examples(("%roast fulano", "zoa o fulano"), ("%roast", "zoa você mesmo"))
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["zoar", "flame"])
+    async def roast(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("tentou me zoar? eu rodo num servidor que custa menos que o seu lanche 🤖")
+        found = await self.target(ctx, name)
+        if not found:
+            return None
+        name, who = found
+        line = daily_pick(f"roast:{name}", ROASTS)
+        return await ctx.reply(f"{who}, {line} 🔥" if who != "você" else f"{line} 🔥")
+
+    @helper("veja quantos pontos de aura alguém ganhou ou perdeu hoje")
+    @usage("para usar: %aura <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command()
+    async def aura(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("minha aura é infinita, eu nunca tomei timeout 🤖✨")
+        found = await self.target(ctx, name)
+        if not found:
+            return None
+        name, who = found
+        # de -10.000 a +10.000, em passos de 50
+        points = (daily_percentage(f"aura:{name}") * 200 - 10_000) // 50 * 50
+        if points >= 0:
+            reason = daily_pick(f"aura-motivo:{name}", AURA_UP)
+            text = f"+{points:,}".replace(",", ".")
+            return await ctx.reply(f"{who} ganhou {text} de aura hoje ✨ ({reason})")
+        reason = daily_pick(f"aura-motivo:{name}", AURA_DOWN)
+        text = f"{-points:,}".replace(",", ".")
+        return await ctx.reply(f"{who} perdeu {text} de aura hoje 📉 ({reason})")
+
+    @helper("veja quanto alguém está delulu (iludido) hoje, de 1 a 100%")
+    @usage("para usar: %delulu <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["iludido", "iludida"])
+    async def delulu(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("0% delulu, eu sei que sou só um bot 🤖")
+        found = await self.target(ctx, name)
+        if not found:
+            return None
+        name, who = found
+        percentage = max(1, daily_percentage(f"delulu:{name}"))
+        return await ctx.reply(f"{who} está {percentage}% delulu hoje 🦄 ({level(percentage, DELULU)})")
+
+    @helper("descubra a red flag de alguém hoje")
+    @usage("para usar: %redflag <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["flag", "bandeiravermelha"])
+    async def redflag(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("minha red flag: respondo todo mundo em menos de 1 segundo 🤖🚩")
+        found = await self.target(ctx, name)
+        if not found:
+            return None
+        name, who = found
+        flag = daily_pick(f"redflag:{name}", RED_FLAGS)
+        whose = "sua red flag de hoje" if who == "você" else f"a red flag de {who} hoje"
+        return await ctx.reply(f"{whose}: {flag} 🚩")
+
+    @helper("descubra se alguém é sigma, alfa, beta ou NPC hoje")
+    @usage("para usar: %sigma <nome_do_usuario|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["alfa", "beta"])
+    async def sigma(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("eu sou um bot, estou acima dessa hierarquia 🤖🗿")
+        found = await self.target(ctx, name)
+        if not found:
+            return None
+        name, who = found
+        kind, emoji = daily_pick(f"sigma:{name}", SIGMAS)
+        reason = daily_pick(f"sigma-motivo:{name}", SIGMA_REASONS)
+        return await ctx.reply(f"{who} hoje é {kind} {emoji}: {reason}")
+
+
+async def setup(bot: BrayBotinho) -> None:
+    await bot.add_component(Zoeira(bot))

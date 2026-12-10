@@ -29,6 +29,17 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.35.0 (10/12/2026): comandos de zoeira
+
+Nova categoria **Zoeira**, no estilo do `%love` e do `%hate`: o resultado de cada pessoa fica fixo durante o dia e muda à meia-noite. Todos aceitam um nome (`%larp fulano`) ou, sozinhos, falam de quem usou. Quem optou por não ser mencionado fica de fora.
+
+- **`%larp`**: de quem a pessoa está larpando hoje ("gamer profissional que nunca passou do ouro", "ex-jogador de futebol (jogou no recreio)"...) e o nível de larp, de 0 a 100%.
+- **`%roast`**: uma zoada do bot na pessoa.
+- **`%aura`**: quantos pontos de aura a pessoa ganhou ou perdeu hoje (de −10.000 a +10.000) e o motivo.
+- **`%delulu`**: quanto a pessoa está iludida, de 1 a 100%, com um comentário.
+- **`%redflag`**: a red flag da pessoa hoje.
+- **`%sigma`**: se a pessoa é sigma, alfa, beta, NPC, gigachad... e a justificativa.
+
 ### v0.34.0 (10/12/2026): dias no %math e os canais na home
 
 - **`%math` com dias**: a conversão de tempo agora vai de dias a segundos e volta: `%math 100 horas para dias` (dá "4,1667 dias (4d04h)"), `%math 2 dias para horas`, `%math 1 dia e 2 horas para minutos`, `%math 1000000 segundos para dias`.

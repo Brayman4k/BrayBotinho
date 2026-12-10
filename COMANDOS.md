@@ -261,3 +261,16 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%topnomes` | `%ranknomes` | veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE) <br>_uso: %topnomes <década> <homens\|mulheres>, ex: %topnomes 1990 mulheres_ <br>exemplos: `%topnomes` (os nomes mais comuns do Brasil); `%topnomes 1990 mulheres` (os nomes de mulher mais comuns nos anos 90); `%topnomes homens` (só os nomes de homem) |
 | `%translate` | `%t`, `%tradutor`, `%traduzir` | traduza uma mensagem: sem dizer o idioma, vai para o português; diga os idiomas pelo nome ou pela sigla <br>_uso: %t <mensagem> (para o português), %t inglês->espanhol <mensagem>, %t ->inglês <mensagem> ou %t para japonês <mensagem>. Lista de idiomas: %t idiomas_ <br>exemplos: `%t how are you?` (de qualquer idioma para o português); `%t ->inglês bom dia` (do português (ou de qualquer idioma) para o inglês); `%t para espanhol eu te amo` (o mesmo, escrito por extenso); `%t inglês->japonês good night` (de um idioma para outro, pelo nome); `%t en->ko thank you` (o mesmo, pelas siglas (en é inglês, ko é coreano)); `%t idiomas` (mostra os idiomas e as siglas que o bot entende) |
 | `%weather` | `%clima`, `%tempo`, `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)_ <br>exemplos: `%wt curitiba` (o clima agora numa cidade); `%wt toledo, es` (cidade de outro país: nome, sigla do país); `%savecity curitiba` (salva a sua cidade; depois é só digitar %wt) |
+
+## Zoeira
+
+Larp, roast, aura, delulu, red flag e sigma: cada pessoa tem um resultado por dia
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%aura` | - | veja quantos pontos de aura alguém ganhou ou perdeu hoje <br>_uso: %aura <nome_do_usuario\|autor>_ |
+| `%delulu` | `%iludida`, `%iludido` | veja quanto alguém está delulu (iludido) hoje, de 1 a 100% <br>_uso: %delulu <nome_do_usuario\|autor>_ |
+| `%larp` | `%larpando` | descubra de quem alguém está larpando hoje e o nível de larp <br>_uso: %larp <nome_do_usuario\|autor>_ <br>exemplos: `%larp` (o seu larp de hoje); `%larp fulano` (o larp do fulano hoje) |
+| `%redflag` | `%bandeiravermelha`, `%flag` | descubra a red flag de alguém hoje <br>_uso: %redflag <nome_do_usuario\|autor>_ |
+| `%roast` | `%flame`, `%zoar` | o bot dá uma zoada em alguém (uma por dia para cada pessoa) <br>_uso: %roast <nome_do_usuario\|autor>_ <br>exemplos: `%roast fulano` (zoa o fulano); `%roast` (zoa você mesmo) |
+| `%sigma` | `%alfa`, `%beta` | descubra se alguém é sigma, alfa, beta ou NPC hoje <br>_uso: %sigma <nome_do_usuario\|autor>_ |
