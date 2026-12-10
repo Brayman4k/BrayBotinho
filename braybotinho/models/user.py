@@ -7,6 +7,7 @@ continuam usando `user.cookies.stocked`, `user.update_cookie(...)`, `user.pets` 
 """
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Optional
@@ -18,6 +19,57 @@ from braybotinho.models.mixins import DateTimeMixin, utcnow
 class DoesNotExist(Exception):
     pass
 
+
+
+# ---------------------------------------------------------------------- #
+# Atividade no chat (nome, última mensagem, canal e cor)
+# ---------------------------------------------------------------------- #
+# Toda mensagem do chat atualiza esses campos. Em vez de gravar no banco a cada mensagem, eles
+# ficam aqui e são gravados juntos de tempos em tempos (`flush_activity`), num UPDATE só, que
+# mexe apenas nessas colunas: os cookies, pets, lembretes etc. do usuário não são regravados.
+_activity: dict[str, tuple[str, str, str, str, datetime]] = {}
+_activity_lock = threading.Lock()
+
+
+def record_activity(id: str, *, name: str, last_message: str, last_channel: str, last_color: str) -> None:
+    with _activity_lock:
+        _activity[str(id)] = (name, last_message or "", last_channel or "", last_color or "", utcnow())
+
+
+def pending_activity(id: str) -> Optional[tuple[str, str, str, str, datetime]]:
+    with _activity_lock:
+        return _activity.get(str(id))
+
+
+def flush_activity() -> int:
+    """Grava a atividade guardada. Só atualiza quem já tem cadastro (quem já usou algum comando)."""
+    with _activity_lock:
+        items = list(_activity.items())
+        _activity.clear()
+    if not items:
+        return 0
+    rows = [(name, message, channel, color, to_dt(updated_on), id) for id, (name, message, channel, color, updated_on) in items]
+    try:
+        with db.transaction() as conn:
+            conn.executemany(
+                "UPDATE users SET name = ?, last_message = ?, last_channel = ?, last_color = ?, updated_on = ? WHERE id = ?",
+                rows,
+            )
+    except Exception:
+        with _activity_lock:  # devolve para a próxima tentativa, sem passar por cima de algo mais novo
+            for id, value in items:
+                _activity.setdefault(id, value)
+        raise
+    return len(rows)
+
+
+def needs_listeners(id: str) -> bool:
+    """Se o usuário tem algo que os ouvintes do chat precisam ver (AFK ativo ou lembretes)."""
+    row = db.fetchone(
+        "SELECT EXISTS(SELECT 1 FROM afk_status WHERE user_id = ?) OR EXISTS(SELECT 1 FROM reminders WHERE user_id = ?) AS needs",
+        (str(id), str(id)),
+    )
+    return bool(row and row["needs"])
 
 @dataclass(eq=False)
 class Cookies(DateTimeMixin):
@@ -152,6 +204,8 @@ class UserModel(DateTimeMixin):
             created_on=from_dt(row["created_on"]),
             updated_on=from_dt(row["updated_on"]),
         )
+        if pending := pending_activity(id):
+            user.name, user.last_message, user.last_channel, user.last_color, user.updated_on = pending
         if row := db.fetchone("SELECT * FROM cookies WHERE user_id = ?", (id,)):
             user.cookies = Cookies(
                 daily=row["daily"], stocked=row["stocked"], streak=row["streak"], count=row["count"],

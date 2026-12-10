@@ -27,7 +27,7 @@ from braybotinho.ext.exceptions import (
 )
 from braybotinho.ext.database import db
 from braybotinho.models.channel import ChannelModel
-from braybotinho.models.user import UserModel
+from braybotinho.models.user import UserModel, flush_activity, needs_listeners, record_activity
 
 # Permissões pedidas para a conta do bot no OAuth da Twitch
 BOT_SCOPES = " ".join([
@@ -42,6 +42,7 @@ BOT_SCOPES = " ".join([
 INVISIBLE = re.compile("[" + "".join(map(chr, (0x034F, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xE0000))) + "]")
 DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
 RECENT_CHATTERS_MAX = 500  # por canal
+ACTIVITY_FLUSH_SECONDS = 5  # de quanto em quanto tempo a atividade do chat é gravada no banco
 
 
 class BrayBotinho(Bot):
@@ -67,6 +68,7 @@ class BrayBotinho(Bot):
         # canal -> ID da inscrição EventSub do chat (equivale a "estar conectado" no IRC)
         self.joined: dict[str, str] = {}
         self._check_channels_started = False
+        self._flush_activity_started = False
         # Fila de envio por canal: a Twitch devolve 429 se o bot (sem moderador) fala rápido demais.
         self._send_locks: dict[str, asyncio.Lock] = {}
         self._last_sent: dict[str, float] = {}
@@ -214,6 +216,9 @@ class BrayBotinho(Bot):
 
     async def setup_hook(self) -> None:
         await self.load_modules([f"{config.cogs_path}.{cog}" for cog in config.cogs])
+        if not self._flush_activity_started:
+            self.flush_activity_routine.start()
+            self._flush_activity_started = True
         channels = await asyncio.to_thread(lambda: list(ChannelModel.all()))
         self.channels = {channel.name: channel for channel in channels}
         if self.bot_id not in self.tokens:
@@ -253,7 +258,14 @@ class BrayBotinho(Bot):
         if self._check_channels_started:
             self.check_channels.cancel()
             self._check_channels_started = False
+        if self._flush_activity_started:
+            self.flush_activity_routine.cancel()
+            self._flush_activity_started = False
         await super().close(**options)
+        try:  # o que ainda não foi gravado não se perde ao desligar
+            flush_activity()
+        except Exception as error:
+            logger.error(f"não deu para gravar a atividade pendente ao desligar: {error}")
         db.close()
 
     async def event_ready(self) -> None:
@@ -276,6 +288,11 @@ class BrayBotinho(Bot):
                 last_channel=ctx.channel.name,
                 last_color=ctx.author.color,
             )
+        # o comando pode gravar a ficha: que ela saia já com a mensagem atual
+        ctx.user.name = ctx.author.name
+        ctx.user.last_message = ctx.message.content
+        ctx.user.last_channel = ctx.channel.name
+        ctx.user.last_color = ctx.author.color
 
     async def after_invoke(self, ctx: Context) -> None:
         # TODO: salvar mensagem recebida no Dashbot
@@ -303,19 +320,20 @@ class BrayBotinho(Bot):
         except Exception as error:
             logger.error(error, extra={"ctx": dict(ctx)}, exc_info=error)
             return None
-        if not ctx.user:
+        # nome, última mensagem, canal e cor: guardados e gravados em lote (ver flush_activity)
+        record_activity(
+            ctx.author.id,
+            name=ctx.author.name,
+            last_message=ctx.message.content,
+            last_channel=ctx.channel.name,
+            last_color=ctx.author.color,
+        )
+        # só carrega a ficha inteira quando os ouvintes precisam dela (AFK ou lembretes pendentes)
+        if not ctx.user and await asyncio.to_thread(needs_listeners, ctx.author.id):
             ctx.user = await asyncio.to_thread(UserModel.get_or_none, ctx.author.id)
         for listener in self.listeners:
             if await listener(ctx):
                 return None
-        if ctx.user:
-            await asyncio.to_thread(
-                ctx.user.update_user,
-                name=ctx.author.name,
-                last_message=ctx.message.content,
-                last_channel=ctx.channel.name,
-                last_color=ctx.author.color,
-            )
 
     async def event_error(self, payload: twitchio.EventErrorPayload) -> None:
         logger.error(payload.error, exc_info=payload.error)
@@ -345,6 +363,13 @@ class BrayBotinho(Bot):
             return await ctx.reply("ocorreu um erro inesperado")
         logger.error(error, extra={"ctx": dict(ctx)}, exc_info=error)
         return await ctx.reply(f"ocorreu um erro inesperado, por favor, reporte o erro usando o comando {ctx.prefix}bug")
+
+    @routine(delta=timedelta(seconds=ACTIVITY_FLUSH_SECONDS), wait_first=True)
+    async def flush_activity_routine(self) -> None:
+        try:
+            await asyncio.to_thread(flush_activity)
+        except Exception as error:
+            logger.error(f"não deu para gravar a atividade do chat: {error}")
 
     @routine(delta=timedelta(seconds=30), wait_first=True)
     async def check_channels(self) -> None:

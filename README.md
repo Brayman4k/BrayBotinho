@@ -17,6 +17,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.22.0 (10/12/2026): menos gravações no banco a cada mensagem
+
+- Antes, a cada mensagem do chat, o bot lia a ficha inteira de quem falou (cookies, pets, lembretes, casamentos...) e regravava tudo no banco, mesmo sem nenhum comando.
+- Agora o nome, a última mensagem, o canal e a cor ficam guardados na memória e são gravados juntos a cada 5 segundos, num único comando que mexe só nesses campos. A ficha inteira só é lida quando a pessoa tem um AFK ou lembretes pendentes, ou quando usa um comando.
+- No teste, isso deixou o trabalho por mensagem cerca de 36 vezes mais leve. É o primeiro passo para o bot aguentar muitos canais.
+- Também corrige um risco de perder dados: se alguém criasse um lembrete para uma pessoa no exato momento em que ela falava no chat, a regravação podia apagar o lembrete.
+- Ao desligar normalmente, o que ainda não foi gravado é salvo. Se o processo for encerrado à força, perdem-se no máximo os últimos 5 segundos de "última mensagem", e nada de cookies, pets ou lembretes.
+
 ### v0.21.1 (10/12/2026): conferência de palavras mais segura
 
 - **`%maiorpalavra` e `%maispalavras`**: a conferência das palavras no Dicio ficou mais segura:
