@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 OUT = os.path.join(ROOT, "site", "data")
-LIMITE = 100  # quantos nomes cada ranking completo mostra no site
+LIMITE = 1000  # quantos nomes cada ranking completo leva para o site (a página mostra de 25 em 25)
 
 from scripts.backup import load_dotenv  # noqa: E402  mesmo leitor de .env do backup
 

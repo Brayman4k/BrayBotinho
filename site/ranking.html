@@ -52,7 +52,16 @@
   </div>
   <section class="placar diecut" aria-live="polite">
     <h2 class="placar__titulo" id="placar-titulo">Carregando…</h2>
-    <ol class="placar__lista" id="placar-lista"></ol>
+    <div class="placar__busca" id="placar-busca-caixa" hidden>
+      <label class="visually-hidden" for="placar-busca">Procurar um nome no ranking</label>
+      <input class="filtro__campo placar__busca-campo" id="placar-busca" type="search" name="nome" placeholder="Procurar um nome" autocomplete="off" spellcheck="false">
+    </div>
+    <ol class="placar__lista placar__lista--paginada" id="placar-lista"></ol>
+    <nav class="paginas" id="placar-paginas" aria-label="Páginas do ranking" hidden>
+      <button class="chip" type="button" id="pagina-anterior">Anterior</button>
+      <span class="paginas__atual" id="pagina-atual"></span>
+      <button class="chip" type="button" id="pagina-proxima">Próxima</button>
+    </nav>
     <p class="placar__rodape" id="placar-rodape"></p>
   </section>
   <noscript><p class="aviso">Ative o JavaScript para ver os rankings, ou use os comandos no chat.</p></noscript>

@@ -47,7 +47,7 @@ function abas() {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // abrir em outra aba continua normal
       e.preventDefault();
       history.pushState(null, "", a.href);
-      ler_endereco(); abas(); desenhar();
+      ler_endereco(); $("#placar-busca").value = ""; abas(); desenhar();
     });
     a.addEventListener("pointerenter", () => dados(kind).catch(() => {}), { once: true }); // já vai baixando
     return a;
@@ -59,7 +59,7 @@ function botoes(container, opcoes, escolhido, nome) {
     const b = el("button", "chip", rotulo);
     b.type = "button";
     b.setAttribute("aria-pressed", String(valor === escolhido));
-    b.addEventListener("click", () => { params.set(nome, valor); desenhar(); });
+    b.addEventListener("click", () => { params.set(nome, valor); params.delete("pagina"); desenhar(); });
     return b;
   }));
 }
@@ -100,7 +100,7 @@ async function desenhar() {
     if (document.activeElement !== campo) campo.value = canal;
     campo.oninput = () => {
       const valor = campo.value.trim().toLowerCase();
-      if (valor === "" || canais.includes(valor)) { params.set("canal", valor); desenhar(); }
+      if (valor === "" || canais.includes(valor)) { params.set("canal", valor); params.delete("pagina"); desenhar(); }
     };
     campo.onchange = () => { if (!canais.includes(campo.value.trim().toLowerCase())) { campo.value = canal; } };
   }
@@ -109,7 +109,7 @@ async function desenhar() {
   $("#filtro-ordem").hidden = !cfg.ordem;
   if (cfg.ordem) botoes($("#filtro-ordem"), { maiores: "Maiores", menores: "Menores" }, ordem, "ordem");
 
-  history.replaceState(null, "", link(atual, { tipo: cfg.tipos && tipo !== Object.keys(cfg.tipos)[0] ? tipo : "", canal, ordem: ordem === "menores" ? "menores" : "" }));
+  history.replaceState(null, "", link(atual, { tipo: cfg.tipos && tipo !== Object.keys(cfg.tipos)[0] ? tipo : "", canal, ordem: ordem === "menores" ? "menores" : "", nome: (params.get("nome") || "").trim(), pagina: Number(params.get("pagina")) > 1 ? params.get("pagina") : "" }));
 
   const onde = canal ? `do canal ${canal}` : cfg.canal ? "de todos os canais" : "";
   const titulo = [cfg.tipos ? cfg.tipos[tipo] : (cfg.ordem ? (ordem === "menores" ? "Menores" : "Maiores") : ""), cfg.nome.startsWith("%") ? cfg.nome : cfg.tipos ? "" : cfg.nome, onde]
@@ -126,19 +126,56 @@ async function desenhar() {
   } else {
     let linhas = cfg.tipos ? d[tipo] || [] : (canal ? d.canais[canal] : d.geral) || [];
     if (ordem === "menores") linhas = [...linhas].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-    lista.replaceChildren(...(linhas.length ? linhas.map((l) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1])) : [el("li", "placar__vazio", typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio)]));
+    // posição de cada um antes da busca e das páginas: quem procura o próprio nome vê onde está
+    let posicionadas = linhas.map((l, i) => [i + 1, l]);
+    const busca = (params.get("nome") || "").trim().toLowerCase();
+    if (busca) posicionadas = posicionadas.filter(([, l]) => l[0].toLowerCase().includes(busca));
+    const paginas = Math.max(1, Math.ceil(posicionadas.length / POR_PAGINA));
+    const pagina = Math.min(paginas, Math.max(1, Number(params.get("pagina")) || 1));
+    const visiveis = posicionadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
+    const vazio = busca ? `Ninguém com "${params.get("nome").trim()}" neste ranking` : typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio;
+    lista.replaceChildren(...(visiveis.length ? visiveis.map(([pos, l]) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1], pos)) : [el("li", "placar__vazio", vazio)]));
+    paginar(pagina, paginas, linhas.length > POR_PAGINA);
   }
   const hora = d.atualizado ? new Date(d.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
   $("#placar-rodape").textContent = `No chat: ${cfg.comando}. Atualizado às ${hora}, a cada 5 minutos.`;
 }
 
-function linha(nome, valor, badge) {
+const POR_PAGINA = 25;
+
+// páginas de 25 e a busca por nome só aparecem quando o ranking passa de uma página
+function paginar(pagina, paginas, grande) {
+  $("#placar-busca-caixa").hidden = !grande && !params.get("nome");
+  $("#placar-paginas").hidden = paginas < 2;
+  $("#pagina-atual").textContent = `Página ${pagina} de ${paginas}`;
+  const ir = (n) => { params.set("pagina", String(n)); desenhar(); $("#placar-titulo").scrollIntoView({ block: "start" }); };
+  $("#pagina-anterior").disabled = pagina <= 1;
+  $("#pagina-proxima").disabled = pagina >= paginas;
+  $("#pagina-anterior").onclick = () => ir(pagina - 1);
+  $("#pagina-proxima").onclick = () => ir(pagina + 1);
+}
+
+function linha(nome, valor, badge, pos) {
   const li = el("li", "placar__linha");
+  if (pos) {
+    li.style.counterSet = `pos ${pos}`; // o número da posição segue o ranking inteiro, não a página
+    if (pos <= 3) li.classList.add("placar__linha--podio");
+  }
   li.append(el("span", "placar__nome", badge ? `${nome} ${badge}` : nome), el("span", "placar__valor", valor));
   return li;
 }
 
-window.addEventListener("popstate", () => { ler_endereco(); abas(); desenhar(); });
+window.addEventListener("popstate", () => { ler_endereco(); abas(); $("#placar-busca").value = params.get("nome") || ""; desenhar(); });
+let espera_busca;
+$("#placar-busca").addEventListener("input", (e) => {
+  clearTimeout(espera_busca);
+  espera_busca = setTimeout(() => {
+    e.target.value.trim() ? params.set("nome", e.target.value) : params.delete("nome");
+    params.delete("pagina");
+    desenhar();
+  }, 150);
+});
 ler_endereco();
+$("#placar-busca").value = params.get("nome") || "";
 abas();
 desenhar();

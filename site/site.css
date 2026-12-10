@@ -217,7 +217,7 @@ a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .placar__lista { margin: 0; padding: 0; list-style: none; counter-reset: pos; display: grid; }
 .placar__linha { counter-increment: pos; display: flex; align-items: baseline; gap: var(--space-md); padding: var(--space-sm) 0; border-top: var(--rule-bar) dashed var(--color-rule); font-weight: 700; }
 .placar__linha::before { content: counter(pos) "º"; min-width: 2.5em; font-family: var(--font-display); font-weight: 600; color: var(--color-accent); }
-.placar__linha:nth-child(-n+3) { font-size: var(--text-lg); }
+.placar__lista:not(.placar__lista--paginada) .placar__linha:nth-child(-n+3), .placar__linha--podio { font-size: var(--text-lg); }
 .placar__nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .placar__valor { font-family: var(--font-display); font-weight: 600; white-space: nowrap; }
 .placar__vazio { padding: var(--space-md) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
@@ -285,3 +285,9 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .placar__loja:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .filtro__campo--ativo { background: var(--color-ink); color: var(--color-paper); }
 .loja__ordem { margin-top: var(--space-md); }
+
+/* rankings longos: busca por nome e páginas de 25 */
+.placar__busca-campo { width: 100%; max-width: 20rem; }
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.paginas__atual { white-space: nowrap; color: var(--color-muted); font-weight: 700; font-size: var(--text-sm); }
+.paginas .chip:disabled { opacity: 0.4; cursor: not-allowed; }

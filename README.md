@@ -37,6 +37,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 - **Rankings**: as abas de cookies viraram "Quem mais comeu", "Quem mais doou" e "Quem mais recebeu" (o aviso de vazio das doações indica o `%give`); a dungeon ganhou "Mais derrotas"; o canal se escolhe digitando parte do nome; as classificações aparecem com o emoji, como no chat.
 - O botão do site agora diz "Adicionar ao meu canal".
 - O site também responde em www.braybotinho.com.br.
+- Rankings longos ficam em páginas de 25 nomes, com busca: quem procura o próprio nome vê em que posição está. Cada ranking agora leva até 1000 nomes para o site.
 - O servidor passa a contar as visitas do site, sem cookies e sem guardar o IP inteiro. O relatório sai com `scripts/visitas.py` (páginas mais abertas, abas vistas, de onde as pessoas vieram e visitas por dia).
 
 ### v0.29.1 (10/12/2026): desligamento sem falha
