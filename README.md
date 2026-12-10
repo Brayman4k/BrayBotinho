@@ -17,6 +17,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.10.0 (10/12/2026): estreias de filmes
+
+- **`%filmes`** (`%estreias`, `%lancamentosfilmes`): filmes que estreiam nos cinemas do Brasil nesta semana, os mais populares primeiro (relançamentos de clássicos ficam de fora).
+- **`%topfilmes`** (`%rankfilmes`): filmes mais bem avaliados da semana, do mês ou do ano, com nota de 0 a 10: `%topfilmes`, `%topfilmes mes`, `%topfilmes ano`. Para entrar, o filme precisa de pelo menos 10, 50 ou 500 votos, conforme o período.
+- Os dois usam o TMDB, que precisa de uma chave gratuita (`TMDB_KEY` no `.env`). Seguem as mesmas regras do `%jogos` e do `%topjogos`.
+
 ### v0.9.1 (10/12/2026): %biceps
 
 - **`%biceps`** (`%bíceps`, `%braco`, `%braço`): no estilo do `%penis`, mostra o bíceps (20 a 55 cm) com classificação: frango 🐔, normal 🙂, marombeiro 💪, bombado 🏋️ ou monstro 🦍.
@@ -125,6 +131,7 @@ Os lembretes com tempo e data (`%remind me in 2h ...`, `%remind me on amanhã à
 
 Opcionais, só funcionam com a chave correspondente no `.env`:
 
+- [**TMDB**](https://developer.themoviedb.org/docs): estreias e notas de filmes (`%filmes`, `%topfilmes`). Chave gratuita em themoviedb.org → Configurações → API, no `.env` como `TMDB_KEY`
 - [**OpenWeather**](https://openweathermap.org/): se `WEATHER_KEY` estiver preenchida, o `%wt` usa ele no lugar do Open-Meteo
 - [**Wit.ai**](https://wit.ai/): reserva para os lembretes, usada só quando o bot não entende o tempo ou a data
 - [**math.js**](https://api.mathjs.org/): calculadora (`%math`)

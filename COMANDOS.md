@@ -82,11 +82,13 @@ Comandos para jogar no chat com outros usuários
 
 ## Lançamentos
 
-Lançamentos e os mais bem avaliados de jogos
+Lançamentos e os mais bem avaliados de jogos e filmes
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
+| `%filmes` | `%estreias`, `%lancamentosfilmes` | veja os filmes que estreiam nos cinemas do Brasil nesta semana |
 | `%jogos` | `%lancamentosjogos` | veja os jogos que lançam nesta semana |
+| `%topfilmes` | `%rankfilmes` | veja os filmes mais bem avaliados da semana, do mês ou do ano <br>_uso: %topfilmes <semana|mes|ano>_ |
 | `%topjogos` | `%rankjogos` | veja os jogos mais bem avaliados da semana, do mês ou do ano <br>_uso: %topjogos <semana|mes|ano>_ |
 
 ## Miscelânea
