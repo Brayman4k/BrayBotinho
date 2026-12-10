@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.19.0 (10/12/2026): memes
+
+- **`%meme <modelo> <texto de cima> | <texto de baixo>`** (`%memes`): gera a imagem de um meme e manda o link. Aceita os modelos do Memegen e apelidos em português, como `namorado`, `pombo`, `cerebro` e `tudobem`.
+
 ### v0.18.0 (10/12/2026): loterias, países, hora pelo mundo e futebol europeu
 
 - **`%loteria`** (`%megasena`, `%lotofacil`, `%quina`, `%milionaria`): o último resultado das Loterias Caixa, se acumulou e a estimativa do próximo prêmio. Funciona com Mega-Sena, Lotofácil, Quina, Lotomania, Dupla Sena, Timemania, Dia de Sorte e +Milionária.
@@ -231,6 +235,7 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**Steam**](https://store.steampowered.com/): preços em reais (`%steam`), API pública da loja, sem chave
 - [**mcstatus.io**](https://mcstatus.io/): servidores de Minecraft (`%mc`), sem chave
 - [**Loterias Caixa**](https://loterias.caixa.gov.br/): resultados das loterias (`%loteria`), API pública do portal, sem chave
+- [**Memegen**](https://memegen.link/): memes (`%meme`), sem chave
 - [**IBGE Países**](https://servicodados.ibge.gov.br/api/docs/paises): países em português (`%pais`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)

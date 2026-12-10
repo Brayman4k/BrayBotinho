@@ -6,6 +6,7 @@ from bobotinho import config
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.services.loterias import GAMES, Loterias
+from bobotinho.services.memegen import POPULAR, Memegen
 from bobotinho.services.open_meteo import OpenMeteo
 from bobotinho.services.paises import Paises, flag
 
@@ -37,7 +38,7 @@ def people(value: int) -> str:
 class World(Cog):
     """Mundo
 
-    Loterias, países e a hora pelo mundo
+    Loterias, países, a hora pelo mundo e memes
     """
 
     def __init__(self, bot: Bobotinho) -> None:
@@ -45,11 +46,13 @@ class World(Cog):
         self.loterias_api = Loterias()
         self.paises_api = Paises()
         self.open_meteo_api = OpenMeteo()
+        self.memegen_api = Memegen()
 
     async def component_teardown(self) -> None:
         await self.loterias_api.close()
         await self.paises_api.close()
         await self.open_meteo_api.close()
+        await self.memegen_api.close()
 
     @helper("veja o último resultado de uma loteria da Caixa")
     @usage("para usar: %loteria <megasena|lotofacil|quina|lotomania|duplasena|timemania|diadesorte|milionaria>")
@@ -153,6 +156,28 @@ class World(Cog):
         where = place["name"] + (f" ({place['country']})" if place.get("country") and place["country"] != place["name"] else "")
         day = "" if now.date() == here.date() else " (amanhã)" if now.date() > here.date() else " (ontem)"
         return await ctx.reply(f"🕐 em {where} agora são {now:%H:%M} de {WEEKDAYS[now.weekday()]}{day}, {relative}")
+
+    @helper("crie um meme com um modelo e o seu texto")
+    @usage("para usar: %meme <modelo> <texto de cima> | <texto de baixo>")
+    @cooldown(rate=2, per=15, bucket=Bucket.member)
+    @command(aliases=["memes", "memegen"])
+    async def meme(self, ctx: Context, name: str = "", *, text: str = "") -> None:
+        models = ", ".join(POPULAR)
+        if not name:
+            return await ctx.reply(
+                f"para usar: {ctx.prefix}meme <modelo> <texto de cima> | <texto de baixo>. "
+                f"Modelos: {models} (todos em https://memegen.link/#templates)"
+            )
+        template = await self.memegen_api.template(name)
+        if not template:
+            return await ctx.reply(f"não conheço o modelo \"{name}\". Alguns: {models}")
+        template_id, line_count = template
+        lines = [line.strip() for line in text.split("|")] if text.strip() else []
+        if not any(lines):
+            return await ctx.reply(f"faltou o texto: {ctx.prefix}meme {name} <texto de cima> | <texto de baixo>")
+        if len(lines) > max(line_count, 1):  # junta o que sobrar na última linha
+            lines = lines[: line_count - 1] + [" ".join(lines[line_count - 1:])]
+        return await ctx.reply(f"🖼️ {self.memegen_api.url(template_id, lines)}")
 
 
 async def setup(bot: Bobotinho) -> None:

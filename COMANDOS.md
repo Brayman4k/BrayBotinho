@@ -151,12 +151,13 @@ Comandos gerais que contém informações básicas sobre o bot
 
 ## Mundo
 
-Loterias, países e a hora pelo mundo
+Loterias, países, a hora pelo mundo e memes
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%hora` | `%fuso`, `%horario`, `%horas`, `%horário` | veja que horas são agora em qualquer cidade do mundo <br>_uso: %hora <cidade>_ |
 | `%loteria` | `%loterias`, `%lotofacil`, `%lotofácil`, `%mega`, `%megasena`, `%milionaria`, `%quina` | veja o último resultado de uma loteria da Caixa <br>_uso: %loteria <megasena|lotofacil|quina|lotomania|duplasena|timemania|diadesorte|milionaria>_ |
+| `%meme` | `%memegen`, `%memes` | crie um meme com um modelo e o seu texto <br>_uso: %meme <modelo> <texto de cima> | <texto de baixo>_ |
 | `%pais` | `%country`, `%paises`, `%país`, `%países` | veja capital, continente, língua, moeda, área e população de um país <br>_uso: %pais <nome do país>_ |
 
 ## Perfil
