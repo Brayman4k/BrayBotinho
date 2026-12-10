@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.33.0 (10/12/2026): casa de alguém e "já tenho" na loja do Fortnite
+
+- **`%casa fulano`** mostra no chat de qual casa de Hogwarts a pessoa é (`%casa eu` ou `%minhacasa` mostram a sua). Sozinho, `%casa` continua mostrando as casas do canal, igual a `%casas`. Quem optou por não ser mencionado não aparece.
+- **Emojis das casas no site**: o ranking de casas mostra 🦁 🐍 🦅 🦡 ao lado de cada nome, iguais aos do chat.
+- **"Já tenho" na loja do Fortnite**: cada cartão tem um botão para marcar o item como seu. "Selecionar vários" marca ou desmarca vários de uma vez (inclusive todos da lista filtrada), e "Esconder os que já tenho" tira os seus da lista. Fica salvo só no seu navegador, e vale também quando o item volta à loja outro dia, porque cada item agora tem uma identificação fixa.
+
 ### v0.32.1 (10/12/2026): cotações com reserva
 
 - A AwesomeAPI passou a recusar pedidos sem chave quando passam de um limite, e o `%dolar`, o `%euro`, o `%libra`, o `%bitcoin`, o `%ethereum` e o `%currency` davam erro. Agora, quando ela recusa, o bot usa a Coinbase (moedas e criptomoedas) e a ExchangeRate-API (moedas), as duas sem chave, e só volta a tentar a AwesomeAPI 10 minutos depois. Cada cotação fica guardada por 4 horas, já que o comando é pouco usado.
@@ -231,6 +237,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 - **`%chapeu`** (`%chapéu`): quiz do Chapéu Seletor. São 4 perguntas sorteadas de 8, com respostas embaralhadas, e você responde com o número. A casa fica salva, e `%chapeu refazer` faz o quiz de novo.
 - **`%casas`**: quantas pessoas do canal estão em cada casa. Com `geral`, mostra todos os canais.
+- **`%casa fulano`**: de qual casa a pessoa é (`%casa eu` ou `%minhacasa` para a sua).
 - **`%hp <personagem>`**: casa, origem, patrono, varinha e ator, tudo em português. Também entende nomes da tradução brasileira, como Edwiges, Bichento e Almofadinhas.
 - **`%feitico`** (`%feitiço`): um feitiço aleatório ou procurado pelo nome, com a descrição traduzida (77 feitiços).
 - **`%sw <personagem>`** (`%starwars`): espécie, planeta natal, altura, ano de nascimento e episódios (I a VI).

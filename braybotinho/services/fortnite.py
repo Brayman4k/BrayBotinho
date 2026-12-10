@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """Loja de itens do Fortnite pelo fortnite-api.com, gratuito, sem chave e em português."""
+import hashlib
+
 from aiohttp import ClientSession
 
 from braybotinho.utils.convert import str_to_ascii
@@ -65,7 +67,18 @@ def simplify(entry: dict) -> dict:
             rarity_name, rarity_order = rarity.get("displayValue", ""), order
         added = max(added, (thing.get("added") or "")[:10])
 
+    # identificação que não muda quando o item volta à loja (o "já tenho" do site guarda essa): os ids
+    # dos cosméticos de dentro, que são fixos; num pacote, um resumo deles
+    ids = sorted(str(thing.get("id")) for thing in [*items, *cars, *instruments, *tracks] if thing.get("id"))
+    if len(ids) == 1:
+        key = ids[0]
+    elif ids:
+        key = "pacote:" + hashlib.sha1("+".join(ids).encode()).hexdigest()[:12]
+    else:
+        key = entry.get("offerId", "") or name.strip()
+
     return {
+        "id": key,
         "nome": name.strip(),
         "raridade": rarity_name,
         "raridade_ordem": rarity_order,

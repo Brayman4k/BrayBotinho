@@ -32,6 +32,22 @@ let lista = [];
 let mostrados = 0;
 let observador = null;
 
+// "Já tenho": os itens marcados ficam guardados só neste navegador, pela identificação fixa de cada
+// item (vale também quando ele volta à loja outro dia)
+const CHAVE_TENHO = "fortnite-tenho";
+const CHAVE_ESCONDER = "fortnite-esconder";
+const guardado = (chave, padrao) => { try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; } catch { return padrao; } };
+const guardar = (chave, valor) => { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch {} };
+const tenho = new Set(guardado(CHAVE_TENHO, []));
+let esconder = Boolean(guardado(CHAVE_ESCONDER, false));
+let selecionando = false;
+const selecionados = new Set();
+
+function marcar(ids, valor) {
+  for (const id of ids) valor ? tenho.add(id) : tenho.delete(id);
+  guardar(CHAVE_TENHO, [...tenho]);
+}
+
 // ordenações do campo "Ordenar por"; o desempate é sempre pelo nome
 const nome_az = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
 const ORDENS = {
@@ -61,6 +77,9 @@ function filtros() {
 
 function cartao(i) {
   const li = el("li", "loja__item");
+  li.dataset.id = i.id;
+  li.classList.toggle("loja__item--tenho", tenho.has(i.id));
+  li.classList.toggle("loja__item--selecionado", selecionados.has(i.id));
   const img = el("img", "loja__img");
   img.src = i.imagem; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 256; img.height = 256;
   img.addEventListener("error", () => img.remove(), { once: true });
@@ -69,10 +88,68 @@ function cartao(i) {
   if (i.preco_normal > i.preco) preco.append(" ", el("s", "loja__antigo", i.preco_normal.toLocaleString("pt-BR")));
   li.append(img, el("h2", "loja__nome", i.nome), el("p", "loja__tipo", i.raridade ? `${i.tipo}, ${i.raridade}` : i.tipo), preco);
   if (i.sai) li.append(el("p", "loja__sai", `Fica até ${dia(i.sai)}`));
+  const botao = el("button", "loja__tenho");
+  botao.type = "button";
+  atualizar_botao(botao, i);
+  botao.addEventListener("click", () => {
+    if (selecionando) return alternar_selecao(i.id, li, botao, i);
+    marcar([i.id], !tenho.has(i.id));
+    li.classList.toggle("loja__item--tenho", tenho.has(i.id));
+    atualizar_botao(botao, i);
+    contar();
+    if (esconder && tenho.has(i.id)) li.remove();
+  });
+  li.append(botao);
+  // selecionando, um clique em qualquer parte do cartão também marca (o botão continua sendo o caminho pelo teclado)
+  li.addEventListener("click", (e) => { if (selecionando && !botao.contains(e.target)) alternar_selecao(i.id, li, botao, i); });
   return li;
 }
 
-function desenhar() {
+function atualizar_botao(botao, i) {
+  if (selecionando) {
+    const marcado = selecionados.has(i.id);
+    botao.textContent = marcado ? "Selecionado" : "Selecionar";
+    botao.setAttribute("aria-pressed", String(marcado));
+    botao.setAttribute("aria-label", `${marcado ? "Tirar da seleção" : "Selecionar"}: ${i.nome}`);
+  } else {
+    const meu = tenho.has(i.id);
+    botao.textContent = meu ? "Já tenho" : "Marcar: já tenho";
+    botao.setAttribute("aria-pressed", String(meu));
+    botao.setAttribute("aria-label", `${i.nome}: ${meu ? "você já tem (clique para desmarcar)" : "marcar que você já tem"}`);
+  }
+}
+
+function alternar_selecao(id, li, botao, i) {
+  selecionados.has(id) ? selecionados.delete(id) : selecionados.add(id);
+  li.classList.toggle("loja__item--selecionado", selecionados.has(id));
+  atualizar_botao(botao, i);
+  contar_selecao();
+}
+
+function contar_selecao() {
+  const n = selecionados.size;
+  $("#selecao-conta").textContent = n ? `${n} ${n === 1 ? "item selecionado" : "itens selecionados"}` : "Nenhum item selecionado";
+  $("#selecao-tenho").disabled = $("#selecao-nao").disabled = !n;
+}
+
+function contar() {
+  const total = lista.length;
+  const meus = loja.itens.filter((i) => tenho.has(i.id)).length;
+  const base = total ? `${total} ${total === 1 ? "item" : "itens"}` : (esconder && meus ? "Você já tem tudo o que está nesta lista." : "Nenhum item com esse nome na loja de hoje.");
+  $("#loja-total").textContent = meus ? `${base}, você já tem ${meus} da loja de hoje${esconder ? " (escondidos)" : ""}` : base;
+}
+
+function modo_selecao(ligar) {
+  selecionando = ligar;
+  selecionados.clear();
+  $("#loja-selecionar").setAttribute("aria-pressed", String(ligar));
+  $("#loja-selecao").hidden = !ligar;
+  document.body.classList.toggle("selecionando", ligar);
+  contar_selecao();
+  desenhar(true);
+}
+
+function desenhar(manter_posicao = false) {
   const tipo = filtros();
   const busca = sem_acento(params.get("busca") || "");
   let itens = loja.itens;
@@ -80,6 +157,7 @@ function desenhar() {
   // "grupos" põe um pacote também na categoria do que vem dentro (ex.: pacote com carro em "Carros")
   else if (tipo !== "todos") itens = itens.filter((i) => i.grupo === tipo || (i.grupos || []).includes(tipo));
   if (busca) itens = itens.filter((i) => sem_acento(`${i.nome} ${i.secao} ${i.tipo} ${i.raridade}`).includes(busca));
+  if (esconder) itens = itens.filter((i) => !tenho.has(i.id));
   const ordem = ORDENS[params.get("ordem")] ? params.get("ordem") : "";
   if (ordem) itens = [...itens].sort(ORDENS[ordem]);
   $("#loja-ordem").value = ordem;
@@ -88,10 +166,10 @@ function desenhar() {
   if (ordem) q.set("ordem", ordem);
   if (busca) q.set("busca", params.get("busca"));
   history.replaceState(null, "", `/fortnite${q.toString() ? "?" + q : ""}`);
-  $("#loja-total").textContent = itens.length ? `${itens.length} ${itens.length === 1 ? "item" : "itens"}` : "Nenhum item com esse nome na loja de hoje.";
   lista = itens;
+  contar();
   mostrados = 0;
-  animar_troca($("#loja-itens"), `${tipo}|${ordem}`);
+  if (!manter_posicao) animar_troca($("#loja-itens"), `${tipo}|${ordem}`);
   $("#loja-itens").replaceChildren();
   mais();
 }
@@ -125,6 +203,31 @@ async function iniciar() {
     espera = setTimeout(() => { campo.value ? params.set("busca", campo.value) : params.delete("busca"); desenhar(); }, 150);
   });
   $("#loja-mais").addEventListener("click", mais);
+  const chip_esconder = $("#loja-esconder");
+  chip_esconder.setAttribute("aria-pressed", String(esconder));
+  chip_esconder.addEventListener("click", () => {
+    esconder = !esconder;
+    guardar(CHAVE_ESCONDER, esconder);
+    chip_esconder.setAttribute("aria-pressed", String(esconder));
+    desenhar(true);
+  });
+  $("#loja-selecionar").addEventListener("click", () => modo_selecao(!selecionando));
+  $("#selecao-fechar").addEventListener("click", () => modo_selecao(false));
+  $("#selecao-todos").addEventListener("click", () => {
+    for (const i of lista) selecionados.add(i.id);
+    contar_selecao();
+    for (const li of document.querySelectorAll("#loja-itens .loja__item")) {
+      li.classList.add("loja__item--selecionado");
+      const i = lista.find((x) => x.id === li.dataset.id);
+      if (i) atualizar_botao(li.querySelector(".loja__tenho"), i);
+    }
+  });
+  for (const [botao, valor] of [["#selecao-tenho", true], ["#selecao-nao", false]]) {
+    $(botao).addEventListener("click", () => {
+      marcar(selecionados, valor);
+      modo_selecao(false);
+    });
+  }
   if ("IntersectionObserver" in window) {
     // carrega o próximo lote antes de chegar ao fim, para a rolagem não parar
     observador = new IntersectionObserver((vistos) => {

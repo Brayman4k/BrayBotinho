@@ -386,3 +386,16 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
   .chat__msgs .msg, .mascote, .mascote:hover, .troca { animation: none; }
   .js-revela .a-revelar { opacity: 1; transform: none; }
 }
+
+/* loja do Fortnite: "já tenho", seleção de vários e a barra de ações da seleção */
+.loja__tenho { margin-top: var(--space-xs); min-height: 40px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink); font: 700 var(--text-xs)/1.1 var(--font-body); cursor: pointer; box-shadow: inset 0 0 0 2px var(--color-card-line); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.loja__tenho:hover { background: var(--color-slot); }
+.loja__tenho:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; transition: none; }
+.loja__tenho[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+.loja__item--tenho .loja__img { opacity: 0.45; }
+.loja__item--selecionado { border-color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-accent); }
+.selecao { position: sticky; bottom: var(--space-sm); z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: var(--space-lg); padding: var(--space-sm) var(--space-md); background: var(--color-white); border: 2px solid var(--color-card-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.selecao[hidden] { display: none; }
+.selecao__conta { margin: 0; font-weight: 700; }
+.selecao__acoes { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.selecionando .loja__item { cursor: pointer; }

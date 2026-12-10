@@ -79,7 +79,8 @@ Harry Potter e Star Wars: personagens, feitiços, o Chapéu Seletor e sabres de 
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%casas` | `%casa`, `%hogwarts`, `%rankcasas` | veja quantas pessoas do canal (ou de todos os canais) estão em cada casa de Hogwarts <br>_uso: %casas <geral>_ |
+| `%casa` | `%casade`, `%minhacasa` | veja de qual casa de Hogwarts alguém é (sozinho, mostra as casas do canal) <br>_uso: %casa <nome_do_usuario\|eu\|geral>_ |
+| `%casas` | `%hogwarts`, `%rankcasas` | veja quantas pessoas do canal (ou de todos os canais) estão em cada casa de Hogwarts <br>_uso: %casas <geral>_ |
 | `%chapeu` | `%chapéu`, `%chapeuseletor`, `%chapéuseletor`, `%sorting` | faça o quiz do Chapéu Seletor e descubra sua casa de Hogwarts <br>_uso: %chapeu (ou %chapeu refazer, para fazer de novo)_ |
 | `%feitico` | `%feitiço`, `%feiticos`, `%feitiços`, `%spell` | receba um feitiço de Harry Potter e o que ele faz (ou procure um pelo nome) <br>_uso: %feitico <nome do feitiço>_ |
 | `%hp` | `%harrypotter`, `%potter` | veja casa, patrono, varinha e ator de um personagem de Harry Potter <br>_uso: %hp <personagem>_ |

@@ -31,8 +31,11 @@ const RANKINGS = {
   apoiadores: { nome: "Apoiadores", comando: "%apoiar", tipos: { mensal: "Do mês", anual: "Do ano", geral: "De todos os tempos" },
     titulo: (tipo) => `Maiores apoiadores ${{ mensal: "do mês", anual: "do ano", geral: "de todos os tempos" }[tipo]}`,
     valor: () => "", vazio: (tipo) => `Ninguém apoiou o bot ${tipo === "mensal" ? "neste mês" : tipo === "anual" ? "neste ano" : ""} ainda. Veja como em %apoiar`.replace("  ", " ") },
-  casas: { nome: "Casas de Hogwarts", comando: "%casas", canal: true, vazio: "Ninguém passou pelo Chapéu Seletor ainda. Use %chapeu" },
+  casas: { nome: "Casas de Hogwarts", comando: "%casas (ou %casa fulano)", canal: true, vazio: "Ninguém passou pelo Chapéu Seletor ainda. Use %chapeu" },
 };
+
+// o emoji de cada casa, o mesmo do chat
+const EMOJI_CASAS = { "Grifinória": "🦁", "Sonserina": "🐍", "Corvinal": "🦅", "Lufa-Lufa": "🦡" };
 
 // As abas trocam o ranking sem recarregar a página, e cada ranking baixado fica guardado aqui
 const cache = {};
@@ -136,7 +139,7 @@ async function desenhar() {
     const contagem = canal ? d.canais[canal] : d.geral;
     const casas = Object.entries(contagem || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const total = casas.reduce((s, c) => s + c[1], 0);
-    lista.replaceChildren(...(total ? casas.map(([nome, n]) => linha(nome, `${n} ${n === 1 ? "pessoa" : "pessoas"}`, "")) : [el("li", "placar__vazio", typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio)]));
+    lista.replaceChildren(...(total ? casas.map(([nome, n]) => linha(`${nome} ${EMOJI_CASAS[nome] || ""}`.trim(), `${n} ${n === 1 ? "pessoa" : "pessoas"}`, "")) : [el("li", "placar__vazio", typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio)]));
   } else {
     let linhas = cfg.tipos ? d[tipo] || [] : (canal ? d.canais[canal] : d.geral) || [];
     if (ordem === "menores") linhas = [...linhas].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));

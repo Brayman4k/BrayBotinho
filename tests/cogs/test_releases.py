@@ -58,3 +58,13 @@ def test_fortnite_bundle_with_car_also_counts_as_car():
     assert so_skins["grupos"] == []
     carro = simplify({"cars": [{"name": "Octane"}]})
     assert (carro["grupo"], carro["grupos"]) == ("carros", [])
+
+
+def test_fortnite_ids_stay_the_same_between_days():
+    from braybotinho.services.fortnite import simplify
+
+    skin = simplify({"brItems": [{"id": "CID_123", "name": "Skin"}], "offerId": "v2:/hoje"})
+    assert skin["id"] == "CID_123"
+    a = simplify({"bundle": {"name": "P"}, "cars": [{"id": "Car_B"}, {"id": "Car_A"}], "offerId": "v2:/1"})
+    b = simplify({"bundle": {"name": "P"}, "cars": [{"id": "Car_A"}, {"id": "Car_B"}], "offerId": "v2:/2"})
+    assert a["id"] == b["id"] and a["id"].startswith("pacote:")

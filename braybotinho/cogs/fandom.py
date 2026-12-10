@@ -4,8 +4,9 @@ import random
 from collections import Counter
 
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, helper, normalize_name, usage
 from braybotinho.ext.database import db, to_db_datetime
+from braybotinho.models.user import UserModel
 from braybotinho.cogs.interact import ranking_link
 from braybotinho.services.hpapi import HOUSES, HPAPI, describe_character, simplify
 from braybotinho.services.swapi import SWAPI
@@ -195,8 +196,23 @@ class Fandom(Cog):
     @helper("veja quantas pessoas do canal (ou de todos os canais) estão em cada casa de Hogwarts")
     @usage("para usar: %casas <geral>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
-    @command(aliases=["casa", "hogwarts", "rankcasas"])
+    @command(aliases=["hogwarts", "rankcasas"])
     async def casas(self, ctx: Context, *, option: str = "") -> None:
+        return await self.house_counts(ctx, option)
+
+    @helper("veja de qual casa de Hogwarts alguém é (sozinho, mostra as casas do canal)")
+    @usage("para usar: %casa <nome_do_usuario|eu|geral>")
+    @cooldown(rate=3, per=15, bucket=Bucket.member)
+    @command(aliases=["casade", "minhacasa"])
+    async def casa(self, ctx: Context, *, option: str = "") -> None:
+        word = option.strip().split()[0] if option.strip() else ""
+        if (getattr(ctx, "invoked_with", "") or "").lower() == "minhacasa" and not word:
+            word = "eu"
+        if word and word.lower() not in GLOBAL_WORDS:
+            return await self.house_of_user(ctx, normalize_name(word))
+        return await self.house_counts(ctx, option)
+
+    async def house_counts(self, ctx: Context, option: str) -> None:
         everywhere = option.strip().lower() in GLOBAL_WORDS
         counts = await asyncio.to_thread(count_houses, "" if everywhere else ctx.channel.name)
         if not counts:
@@ -207,6 +223,25 @@ class Fandom(Cog):
         title = "casas de todos os canais" if everywhere else "casas do canal"
         path = "ranking/casas" + ("" if everywhere else f"?canal={ctx.channel.name}")
         return await ctx.reply(f"{title}: {entries}{ranking_link(path)}")
+
+    async def house_of_user(self, ctx: Context, name: str) -> None:
+        if name in ("eu", "me", "minha", ctx.author.name):
+            house = await asyncio.to_thread(house_of, ctx.author.id)
+            if not house:
+                return await ctx.reply(f"você ainda não passou pelo Chapéu Seletor, use {ctx.prefix}chapeu")
+            return await ctx.reply(f"você é da {house_name(house)}")
+        if name == self.bot.nick:
+            return await ctx.reply("o Chapéu Seletor travou na minha cabeça de metal, sou de todas as casas 🤖")
+        twitch_user = await self.bot.fetch_user(name)
+        if not twitch_user:
+            return await ctx.reply(f"não achei ninguém chamado @{name} na Twitch")
+        user = await asyncio.to_thread(UserModel.get_or_none, twitch_user.id)
+        if user and user.settings and not user.settings.mention:
+            return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+        house = await asyncio.to_thread(house_of, twitch_user.id)
+        if not house:
+            return await ctx.reply(f"@{name} ainda não passou pelo Chapéu Seletor, é só usar {ctx.prefix}chapeu")
+        return await ctx.reply(f"@{name} é da {house_name(house)}")
 
     @helper("veja espécie, planeta natal e episódios de um personagem de Star Wars")
     @usage("para usar: %sw <personagem>")

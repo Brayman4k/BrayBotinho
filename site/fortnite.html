@@ -64,10 +64,21 @@
         <option value="raridade">Raridade (mais raros primeiro)</option>
       </select>
     </label>
+    <button class="chip" id="loja-esconder" type="button" aria-pressed="false">Esconder os que já tenho</button>
+    <button class="chip" id="loja-selecionar" type="button" aria-pressed="false">Selecionar vários</button>
   </div>
   <p class="loja__total" id="loja-total" aria-live="polite">Carregando…</p>
   <ul class="loja" id="loja-itens"></ul>
   <p class="loja__mais"><button class="btn btn--curto" id="loja-mais" type="button" hidden>Mostrar mais</button></p>
+  <div class="selecao" id="loja-selecao" role="region" aria-label="Itens selecionados" hidden>
+    <p class="selecao__conta" id="selecao-conta" aria-live="polite">Nenhum item selecionado</p>
+    <div class="selecao__acoes">
+      <button class="btn btn--curto" id="selecao-todos" type="button">Selecionar todos</button>
+      <button class="btn btn--curto btn--primario" id="selecao-tenho" type="button">Já tenho</button>
+      <button class="btn btn--curto" id="selecao-nao" type="button">Não tenho</button>
+      <button class="btn btn--curto" id="selecao-fechar" type="button">Cancelar</button>
+    </div>
+  </div>
   <noscript><p class="aviso">Ative o JavaScript para ver a loja, ou use %lojafortnite no chat.</p></noscript>
 </main>
 
