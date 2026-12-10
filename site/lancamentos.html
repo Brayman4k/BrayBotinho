@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lançamentos de jogos, filmes e animes: BrayBotinho</title>
+<meta name="description" content="Os lançamentos da semana e os mais bem avaliados de jogos, filmes e animes, as mesmas listas dos comandos do BrayBotinho.">
+<meta property="og:title" content="BrayBotinho">
+<meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
+<meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<header class="topo">
+  <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
+  <nav class="barra" aria-label="Principal">
+    <div class="container barra__dentro">
+      <a class="marca" href="/" aria-label="BrayBotinho, voltar ao início"><img src="/img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <ul class="barra__links">
+        <li><a href="/comandos">Comandos</a></li>
+        <li><a href="/ranking/cookies">Rankings</a></li>
+        <li><a href="/lancamentos/jogos">Lançamentos</a></li>
+        <li><a href="/#apoiar">Apoiar</a></li>
+      </ul>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Colocar no meu canal</a>
+    </div>
+  </nav>
+</header>
+
+<main class="pagina container" aria-labelledby="pagina-titulo">
+  <div class="pagina__cabeca">
+    <h1 id="pagina-titulo">Lançamentos</h1>
+    <p class="lead">Jogos, filmes e animes: o que sai na semana e o que está mais bem avaliado.</p>
+  </div>
+  <nav class="chips" id="lanc-abas" aria-label="Listas"></nav>
+  <div class="filtros"><div class="filtro" id="lanc-opcoes"></div></div>
+  <section class="placar diecut" aria-live="polite">
+    <h2 class="placar__titulo" id="lanc-titulo">Carregando…</h2>
+    <ol class="placar__lista placar__lista--lanc" id="lanc-lista"></ol>
+    <p class="placar__rodape" id="lanc-rodape"></p>
+  </section>
+  <noscript><p class="aviso">Ative o JavaScript para ver as listas, ou use os comandos no chat.</p></noscript>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p class="rodape__marca">Bray<span>Botinho</span></p>
+    <ul class="rodape__links">
+      <li><a href="https://www.twitch.tv/braybotinho" target="_blank" rel="noopener">twitch.tv/braybotinho</a></li>
+      <li><a href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código no GitHub</a></li>
+      <li><a href="https://www.twitch.tv/brayman4k" target="_blank" rel="noopener">Feito por Brayman4k</a></li>
+    </ul>
+    <p class="rodape__legal">Continuação do Bobotinho. Não é afiliado à Twitch.</p>
+  </div>
+</footer>
+
+<script src="/lancamentos.js" defer></script>
+<script src="/join.js" defer></script>
+</body>
+</html>

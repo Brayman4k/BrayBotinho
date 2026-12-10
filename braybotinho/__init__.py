@@ -12,10 +12,11 @@ __version__ = config.version
 __all__ = ("config", "logger")
 
 try:
-    if config.bugsnag_key is None:
-        raise KeyError("'BUGSNAG_KEY' env var not set, couldn't notify")
+    # sem chave, o Bugsnag não é ligado: ligado com chave vazia, ele tentava enviar cada erro (e falhava ao desligar)
+    if not config.bugsnag_key:
+        raise KeyError("BUGSNAG_KEY não configurada: erros só vão para o log")
     handler = bugsnag_handler(key=config.bugsnag_key, version=config.version, stage=config.stage)
 except Exception as error:
-    logger.warning(error)
+    logger.info(error)
 else:
     logger.addHandler(handler)

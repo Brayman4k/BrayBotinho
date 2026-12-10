@@ -255,6 +255,10 @@ class BrayBotinho(Bot):
             await self.join_channel(channel)
 
     async def close(self, **options: Any) -> None:
+        # a TwitchIO chama o close duas vezes ao desligar (no fim do start e ao sair do "async with")
+        if getattr(self, "_closed_once", False):
+            return
+        self._closed_once = True
         if self._check_channels_started:
             self.check_channels.cancel()
             self._check_channels_started = False

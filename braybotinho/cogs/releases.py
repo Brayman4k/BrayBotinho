@@ -33,9 +33,8 @@ def top_size() -> int:
 
 
 def site_link(path: str) -> str:
-    # as listas de lançamentos ainda não têm página no site (dependem das APIs de jogos e filmes),
-    # então o link fica desligado até elas existirem
-    return ""
+    """Final das mensagens: o link da lista completa em /lancamentos/<tipo> (vazio sem SITE_URL)."""
+    return f" | lista completa: {config.site_url.rstrip('/')}/{path}" if config.site_url else ""
 
 
 class Releases(Cog):
@@ -108,7 +107,7 @@ class Releases(Cog):
         if not games:
             return await ctx.reply(f"não achei nenhum lançamento de jogo {'na semana que vem' if offset else 'nesta semana'}")
         entries = " | ".join(f"{game['name']} ({self.day(game['first_release_date'])})" for game in games)
-        return await ctx.reply(f"lançamentos {week}: {entries} 🎮{site_link('jogos/lancamentos' + ('?semana=proxima' if offset else ''))}")
+        return await ctx.reply(f"lançamentos {week}: {entries} 🎮{site_link('lancamentos/jogos' + ('?semana=proxima' if offset else ''))}")
 
     @helper("veja os jogos mais bem avaliados da semana, do mês ou do ano")
     @usage("para usar: %topjogos <semana|mes|ano>")
@@ -128,7 +127,7 @@ class Releases(Cog):
         entries = " | ".join(
             f"{i}º {game['name']} ({round(game['total_rating'])})" for i, game in enumerate(games, start=1)
         )
-        return await ctx.reply(f"jogos mais bem avaliados {label}: {entries} 🏆{site_link(f'jogos/top?periodo={period}')}")
+        return await ctx.reply(f"jogos mais bem avaliados {label}: {entries} 🏆{site_link('lancamentos/topjogos' + ('' if period == 'semana' else f'?periodo={period}'))}")
 
 
     @staticmethod
@@ -151,7 +150,7 @@ class Releases(Cog):
         if not movies:
             return await ctx.reply(f"não achei nenhuma estreia nos cinemas {'na semana que vem' if offset else 'nesta semana'}")
         entries = " | ".join(f"{movie['title']} ({self.movie_day(movie.get('release_date'))})" for movie in movies)
-        return await ctx.reply(f"estreias {week} nos cinemas: {entries} 🎬{site_link('filmes/estreias' + ('?semana=proxima' if offset else ''))}")
+        return await ctx.reply(f"estreias {week} nos cinemas: {entries} 🎬{site_link('lancamentos/filmes' + ('?semana=proxima' if offset else ''))}")
 
     @helper("veja os filmes mais bem avaliados da semana, do mês ou do ano")
     @usage("para usar: %topfilmes <semana|mes|ano>")
@@ -173,7 +172,7 @@ class Releases(Cog):
         entries = " | ".join(
             f"{i}º {movie['title']} ({movie['vote_average']:.1f})" for i, movie in enumerate(movies, start=1)
         )
-        return await ctx.reply(f"filmes mais bem avaliados {label}: {entries} 🏆{site_link(f'filmes/top?periodo={period}')}")
+        return await ctx.reply(f"filmes mais bem avaliados {label}: {entries} 🏆{site_link('lancamentos/topfilmes' + ('' if period == 'semana' else f'?periodo={period}'))}")
 
 
     @staticmethod
@@ -207,7 +206,7 @@ class Releases(Cog):
             return await ctx.reply(f"não tem nenhum jogo de graça{where} agora")
         single_store = platform in ("steam", "epic", "gog", "itch")
         entries = " | ".join(self.free_game(game, show_store=not single_store) for game in games)
-        return await ctx.reply(f"jogos de graça{where} agora: {entries} 🎁{site_link('jogos/gratis')}")
+        return await ctx.reply(f"jogos de graça{where} agora: {entries} 🎁{site_link('lancamentos/gratis' + (f'?loja={platform}' if platform in ('steam', 'epic', 'gog', 'itch', 'celular', 'console') else ''))}")
 
 
     @staticmethod
@@ -263,7 +262,7 @@ class Releases(Cog):
         entries = " | ".join(
             f"{i}º {self.anime_title(a)} ({a['averageScore']})" for i, a in enumerate(animes, start=1)
         )
-        path = "animes/top" + ("" if label == "da temporada" else f"?periodo={'ano' if label == 'do ano' else 'geral'}")
+        path = "lancamentos/animes" + ("" if label == "da temporada" else f"?periodo={'ano' if label == 'do ano' else 'geral'}")
         return await ctx.reply(f"animes mais bem avaliados {label}: {entries} 🏆{site_link(path)}")
 
 

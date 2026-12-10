@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.27.0")
+    version = (os.environ.get("VERSION") or "0.28.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]

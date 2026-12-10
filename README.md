@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.28.0 (10/12/2026): páginas de lançamentos e desligamento limpo
+
+- **[Lançamentos no site](https://braybotinho.com.br/lancamentos/jogos)**: jogos da semana (e da próxima), top jogos, estreias nos cinemas, top filmes, jogos grátis por loja e top animes, com até 20 itens e link para cada um. As listas são atualizadas de hora em hora pelo `scripts/site_data.py lancamentos`.
+- `%jogos`, `%topjogos`, `%filmes`, `%topfilmes`, `%jogosgratis` e `%topanime` continuam com o top 5 no chat e agora terminam com o link da lista completa.
+- O bot desliga sem erros: a conexão do Genius agora é fechada, o Bugsnag só liga com `BUGSNAG_KEY` e o desligamento não roda duas vezes.
+
 ### v0.27.0 (10/12/2026): dados salvos, previsão do tempo e paradas do mundo
 
 - **`%saveteam`** (atalhos `%settime`, `%setteam`, `%savetime`, `%salvartime`, `%definirtime`): salve o seu time do coração e o `%time` (ou `%meutime`) sem nada mostra como ele está.

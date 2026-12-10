@@ -251,3 +251,19 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .cmd__exemplos li { display: grid; gap: var(--space-3xs); }
 .cmd__exemplos li span { color: var(--color-muted); }
 .cmd__exemplos .uso { justify-self: start; }
+
+/* lançamentos: listas por data não mostram posição; nomes viram links */
+.placar__lista--sem-posicao .placar__linha::before { content: none; }
+.placar__lista--sem-posicao .placar__linha { font-size: var(--text-md); }
+a.placar__nome { color: var(--color-ink); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a.placar__nome:hover { color: var(--color-accent); }
+a.placar__nome:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 4px; }
+.placar__lista--lanc .placar__valor { white-space: normal; text-align: right; }
+@media (max-width: 40rem) {
+  /* no celular, o detalhe (data, loja, preço) desce para baixo do nome */
+  .placar__lista--lanc .placar__linha { flex-wrap: wrap; row-gap: var(--space-3xs); }
+  .placar__lista--lanc .placar__nome { flex-basis: calc(100% - 3em); }
+  .placar__lista--lanc .placar__valor { flex-basis: 100%; text-align: left; padding-left: calc(2.5em + var(--space-md)); font-size: var(--text-sm); }
+  .placar__lista--lanc.placar__lista--sem-posicao .placar__nome { flex-basis: 100%; }
+  .placar__lista--lanc.placar__lista--sem-posicao .placar__valor { padding-left: 0; }
+}

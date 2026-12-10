@@ -34,7 +34,7 @@ class Genius:
         )
 
     async def close(self) -> None:
-        pass
+        await self.session.close()
 
     async def get_lyrics(self, *, title: str, artist: str) -> dict:
         async with self.session.get(

@@ -14,4 +14,5 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logger.warning("bot encerrado pelo teclado")
+        # o systemd para o bot com SIGINT (KillSignal=SIGINT), que chega aqui como KeyboardInterrupt
+        logger.info("bot encerrado")

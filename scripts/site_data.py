@@ -118,5 +118,118 @@ def apoio() -> None:
     write("apoio.json", {"pix": config.support_pix, "link": config.support_url})
 
 
+def lancamentos() -> None:
+    """Listas completas dos comandos de lançamentos (top 20), para as páginas /lancamentos/<tipo> do site.
+
+    Roda de hora em hora (braybotinho-lancamentos.timer): as APIs mudam devagar e algumas têm limite de uso.
+    Cada lista que falhar fica de fora, sem derrubar as outras.
+    """
+    import asyncio
+    import logging
+    from datetime import datetime, timedelta
+
+    from braybotinho.cogs.releases import MOVIE_MIN_VOTES, PERIODS, Releases
+    from braybotinho.ext.config import config
+    from braybotinho.services.anilist import AniList, season_of
+    from braybotinho.services.gamerpower import PLATFORMS, GamerPower
+    from braybotinho.services.igdb import IGDB
+    from braybotinho.services.tmdb import TMDB
+
+    LIMITE_LISTA = 20
+    log = logging.getLogger("site_data")
+
+    def item(nome, detalhe="", link=""):
+        return {"nome": nome, "detalhe": detalhe, "link": link}
+
+    async def coletar() -> None:
+        igdb, tmdb = IGDB(client_id=config.client_id, secret=config.secret), TMDB(key=config.tmdb_key)
+        gamerpower, anilist = GamerPower(), AniList()
+        agora = datetime.now().strftime("%Y-%m-%dT%H:%M")
+
+        async def tentar(nome, coro):
+            try:
+                return await coro
+            except Exception as erro:  # uma API fora do ar não derruba as outras listas
+                log.warning(f"lançamentos: {nome} falhou ({type(erro).__name__}: {erro})")
+                return None
+
+        try:
+            # jogos da semana (e da próxima)
+            listas = {}
+            for chave, offset in (("esta", 0), ("proxima", 1)):
+                inicio, fim = Releases.this_week(offset=offset)
+                jogos = await tentar(f"jogos {chave}", igdb.releases(start=int(inicio.timestamp()), end=int(fim.timestamp()), limit=LIMITE_LISTA))
+                if jogos is not None:
+                    listas[chave] = [item(j["name"], Releases.day(j["first_release_date"]), j.get("url", "")) for j in jogos]
+            if listas:
+                write("lancamentos/jogos.json", {"atualizado": agora, "listas": listas})
+
+            # jogos mais bem avaliados
+            listas = {}
+            for periodo, (_, minimo) in PERIODS.items():
+                inicio, fim = Releases.period(periodo)
+                jogos = await tentar(f"topjogos {periodo}", igdb.top_rated(start=int(inicio.timestamp()), end=int(fim.timestamp()), min_ratings=minimo, limit=LIMITE_LISTA))
+                if jogos is not None:
+                    listas[periodo] = [item(j["name"], f"nota {round(j['total_rating'])}", j.get("url", "")) for j in jogos]
+            if listas:
+                write("lancamentos/topjogos.json", {"atualizado": agora, "listas": listas})
+
+            if config.tmdb_key:
+                filme_link = "https://www.themoviedb.org/movie/{}"
+                listas = {}
+                for chave, offset in (("esta", 0), ("proxima", 1)):
+                    inicio, fim = Releases.this_week(offset=offset)
+                    filmes = await tentar(f"filmes {chave}", tmdb.releases(start=inicio.date(), end=(fim - timedelta(days=1)).date(), limit=LIMITE_LISTA))
+                    if filmes is not None:
+                        listas[chave] = [item(f["title"], Releases.movie_day(f.get("release_date")), filme_link.format(f["id"])) for f in filmes]
+                if listas:
+                    write("lancamentos/filmes.json", {"atualizado": agora, "listas": listas})
+
+                listas = {}
+                for periodo in PERIODS:
+                    inicio, fim = Releases.period(periodo)
+                    filmes = await tentar(f"topfilmes {periodo}", tmdb.top_rated(start=inicio.date(), end=fim.date(), min_votes=MOVIE_MIN_VOTES[periodo], limit=LIMITE_LISTA))
+                    if filmes is not None:
+                        listas[periodo] = [item(f["title"], f"nota {f['vote_average']:.1f}", filme_link.format(f["id"])) for f in filmes]
+                if listas:
+                    write("lancamentos/topfilmes.json", {"atualizado": agora, "listas": listas})
+
+            # jogos de graça, por loja
+            listas = {}
+            for plataforma in ("", "steam", "epic", "gog", "itch", "celular", "console"):
+                consulta, _ = PLATFORMS[plataforma]
+                jogos = await tentar(f"gratis {plataforma or 'lojas'}", gamerpower.giveaways(consulta, limit=LIMITE_LISTA))
+                if jogos is not None:
+                    unica = plataforma in ("steam", "epic", "gog", "itch")
+                    listas[plataforma or "lojas"] = [
+                        item(*(Releases.free_game(j, show_store=not unica).split(" (", 1) + [""])[:2], j.get("open_giveaway_url", ""))
+                        for j in jogos
+                    ]
+            if listas:
+                for lista in listas.values():
+                    for i in lista:
+                        i["detalhe"] = i["detalhe"].removesuffix(")")
+                write("lancamentos/gratis.json", {"atualizado": agora, "listas": listas})
+
+            # animes mais bem avaliados
+            hoje = Releases.now()
+            listas = {}
+            for periodo, kwargs in (
+                ("temporada", {"season": season_of(hoje.month), "year": hoje.year, "min_popularity": 1000}),
+                ("ano", {"year": hoje.year, "min_popularity": 5000}),
+                ("geral", {"min_popularity": 50000}),
+            ):
+                animes = await tentar(f"animes {periodo}", anilist.top(**kwargs, limit=LIMITE_LISTA))
+                if animes is not None:
+                    listas[periodo] = [item(Releases.anime_title(a), f"nota {a['averageScore']}", a.get("siteUrl", "")) for a in animes]
+            if listas:
+                write("lancamentos/animes.json", {"atualizado": agora, "listas": listas})
+        finally:
+            for api in (igdb, tmdb, gamerpower, anilist):
+                await api.close()
+
+    asyncio.run(coletar())
+
+
 if __name__ == "__main__":
-    {"comandos": comandos, "rankings": rankings, "apoio": apoio}[sys.argv[1]]()
+    {"comandos": comandos, "rankings": rankings, "apoio": apoio, "lancamentos": lancamentos}[sys.argv[1]]()
