@@ -33,6 +33,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 - O bot agora trata o sinal de parada do sistema e sai com código 0. Antes, todo reinício aparecia como falha no systemd, mesmo fechando tudo direito.
 - Nas páginas de lançamentos, só o nome do jogo, filme ou anime é link, não a linha inteira.
+- Os jogos das listas de lançamentos ganham um botão para a página na Steam, quando o jogo está lá (o dado vem do IGDB).
 
 ### v0.29.0 (10/12/2026): loja do Fortnite
 

@@ -138,8 +138,11 @@ def lancamentos() -> None:
     LIMITE_LISTA = 20
     log = logging.getLogger("site_data")
 
-    def item(nome, detalhe="", link=""):
-        return {"nome": nome, "detalhe": detalhe, "link": link}
+    def item(nome, detalhe="", link="", steam=""):
+        dados = {"nome": nome, "detalhe": detalhe, "link": link}
+        if steam:
+            dados["steam"] = steam
+        return dados
 
     async def coletar() -> None:
         igdb, tmdb = IGDB(client_id=config.client_id, secret=config.secret), TMDB(key=config.tmdb_key)
@@ -160,7 +163,7 @@ def lancamentos() -> None:
                 inicio, fim = Releases.this_week(offset=offset)
                 jogos = await tentar(f"jogos {chave}", igdb.releases(start=int(inicio.timestamp()), end=int(fim.timestamp()), limit=LIMITE_LISTA))
                 if jogos is not None:
-                    listas[chave] = [item(j["name"], Releases.day(j["first_release_date"]), j.get("url", "")) for j in jogos]
+                    listas[chave] = [item(j["name"], Releases.day(j["first_release_date"]), j.get("url", ""), IGDB.steam_url(j)) for j in jogos]
             if listas:
                 write("lancamentos/jogos.json", {"atualizado": agora, "listas": listas})
 
@@ -170,7 +173,7 @@ def lancamentos() -> None:
                 inicio, fim = Releases.period(periodo)
                 jogos = await tentar(f"topjogos {periodo}", igdb.top_rated(start=int(inicio.timestamp()), end=int(fim.timestamp()), min_ratings=minimo, limit=LIMITE_LISTA))
                 if jogos is not None:
-                    listas[periodo] = [item(j["name"], f"nota {round(j['total_rating'])}", j.get("url", "")) for j in jogos]
+                    listas[periodo] = [item(j["name"], f"nota {round(j['total_rating'])}", j.get("url", ""), IGDB.steam_url(j)) for j in jogos]
             if listas:
                 write("lancamentos/topjogos.json", {"atualizado": agora, "listas": listas})
 

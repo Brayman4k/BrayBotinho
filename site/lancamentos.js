@@ -75,6 +75,12 @@ async function desenhar() {
       a.href = i.link; a.target = "_blank"; a.rel = "noopener";
       nome.append(a);
     }
+    if (i.steam) {
+      const steam = el("a", "placar__loja", "Steam");
+      steam.href = i.steam; steam.target = "_blank"; steam.rel = "noopener";
+      steam.setAttribute("aria-label", `${i.nome} na Steam`);
+      nome.append(" ", steam);
+    }
     li.append(nome, el("span", "placar__valor", i.detalhe));
     return li;
   }) : [el("li", "placar__vazio", "Nada por aqui agora. Volte mais tarde.")]));

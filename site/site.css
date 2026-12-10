@@ -280,3 +280,6 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .loja__antigo { color: var(--color-muted); font-weight: 400; font-size: var(--text-sm); }
 @media (max-width: 40rem) { .loja { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); } }
 .loja__valor { white-space: nowrap; }
+.placar__loja { display: inline-block; margin-left: var(--space-2xs); padding: 0 var(--space-xs); border-radius: var(--radius-pill); background: var(--color-slot); color: var(--color-ink); font-size: var(--text-xs); font-weight: 700; line-height: 1.8; text-decoration: none; white-space: nowrap; vertical-align: 0.15em; transition: background-color var(--dur-micro) var(--ease-out); }
+.placar__loja:hover { background: var(--color-lilac); }
+.placar__loja:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }

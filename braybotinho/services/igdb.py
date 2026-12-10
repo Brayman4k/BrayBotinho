@@ -53,7 +53,7 @@ class IGDB:
         """Jogos lançados entre `start` e `end` (timestamps), os mais aguardados primeiro."""
         return await self.query(
             "games",
-            f"fields name,first_release_date,hypes,url; "
+            f"fields name,first_release_date,hypes,url,websites.url; "
             f"where first_release_date >= {start} & first_release_date < {end} "
             f"& game_type = {GAME_TYPES} & version_parent = null; "
             f"sort hypes desc; limit {limit};",
@@ -63,8 +63,17 @@ class IGDB:
         """Jogos lançados entre `start` e `end` com pelo menos `min_ratings` avaliações, pela nota (0 a 100)."""
         return await self.query(
             "games",
-            f"fields name,first_release_date,total_rating,total_rating_count,url; "
+            f"fields name,first_release_date,total_rating,total_rating_count,url,websites.url; "
             f"where first_release_date >= {start} & first_release_date < {end} "
             f"& total_rating_count >= {min_ratings} & game_type = {GAME_TYPES} & version_parent = null; "
             f"sort total_rating desc; limit {limit};",
         )
+
+    @staticmethod
+    def steam_url(game: dict) -> str:
+        """A página do jogo na Steam, quando o IGDB tem (vem em websites.url)."""
+        for site in game.get("websites") or []:
+            url = site.get("url", "") if isinstance(site, dict) else ""
+            if url.startswith("https://store.steampowered.com/app/"):
+                return url
+        return ""
