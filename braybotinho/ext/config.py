@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.31.1")
+    version = (os.environ.get("VERSION") or "0.32.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -54,6 +54,8 @@ class Config:
     # %apoiar: chave Pix (de preferência a aleatória, para não expor e-mail, CPF ou telefone) e/ou link de doação
     support_pix = (os.environ.get("SUPPORT_PIX") or "").strip()
     support_url = (os.environ.get("SUPPORT_URL") or "").strip()
+    # selo de Chat Bot: envia com o token do app onde a Twitch deixa (CHAT_BADGE=0 desliga)
+    chat_badge = (os.environ.get("CHAT_BADGE") or "1").strip() not in ("0", "false", "nao", "não")
     # link ou e-mail de contato que a Wikimedia exige na identificação do bot (%wiki, %hoje)
     bot_contact = (os.environ.get("BOT_CONTACT") or "")
     witai_duration_key = (os.environ.get("WITAI_DURATION_KEY") or "")

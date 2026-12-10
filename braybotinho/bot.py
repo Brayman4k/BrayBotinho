@@ -42,6 +42,7 @@ BOT_SCOPES = " ".join([
 INVISIBLE = re.compile("[" + "".join(map(chr, (0x034F, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xE0000))) + "]")
 DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
 RECENT_CHATTERS_MAX = 500  # por canal
+NO_BADGE_RETRY = 3600  # depois de a Twitch recusar o token do app num canal, quanto tempo esperar para tentar de novo
 ACTIVITY_FLUSH_SECONDS = 5  # de quanto em quanto tempo a atividade do chat é gravada no banco
 
 
@@ -71,6 +72,7 @@ class BrayBotinho(Bot):
         self._flush_activity_started = False
         # Fila de envio por canal: a Twitch devolve 429 se o bot (sem moderador) fala rápido demais.
         self._send_locks: dict[str, asyncio.Lock] = {}
+        self._no_badge_until: dict[str, float] = {}  # canais onde a Twitch recusou o token do app (sem selo)
         self._last_sent: dict[str, float] = {}
         # canal -> {id do usuário: (nome, horário)}, só em memória
         self.recent_chatters: dict[str, dict[str, tuple[str, float]]] = {}
@@ -122,7 +124,9 @@ class BrayBotinho(Bot):
     async def send_chat(self, broadcaster: twitchio.PartialUser, content: str, *, reply_to: Optional[str] = None) -> Any:
         """Envia uma mensagem respeitando um intervalo mínimo por canal e tentando de novo uma vez após 429.
 
-        Usa o token de usuário do bot (basta `user:write:chat`, sem autorização do streamer).
+        Tenta primeiro o token do app: é ele que dá o selo de Chat Bot, e a Twitch aceita onde o bot é
+        moderador (ou o streamer autorizou `channel:bot`). Se recusar, usa o token de usuário do bot,
+        que funciona em qualquer canal, e só volta a tentar o do app naquele canal depois de uma hora.
         """
         key = str(broadcaster.id)
         lock = self._send_locks.setdefault(key, asyncio.Lock())
@@ -132,9 +136,7 @@ class BrayBotinho(Bot):
                 if wait > 0:
                     await asyncio.sleep(wait)
                 try:
-                    return await broadcaster.send_message(
-                        content, sender=self.bot_id, token_for=self.bot_id, reply_to_message_id=reply_to
-                    )
+                    return await self._send_with_badge(broadcaster, content, reply_to)
                 except twitchio.MessageRejectedError as error:
                     # A Twitch recusa a mesma mensagem repetida em menos de 30s; um caractere
                     # invisível no final faz ela passar (o mesmo truque dos clientes de chat).
@@ -148,6 +150,24 @@ class BrayBotinho(Bot):
                     await asyncio.sleep(2)
                 finally:
                     self._last_sent[key] = asyncio.get_running_loop().time()
+
+    async def _send_with_badge(self, broadcaster: twitchio.PartialUser, content: str, reply_to: Optional[str]) -> Any:
+        key = str(broadcaster.id)
+        now = asyncio.get_running_loop().time()
+        # no próprio canal o selo nunca aparece (o dono do canal não ganha selo), então nem tenta
+        use_app = config.chat_badge and key != str(self.bot_id) and self._no_badge_until.get(key, 0.0) <= now
+        if use_app:
+            try:
+                return await broadcaster.send_message(content, sender=self.bot_id, token_for=None, reply_to_message_id=reply_to)
+            except twitchio.HTTPException as error:
+                if error.status == 429:  # limite de mensagens: quem trata é o send_chat
+                    raise
+                # 403 é o normal onde o bot não é moderador; qualquer outra recusa também cai no token de usuário,
+                # para a mensagem nunca se perder por causa do selo
+                if key not in self._no_badge_until:
+                    logger.info(f"sem selo de Chat Bot em {broadcaster.name or key} ({error.status}): usando o token de usuário")
+                self._no_badge_until[key] = now + NO_BADGE_RETRY
+        return await broadcaster.send_message(content, sender=self.bot_id, token_for=self.bot_id, reply_to_message_id=reply_to)
 
     def remember_chatter(self, payload: twitchio.ChatMessage) -> None:
         """Guarda em memória quem falou em cada chat nos últimos minutos (usado pelo %tinder)."""

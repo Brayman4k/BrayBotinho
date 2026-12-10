@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.32.0 (10/12/2026): selo de Chat Bot
+
+- O bot tenta falar com o token do aplicativo, que dá o **selo de Chat Bot** da Twitch. Ele aparece nos canais onde o bot é moderador (ou onde o streamer autorizou `channel:bot`).
+- Onde a Twitch recusa, o bot volta a falar como antes, com o token de usuário, e só tenta de novo naquele canal uma hora depois. Nenhuma mensagem se perde por causa do selo. No canal do próprio bot o selo nunca aparece, então lá ele nem tenta.
+- `CHAT_BADGE=0` no `.env` desliga a tentativa.
+
 ### v0.31.1 (10/12/2026): desligamento sem falha, de verdade
 
 - A causa do "status=1" em todo reinício era o servidor web interno da TwitchIO, que sai com `GracefulExit` (código 1) ao receber o sinal de parada. Agora isso conta como saída normal.
