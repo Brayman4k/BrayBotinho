@@ -17,6 +17,15 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.13.0 (10/12/2026): Harry Potter e Star Wars
+
+- **`%chapeu`** (`%chapéu`): quiz do Chapéu Seletor. São 4 perguntas sorteadas de 8, com respostas embaralhadas, e você responde com o número. A casa fica salva, e `%chapeu refazer` faz o quiz de novo.
+- **`%casas`**: quantas pessoas do canal estão em cada casa. Com `geral`, mostra todos os canais.
+- **`%hp <personagem>`**: casa, origem, patrono, varinha e ator, tudo em português. Também entende nomes da tradução brasileira, como Edwiges, Bichento e Almofadinhas.
+- **`%feitico`** (`%feitiço`): um feitiço aleatório ou procurado pelo nome, com a descrição traduzida (77 feitiços).
+- **`%sw <personagem>`** (`%starwars`): espécie, planeta natal, altura, ano de nascimento e episódios (I a VI).
+- **`%sabre`** (`%sabredeluz`): a cor do sabre de luz de alguém. Cada pessoa tem sempre a mesma cor, e as raras (roxo, branco, laranja e o Sabre Negro) aparecem menos.
+
 ### v0.12.0 (10/12/2026): nomes, Marvel e gatinhos
 
 - **`%nome <nome>`**: quantas pessoas no Brasil têm o nome, em que década ele bombou e quantos são homens e mulheres (Censo 2010 do IBGE).
@@ -166,6 +175,8 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**IBGE**](https://servicodados.ibge.gov.br/api/docs/nomes): nomes do Censo 2010 (`%nome`, `%topnomes`), sem chave
 - [**When is the next MCU film**](https://www.whenisthenextmcufilm.com/): próxima estreia da Marvel (`%marvel`), sem chave
 - [**Cataas**](https://cataas.com/): fotos de gatos (`%gato`), sem chave
+- [**HP-API**](https://hp-api.onrender.com/): personagens de Harry Potter (`%hp`), sem chave
+- [**SWAPI**](https://swapi.info/): personagens de Star Wars (`%sw`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 

@@ -47,6 +47,19 @@ Participe de um mini RPG com os outros usuários, escolha sua classe e aumente s
 | `%level` | `%lvl` | veja qual o seu level (ou de alguém) e outras estatísticas da dungeon <br>_uso: %level <nome_do_usuario|autor>_ |
 | `%rank` | `%rankdungeon`, `%topdungeon` | saiba quais são os melhores jogadores da dungeon <br>_uso: %rank <nivel|vitorias>_ |
 
+## Fandoms
+
+Harry Potter e Star Wars: personagens, feitiços, o Chapéu Seletor e sabres de luz
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%casas` | `%casa`, `%hogwarts`, `%rankcasas` | veja quantas pessoas do canal (ou de todos os canais) estão em cada casa de Hogwarts <br>_uso: %casas <geral>_ |
+| `%chapeu` | `%chapeuseletor`, `%chapéu`, `%chapéuseletor`, `%sorting` | faça o quiz do Chapéu Seletor e descubra sua casa de Hogwarts <br>_uso: %chapeu (ou %chapeu refazer, para fazer de novo)_ |
+| `%feitico` | `%feiticos`, `%feitiço`, `%feitiços`, `%spell` | receba um feitiço de Harry Potter e o que ele faz (ou procure um pelo nome) <br>_uso: %feitico <nome do feitiço>_ |
+| `%hp` | `%harrypotter`, `%potter` | veja casa, patrono, varinha e ator de um personagem de Harry Potter <br>_uso: %hp <personagem>_ |
+| `%sabre` | `%lightsaber`, `%sabredeluz` | descubra a cor do sabre de luz de alguém <br>_uso: %sabre <nome_do_usuario|autor>_ |
+| `%sw` | `%starwars` | veja espécie, planeta natal e episódios de um personagem de Star Wars <br>_uso: %sw <personagem>_ |
+
 ## Interação
 
 Comandos divertidos para interagir com outros usuários

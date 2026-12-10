@@ -135,6 +135,14 @@ CREATE TABLE IF NOT EXISTS ranking_participants (
     PRIMARY KEY (kind, user_id)
 );
 
+-- casa de Hogwarts escolhida pelo quiz do %chapeu (channel: onde fez o quiz)
+CREATE TABLE IF NOT EXISTS hogwarts_houses (
+    user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    house       TEXT NOT NULL,
+    channel     TEXT NOT NULL DEFAULT '',
+    created_on  TEXT NOT NULL
+);
+
 -- em qual canal cada um usou o comando (o ranking padrão é o do canal; "geral" usa a tabela acima)
 CREATE TABLE IF NOT EXISTS ranking_channel_participants (
     kind        TEXT NOT NULL,

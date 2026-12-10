@@ -1,0 +1,77 @@
+Aberto|abre portas trancadas
+Accio|convoca objetos até você
+Aguamenti|faz sair água da varinha
+Alohomora|destranca objetos
+Anapneo|desobstrui as vias respiratórias de alguém
+Aparecium|revela mensagens escritas em segredo
+Aparatar|transporta o bruxo na hora para outro lugar, sem precisar falar nada (desaparatar é o contrário)
+Ascendio|lança alguém para o alto
+Avada Kedavra|a Maldição da Morte, o feitiço mais maligno do mundo bruxo e uma das três Maldições Imperdoáveis; Harry Potter é o único bruxo conhecido que sobreviveu a ela
+Avis|conjura um pequeno bando de pássaros
+Azaração do Bicho-Papão|transforma a meleca do alvo em morcegos
+Bombarda|provoca uma explosão
+Brackium Emendo|cura ossos quebrados
+Capacious Extremis|o Feitiço Indetectável de Extensão, que aumenta muito o espaço por dentro de um objeto sem mudar nada por fora
+Confundo|o Feitiço Confundus, que deixa o alvo confuso
+Maldição Conjuntivite|ataca os olhos e a visão do alvo
+Crinus Muto|muda a cor e o estilo do cabelo
+Crucio|uma das três Maldições Imperdoáveis, causa uma dor insuportável no alvo
+Diffindo|corta um objeto com precisão
+Feitiço da Desilusão|faz o alvo ficar com a aparência do que está ao redor, como um camaleão
+Desaparatar|transporta o bruxo na hora para longe dali, sem precisar falar nada (aparatar é o contrário)
+Engorgio|faz o objeto crescer rapidamente
+Episkey|cura ferimentos leves
+Expecto Patronum|o Feitiço do Patrono, uma projeção de esperança e felicidade que afasta os Dementadores; o Patrono corpóreo tem a forma de um animal, e Harry conjurou o seu aos 13 anos
+Erecto|ergue uma estrutura, como uma barraca
+Evanesco|faz objetos desaparecerem
+Expelliarmus|faz o oponente largar o que estiver segurando
+Ferula|conjura talas e ataduras para ferimentos
+Feitiço Fidelius|esconde um segredo na alma de um "Fiel do Segredo"; um lugar escondido assim fica impossível de achar
+Fogomaldito|conjura chamas enormes, encantadas e destrutivas
+Finite Incantatem|contrafeitiço geral que desfaz feitiços já lançados
+Furnunculus|cobre o alvo de furúnculos e espinhas
+Geminio|duplica objetos
+Glisseo|transforma uma escada num escorregador
+Homenum Revelio|revela se tem mais alguém por perto
+Feitiço Homúnculo|mostra num pergaminho quem a pessoa é e onde ela está; foi usado para criar o Mapa do Maroto
+Immobulus|imobiliza seres vivos
+Impedimenta|azaração que deixa o alvo mais lento por um tempo
+Incarcerous|conjura cordas que amarram o alvo
+Imperio|uma das três Maldições Imperdoáveis, coloca o alvo sob controle total de quem lançou
+Impervius|deixa um objeto à prova d'água
+Incendio|conjura fogo
+Langlock|gruda a língua do alvo no céu da boca
+Legilimens|invade e vasculha a mente de outra pessoa
+Levicorpus|deixa o alvo pendurado no ar pelo tornozelo
+Locomotor Mortis|a Maldição do Trava-Pernas, que prende as pernas do alvo
+Lumos|acende a ponta da varinha
+Morsmordre|conjura a Marca Negra de Voldemort no céu
+Mucus ad Nauseam|provoca um resfriado com o nariz escorrendo sem parar
+Abaffiato|enche o ouvido de quem está por perto com um zumbido, para ninguém ouvir a conversa
+Nox|apaga a luz do Lumos
+Obliviate|apaga a memória do alvo
+Obscuro|conjura uma venda nos olhos do alvo
+Oculus Reparo|conserta óculos
+Oppugno|manda um objeto ou alguém atacar a vítima
+Petrificus Totalus|congela o corpo do alvo por um tempo, como uma estátua
+Periculum|solta faíscas vermelhas, como um sinalizador
+Piertotum Locomotor|dá vida a estátuas e objetos
+Feitiço de Proteu|liga objetos entre si, para se comunicar a distância
+Protego|cria um escudo invisível que protege contra feitiços e objetos (menos a Maldição da Morte)
+Reducto|explode o alvo em pedaços
+Reducio|faz um objeto aumentado voltar ao tamanho normal
+Rennervate|acorda ou reanima o alvo
+Reparifarge|cura males mágicos, como envenenamento ou paralisia
+Reparo|conserta objetos quebrados
+Rictusempra|desarma o oponente com cócegas
+Riddikulus|derrota o bicho-papão, deixando a forma assustadora dele engraçada
+Scourgify|limpa objetos
+Sectumsempra|abre cortes profundos no alvo
+Serpensortia|conjura uma cobra viva
+Silencio|deixa o alvo sem voz
+Sonorus|amplifica a voz do bruxo
+Spongify|deixa o alvo macio como uma esponja
+Estupefaça|o Feitiço Estuporante, que deixa o alvo desacordado
+Tarantallegra|faz as pernas do alvo dançarem sem parar
+Voto Perpétuo|um contrato mágico: quem quebrar o voto morre
+Wingardium Leviosa|faz um objeto flutuar; mas lembre do que a Hermione disse: é Leviô-sa, e não Levio-sá
