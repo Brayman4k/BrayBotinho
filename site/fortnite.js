@@ -15,6 +15,13 @@ const vbucks = (n) => `${n.toLocaleString("pt-BR")} V-Bucks`;
 const dia = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "");
 let loja = null;
 
+// os itens aparecem em lotes: a lista inteira é filtrada e ordenada, mas só um lote vira cartão por vez;
+// o próximo entra quando a rolagem chega perto do fim (ou pelo botão "Mostrar mais")
+const POR_LOTE = 48;
+let lista = [];
+let mostrados = 0;
+let observador = null;
+
 // ordenações do campo "Ordenar por"; o desempate é sempre pelo nome
 const nome_az = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
 const ORDENS = {
@@ -71,7 +78,20 @@ function desenhar() {
   if (busca) q.set("busca", params.get("busca"));
   history.replaceState(null, "", `/fortnite${q.toString() ? "?" + q : ""}`);
   $("#loja-total").textContent = itens.length ? `${itens.length} ${itens.length === 1 ? "item" : "itens"}` : "Nenhum item com esse nome na loja de hoje.";
-  $("#loja-itens").replaceChildren(...itens.map(cartao));
+  lista = itens;
+  mostrados = 0;
+  $("#loja-itens").replaceChildren();
+  mais();
+}
+
+function mais() {
+  const lote = lista.slice(mostrados, mostrados + POR_LOTE);
+  mostrados += lote.length;
+  $("#loja-itens").append(...lote.map(cartao));
+  const resto = lista.length - mostrados;
+  const botao = $("#loja-mais");
+  botao.hidden = resto <= 0;
+  botao.textContent = `Mostrar mais ${Math.min(resto, POR_LOTE)} de ${resto}`;
 }
 
 async function iniciar() {
@@ -92,6 +112,14 @@ async function iniciar() {
     clearTimeout(espera);
     espera = setTimeout(() => { campo.value ? params.set("busca", campo.value) : params.delete("busca"); desenhar(); }, 150);
   });
+  $("#loja-mais").addEventListener("click", mais);
+  if ("IntersectionObserver" in window) {
+    // carrega o próximo lote antes de chegar ao fim, para a rolagem não parar
+    observador = new IntersectionObserver((vistos) => {
+      if (vistos.some((v) => v.isIntersecting) && mostrados < lista.length) mais();
+    }, { rootMargin: "800px 0px" });
+    observador.observe($("#loja-mais"));
+  }
   desenhar();
 }
 
