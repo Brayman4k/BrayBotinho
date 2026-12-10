@@ -54,8 +54,11 @@ Futebol, música, Wikipédia, dicionário, DDD, lua, Steam e Minecraft
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%brasileirao` | `%brasileirão`, `%seriea`, `%sériea`, `%tabela` | veja o topo (ou a zona de rebaixamento) da tabela do Brasileirão <br>_uso: %brasileirao <z4>_ |
+| `%champions` | `%championsleague`, `%ligadoscampeoes`, `%ucl` | veja o campeão, os próximos jogos ou os últimos resultados da Champions League |
 | `%ddd` | - | veja de que estado e de quais cidades é um DDD <br>_uso: %ddd <número>_ |
 | `%hoje` | `%historia`, `%história`, `%hojenahistoria`, `%hojenahistória`, `%nestedia` | descubra algo que aconteceu num dia como hoje na história |
+| `%libertadores` | `%copalibertadores`, `%liberta` | veja o campeão, os próximos jogos ou os últimos resultados da Libertadores |
+| `%liga` | `%campeonato`, `%tabelaeuropa` | veja o topo da tabela de um campeonato europeu <br>_uso: %liga <premier|laliga|seriea|bundesliga|ligue1|portugal|eredivisie|champions>_ |
 | `%lua` | `%fasedalua`, `%luacheia` | veja a fase da lua hoje |
 | `%mc` | `%minecraft`, `%servidormc` | veja se um servidor de Minecraft está online e quantos jogadores tem <br>_uso: %mc <endereço do servidor> <bedrock>_ |
 | `%musica` | `%música`, `%som`, `%song` | procure uma música: artista, álbum, duração e link para ouvir <br>_uso: %musica <nome da música ou artista>_ |
@@ -145,6 +148,16 @@ Comandos gerais que contém informações básicas sobre o bot
 | `%site` | `%discord`, `%github`, `%twitter` | receba o link do site do Bot para mais informações |
 | `%suggest` | `%sugerir`, `%sugestao`, `%sugestão`, `%suggestion` | faça uma sugestão de recurso para o bot <br>_uso: %suggest <mensagem>_ |
 | `%uptime` | - | verifique há quanto tempo o bot está online |
+
+## Mundo
+
+Loterias, países e a hora pelo mundo
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%hora` | `%fuso`, `%horario`, `%horas`, `%horário` | veja que horas são agora em qualquer cidade do mundo <br>_uso: %hora <cidade>_ |
+| `%loteria` | `%loterias`, `%lotofacil`, `%lotofácil`, `%mega`, `%megasena`, `%milionaria`, `%quina` | veja o último resultado de uma loteria da Caixa <br>_uso: %loteria <megasena|lotofacil|quina|lotomania|duplasena|timemania|diadesorte|milionaria>_ |
+| `%pais` | `%country`, `%paises`, `%país`, `%países` | veja capital, continente, língua, moeda, área e população de um país <br>_uso: %pais <nome do país>_ |
 
 ## Perfil
 

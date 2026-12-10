@@ -82,6 +82,11 @@ class FootballData:
         table = next((s["table"] for s in data.get("standings", []) if s.get("type") == "TOTAL"), [])
         return data.get("season") or {}, table
 
+    async def matches(self, competition: str) -> list[dict]:
+        """Todos os jogos da temporada atual do campeonato, em ordem de data."""
+        data = await self.get(f"competitions/{competition}/matches")
+        return sorted(data.get("matches") or [], key=lambda match: match["utcDate"])
+
     async def team_matches(self, team_id: int, limit: int = 5) -> tuple[list[dict], Optional[dict]]:
         """(últimos `limit` jogos, próximo jogo) do time, num pedido só. ([], None) se estourar o limite da API."""
         try:

@@ -17,6 +17,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.18.0 (10/12/2026): loterias, países, hora pelo mundo e futebol europeu
+
+- **`%loteria`** (`%megasena`, `%lotofacil`, `%quina`, `%milionaria`): o último resultado das Loterias Caixa, se acumulou e a estimativa do próximo prêmio. Funciona com Mega-Sena, Lotofácil, Quina, Lotomania, Dupla Sena, Timemania, Dia de Sorte e +Milionária.
+- **`%pais <nome>`**: bandeira, capital, região, línguas, moeda, área e população, pela API de países do IBGE.
+- **`%hora <cidade>`** (`%fuso`): que horas são agora em qualquer cidade do mundo e a diferença para Brasília.
+- **`%libertadores`** e **`%champions`**: o campeão, os próximos jogos ou os últimos resultados.
+- **`%liga <campeonato>`**: o top 5 da Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Liga Portugal, Eredivisie, Championship ou da fase de liga da Champions.
+
 ### v0.17.0 (10/12/2026): times, dicionário, DDD, lua, Steam e Minecraft
 
 - **`%time <time>`** (`%clube`, `%meutime`): posição, pontos, campanha, saldo, os últimos 5 jogos e o próximo jogo de um time da Série A. Entende apelidos como mengão, verdão, timão, galo, furacão e fogão.
@@ -203,7 +211,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-apis/public-apis)):
 
-- [**Open-Meteo**](https://open-meteo.com/): clima (`%weather`/`%wt`), gratuito para uso não comercial
+- [**Open-Meteo**](https://open-meteo.com/): clima e busca de cidades (`%weather`/`%wt`, `%hora`), gratuito para uso não comercial
 - [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
 - [**GamerPower**](https://www.gamerpower.com/api-read): jogos de graça (`%jogosgratis`), sem chave
 - [**PokéAPI**](https://pokeapi.co/): Pokémon (`%pokemon`, `%quempokemon`), sem chave
@@ -215,13 +223,15 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**Cataas**](https://cataas.com/): fotos de gatos (`%gato`), sem chave
 - [**HP-API**](https://hp-api.onrender.com/): personagens de Harry Potter (`%hp`), sem chave
 - [**SWAPI**](https://swapi.info/): personagens de Star Wars (`%sw`), sem chave
-- [**football-data.org**](https://www.football-data.org/): tabela, Z4 e times do Brasileirão (`%brasileirao`, `%time`), com chave gratuita (`FOOTBALL_DATA_KEY` no `.env`)
+- [**football-data.org**](https://www.football-data.org/): Brasileirão, Libertadores, Champions e ligas europeias (`%brasileirao`, `%time`, `%libertadores`, `%champions`, `%liga`), com chave gratuita (`FOOTBALL_DATA_KEY` no `.env`)
 - [**TheSportsDB**](https://www.thesportsdb.com/): tabela do Brasileirão quando não há a chave do football-data.org, com a chave pública de teste
 - [**Deezer**](https://developers.deezer.com/api): músicas (`%topmusicas`, `%musica`), sem chave
 - [**Wikipédia**](https://pt.wikipedia.org/): resumos e "neste dia" (`%wiki`, `%hoje`), sem chave, mas com `BOT_CONTACT` no `.env`
 - [**Dicionário Aberto**](https://dicionario-aberto.net/): significados (`%significado`), sem chave
 - [**Steam**](https://store.steampowered.com/): preços em reais (`%steam`), API pública da loja, sem chave
 - [**mcstatus.io**](https://mcstatus.io/): servidores de Minecraft (`%mc`), sem chave
+- [**Loterias Caixa**](https://loterias.caixa.gov.br/): resultados das loterias (`%loteria`), API pública do portal, sem chave
+- [**IBGE Países**](https://servicodados.ibge.gov.br/api/docs/paises): países em português (`%pais`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 

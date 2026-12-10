@@ -88,8 +88,9 @@ class OpenMeteo:
     async def close(self) -> None:
         await self.session.close()
 
-    async def prediction(self, *, location: str) -> dict:
-        """`location`: "cidade" (no mundo todo, preferindo o Brasil) ou "cidade, código do país" (ex.: "Toledo, es")."""
+    async def place(self, location: str) -> dict:
+        """Lugar do buscador (name, country, country_code, timezone, latitude...). LookupError se não achar.
+        `location`: "cidade" (no mundo todo, preferindo o Brasil) ou "cidade, código do país" (ex.: "Toledo, es")."""
         name, _, country = (part.strip() for part in location.partition(","))
         name = ALIASES.get(name.lower(), name)
         params = {"name": name, "count": 10, "language": "pt"}
@@ -99,7 +100,11 @@ class OpenMeteo:
             places = (await response.json()).get("results") or []
         if not places:
             raise LookupError(f"lugar não encontrado: {location}")
-        place = pick_place(name, places)
+        return pick_place(name, places)
+
+    async def prediction(self, *, location: str) -> dict:
+        """Clima atual do lugar (veja `place` para o formato de `location`)."""
+        place = await self.place(location)
         async with self.session.get(
             "https://api.open-meteo.com/v1/forecast",
             params={
