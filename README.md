@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.10.1 (10/12/2026): semana que vem
+
+- **`%filmes proxima`** e **`%jogos proxima`** mostram as estreias e os lançamentos da semana que vem. Também aceitam `próxima semana` e `semana que vem`.
+
 ### v0.10.0 (10/12/2026): estreias de filmes
 
 - **`%filmes`** (`%estreias`, `%lancamentosfilmes`): filmes que estreiam nos cinemas do Brasil nesta semana, os mais populares primeiro (relançamentos de clássicos ficam de fora).
