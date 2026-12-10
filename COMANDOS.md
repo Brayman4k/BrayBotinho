@@ -78,6 +78,15 @@ Comandos para jogar no chat com outros usuários
 | `%longestword` | `%lw` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
 | `%mostword` | `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
 
+## Lançamentos
+
+Lançamentos e os mais bem avaliados de jogos
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%jogos` | `%lancamentosjogos` | veja os jogos que lançam nesta semana |
+| `%topjogos` | `%rankjogos` | veja os jogos mais bem avaliados da semana, do mês ou do ano <br>_uso: %topjogos <semana|mes|ano>_ |
+
 ## Miscelânea
 
 Comandos gerais que contém informações básicas sobre o bot

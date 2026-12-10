@@ -17,6 +17,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.9.0 (10/12/2026): lançamentos de jogos
+
+- **`%jogos`** (`%lancamentosjogos`): jogos que lançam nesta semana (segunda a domingo), os mais aguardados primeiro.
+- **`%topjogos`** (`%rankjogos`): jogos mais bem avaliados da semana (últimos 7 dias), do mês (últimos 30 dias) ou do ano (desde 1º de janeiro): `%topjogos`, `%topjogos mes`, `%topjogos ano`. A nota (0 a 100) junta crítica e jogadores; para entrar, o jogo precisa de pelo menos 1, 3 ou 20 avaliações, conforme o período.
+- Os dois usam o IGDB, que é da Twitch e funciona com o mesmo app do bot, sem chave nova. Como nos rankings, mostram 5 jogos no chat, ou 3 e o link quando houver site. Uso limitado a uma vez a cada 30 segundos por canal.
+
 ### v0.8.3 (10/12/2026): %dollar
 
 - **`%dollar`**: novo atalho do `%dolar`, com a grafia em inglês.
@@ -107,6 +113,7 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 
 - [**Open-Meteo**](https://open-meteo.com/): clima (`%weather`/`%wt`), gratuito para uso não comercial
 - [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
+- [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 
 Os lembretes com tempo e data (`%remind me in 2h ...`, `%remind me on amanhã às 10h ...`) são lidos pelo próprio bot, sem serviço externo.
