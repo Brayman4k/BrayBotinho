@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.21.0 (10/12/2026): %apoiar
+
+- **`%apoiar`** (`%apoio`, `%pix`, `%doar`, `%doacao`, `%donate`, `%contribuir`, `%apoie`): mostra como apoiar o projeto com uma doação. A chave Pix e o link de doação ficam no `.env` (`SUPPORT_PIX` e `SUPPORT_URL`). Enquanto nenhum dos dois estiver definido, o bot só agradece. Use a chave aleatória do Pix, porque ela aparece no chat para todo mundo.
+
 ### v0.20.2 (10/12/2026): %followage avisa quando o bot não é moderador
 
 - **`%followage`**: quando o bot não é moderador do canal, ele avisa que precisa ser e mostra o comando `/mod braybotinho`, em vez de dizer que a pessoa não segue o canal. A Twitch só mostra os follows de um canal para os moderadores dele.

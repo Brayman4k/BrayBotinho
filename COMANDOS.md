@@ -137,6 +137,7 @@ Comandos gerais que contém informações básicas sobre o bot
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
+| `%apoiar` | `%apoie`, `%apoio`, `%contribuir`, `%doacao`, `%doar`, `%doação`, `%donate`, `%pix` | saiba como apoiar o projeto do bot com uma doação |
 | `%botinfo` | `%bot`, `%info` | veja as principais informações sobre o bot |
 | `%bug` | - | reporte um bug que está ocorrendo no Bot <br>_uso: %bug <mensagem>_ |
 | `%help` | `%ajuda`, `%comandos`, `%commands` | receba o link da lista de comandos ou veja como utilizar um comando específico <br>_uso: %help <nome_do_comando>_ |

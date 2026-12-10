@@ -127,6 +127,23 @@ class Misc(Cog):
             f"me conectei ao seu chat! Para o {ctx.prefix}followage funcionar, me dê moderador: /mod {self.bot.nick}"
         )
 
+    @helper("saiba como apoiar o projeto do bot com uma doação")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["apoio", "pix", "doar", "doacao", "doação", "donate", "contribuir", "apoie"])
+    async def apoiar(self, ctx: Context) -> None:
+        if not (config.support_pix or config.support_url):
+            return await ctx.reply("ainda não há uma forma de apoiar o projeto, mas obrigado pela intenção! 💜")
+        ways = []
+        if config.support_pix:
+            ways.append(f"Pix: {config.support_pix}")
+        if config.support_url:
+            ways.append(config.support_url)
+        return await ctx.reply(
+            f"💜 o {self.bot.nick} é gratuito e independente. Se quiser ajudar a mantê-lo no ar: "
+            + " | ".join(ways)
+            + " (é opcional, e os comandos continuam iguais para todo mundo)"
+        )
+
     @helper("receba o link para adicionar o bot no seu chat")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
