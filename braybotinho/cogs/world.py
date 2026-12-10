@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -10,6 +11,7 @@ from braybotinho.services.memegen import POPULAR, Memegen
 from braybotinho.services.open_meteo import OpenMeteo
 from braybotinho.services.paises import Paises, flag
 
+MEMES_LIST = "https://github.com/Brayman4k/braybotinho/blob/main/MEMES.md"
 WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 
 
@@ -158,23 +160,24 @@ class World(Cog):
         return await ctx.reply(f"🕐 em {where} agora são {now:%H:%M} de {WEEKDAYS[now.weekday()]}{day}, {relative}")
 
     @helper("crie um meme com um modelo e o seu texto")
-    @usage("para usar: %meme <modelo> <texto de cima> | <texto de baixo>")
+    @usage("para usar: %meme <modelo> <texto de cima> / <texto de baixo>")
     @cooldown(rate=2, per=15, bucket=Bucket.member)
     @command(aliases=["memes", "memegen"])
     async def meme(self, ctx: Context, name: str = "", *, text: str = "") -> None:
         models = ", ".join(POPULAR)
         if not name:
             return await ctx.reply(
-                f"para usar: {ctx.prefix}meme <modelo> <texto de cima> | <texto de baixo>. "
-                f"Modelos: {models} (todos em https://memegen.link/#templates)"
+                f"para usar: {ctx.prefix}meme <modelo> <texto de cima> / <texto de baixo>. "
+                f"Alguns modelos: {models}. Lista completa: {MEMES_LIST}"
             )
         template = await self.memegen_api.template(name)
         if not template:
-            return await ctx.reply(f"não conheço o modelo \"{name}\". Alguns: {models}")
+            return await ctx.reply(f"não conheço o modelo \"{name}\". Lista completa: {MEMES_LIST}")
         template_id, line_count = template
-        lines = [line.strip() for line in text.split("|")] if text.strip() else []
+        # "/" ou "|" separam as linhas do meme
+        lines = [line.strip() for line in re.split(r"[|/]", text)] if text.strip() else []
         if not any(lines):
-            return await ctx.reply(f"faltou o texto: {ctx.prefix}meme {name} <texto de cima> | <texto de baixo>")
+            return await ctx.reply(f"faltou o texto: {ctx.prefix}meme {name} <texto de cima> / <texto de baixo>")
         if len(lines) > max(line_count, 1):  # junta o que sobrar na última linha
             lines = lines[: line_count - 1] + [" ".join(lines[line_count - 1:])]
         return await ctx.reply(f"🖼️ {self.memegen_api.url(template_id, lines)}")

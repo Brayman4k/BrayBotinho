@@ -17,6 +17,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.20.1 (10/12/2026): %meme com "/"
+
+- **`%meme`**: o `/` também separa as linhas de texto (`%meme drake estudar / jogar`), além do `|`.
+- A lista completa dos 209 modelos, com os apelidos em português, está em [MEMES.md](MEMES.md). O bot manda o link quando alguém usa um modelo que não existe.
+
 ### v0.20.0 (10/12/2026): o código agora se chama BrayBotinho
 
 - O pacote Python passou de `bobotinho` para **`braybotinho`**, e a classe do bot de `Bobotinho` para **`BrayBotinho`**. Para rodar: `python -m braybotinho`.
@@ -26,7 +31,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ### v0.19.0 (10/12/2026): memes
 
-- **`%meme <modelo> <texto de cima> | <texto de baixo>`** (`%memes`): gera a imagem de um meme e manda o link. Aceita os modelos do Memegen e apelidos em português, como `namorado`, `pombo`, `cerebro` e `tudobem`.
+- **`%meme <modelo> <texto de cima> / <texto de baixo>`** (`%memes`): gera a imagem de um meme e manda o link. Aceita os modelos do Memegen e apelidos em português, como `namorado`, `pombo`, `cerebro` e `tudobem`.
 
 ### v0.18.0 (10/12/2026): loterias, países, hora pelo mundo e futebol europeu
 
