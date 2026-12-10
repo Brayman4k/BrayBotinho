@@ -54,7 +54,7 @@ class Game(Cog):
             f"está quase: {masked}",
         ]
 
-    @helper("quem é esse Pokémon? descubra pelas dicas em até 45 segundos e ganhe um cookie")
+    @helper("quem é esse Pokémon? descubra pelas dicas (uma por minuto) e ganhe um cookie")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
     @command(aliases=["quemeessepokemon", "qep", "pokequiz", "adivinhapokemon"])
     async def quempokemon(self, ctx: Context) -> None:
@@ -69,11 +69,13 @@ class Game(Cog):
             )
             hints = self.pokemon_hints(poke)
             await ctx.send(f"@{ctx.author.name} começou: quem é esse Pokémon? ❓ Dica 1: {hints[0]}")
-            for number, hint in enumerate([None, *hints[1:]], start=1):
+            # 1 minuto entre as dicas e 3 minutos depois da última antes de dar a resposta
+            timeouts = (60, 60, 180)
+            for number, (hint, timeout) in enumerate(zip([None, *hints[1:]], timeouts), start=1):
                 if hint:
                     await ctx.send(f"Dica {number}: {hint}")
                 try:
-                    message = await self.bot.wait_for_message(check, timeout=15)
+                    message = await self.bot.wait_for_message(check, timeout=timeout)
                 except asyncio.TimeoutError:
                     continue
                 winner = await asyncio.to_thread(UserModel.get_or_none, message.author.id)

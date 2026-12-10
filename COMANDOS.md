@@ -79,7 +79,7 @@ Comandos para jogar no chat com outros usuários
 | `%hangman` | `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
 | `%longestword` | `%lw` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
 | `%mostword` | `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
-| `%quempokemon` | `%adivinhapokemon`, `%pokequiz`, `%qep`, `%quemeessepokemon` | quem é esse Pokémon? descubra pelas dicas em até 45 segundos e ganhe um cookie |
+| `%quempokemon` | `%adivinhapokemon`, `%pokequiz`, `%qep`, `%quemeessepokemon` | quem é esse Pokémon? descubra pelas dicas (uma por minuto) e ganhe um cookie |
 
 ## Lançamentos
 
