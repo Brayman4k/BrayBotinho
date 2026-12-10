@@ -17,7 +17,7 @@ from bobotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -135,6 +135,15 @@ CREATE TABLE IF NOT EXISTS ranking_participants (
     PRIMARY KEY (kind, user_id)
 );
 
+-- em qual canal cada um usou o comando (o ranking padrão é o do canal; "geral" usa a tabela acima)
+CREATE TABLE IF NOT EXISTS ranking_channel_participants (
+    kind        TEXT NOT NULL,
+    channel     TEXT NOT NULL,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_on  TEXT NOT NULL,
+    PRIMARY KEY (kind, channel, user_id)
+);
+
 -- cada lado do casamento tem a sua linha, como era no DynamoDB
 CREATE TABLE IF NOT EXISTS weddings (
     user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -183,7 +192,15 @@ class Database:
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode = WAL")
         conn.execute("PRAGMA synchronous = NORMAL")
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
         conn.executescript(SCHEMA)
+        if version < 2:
+            # quem já estava nos rankings entra no do último canal em que falou
+            conn.execute(
+                "INSERT OR IGNORE INTO ranking_channel_participants (kind, channel, user_id, created_on) "
+                "SELECT r.kind, u.last_channel, r.user_id, r.created_on FROM ranking_participants r "
+                "JOIN users u ON u.id = r.user_id WHERE u.last_channel != ''"
+            )
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         return conn
 

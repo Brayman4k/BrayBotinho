@@ -5,9 +5,12 @@ from bobotinho import config
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, routine, usage
 from bobotinho.models.reminder import ScheduledReminder
+from bobotinho.services.brasilapi import BrasilAPI
 from bobotinho.services.currency import Currency
+from bobotinho.services.jolpica import Jolpica, race_name, session_start
 from bobotinho.services.math import Math
 from bobotinho.services.open_meteo import OpenMeteo
+from bobotinho.services.pokeapi import PokeAPI
 from bobotinho.services.translator import Translator
 from bobotinho.services.weather import Weather
 from bobotinho.services.wit_ai import WitAI
@@ -41,12 +44,18 @@ class Tools(Cog):
         self.translator_api = Translator()
         self.weather_api = Weather(key=config.weather_key)
         self.open_meteo_api = OpenMeteo()
+        self.poke_api = PokeAPI()
+        self.brasil_api = BrasilAPI()
+        self.f1_api = Jolpica()
         self.witai_api = WitAI(key_duration=config.witai_duration_key, key_datetime=config.witai_datetime_key)
 
     async def component_load(self) -> None:
         self.routine_remind.start()
 
     async def component_teardown(self) -> None:
+        await self.poke_api.close()
+        await self.brasil_api.close()
+        await self.f1_api.close()
         await self.currency_api.close()
         await self.math_api.close()
         await self.translator_api.close()
@@ -95,6 +104,106 @@ class Tools(Cog):
         ctx.response = await ctx.reply(f"{mention} deixou um lembrete: {content} (há {delta})")
         ctx.user.remove_reminder()
         return True
+
+    @staticmethod
+    def holiday_note(holiday: dict) -> str:
+        weekday = holiday["weekday"]
+        if weekday in ("terça-feira", "quinta-feira"):
+            return ", dá pra emendar 👀"
+        if weekday in ("segunda-feira", "sexta-feira"):
+            return ", fim de semana prolongado 😎"
+        if weekday in ("sábado", "domingo"):
+            return ", cai no fim de semana 😔"
+        return ""
+
+    @helper("veja quanto falta para o próximo feriado nacional")
+    @cooldown(rate=1, per=10, bucket=Bucket.channel)
+    @command(aliases=["feriados", "proximoferiado", "próximoferiado"])
+    async def feriado(self, ctx: Context) -> None:
+        today = datetime.now(ZoneInfo(config.timezone)).date()
+        holidays = await self.brasil_api.next_holidays(today, limit=3)
+        if not holidays:
+            return await ctx.reply("não consegui ver os próximos feriados agora")
+        first, *others = holidays
+        emoji = {"Natal": "🎄", "Carnaval": "🎉", "Confraternização mundial": "🎆", "Páscoa": "🐰"}.get(first["name"], "📅")
+        days = (first["date"] - today).days
+        when = "é hoje" if days == 0 else "é amanhã" if days == 1 else f"faltam {days} dias"
+        reply = f"próximo feriado: {first['name']} {emoji} ({first['date']:%d/%m}, {first['weekday']}), {when}{self.holiday_note(first)}"
+        if others:
+            reply += " | depois: " + ", ".join(f"{h['name']} ({h['date']:%d/%m})" for h in others)
+        return await ctx.reply(reply)
+
+    @helper("Fórmula 1: próxima corrida, classificação de pilotos e equipes ou o pódio da última")
+    @usage("para usar: %f1 <proxima|pilotos|equipes|ultima>")
+    @cooldown(rate=1, per=15, bucket=Bucket.channel)
+    @command(aliases=["formula1", "fórmula1"])
+    async def f1(self, ctx: Context, *, option: str = "") -> None:
+        option = option.strip().lower()
+        tz = ZoneInfo(config.timezone)
+        if option in ("pilotos", "tabela", "classificacao", "classificação", "campeonato"):
+            season, standings = await self.f1_api.driver_standings(limit=5)
+            if not standings:
+                return await ctx.reply("a classificação ainda não saiu")
+            entries = " | ".join(
+                f"{s['position']}º {s['Driver']['familyName']} ({s['Constructors'][0]['name']}) {s['points']} pts" for s in standings
+            )
+            return await ctx.reply(f"F1 {season}, pilotos: {entries} 🏎️")
+        if option in ("equipes", "construtores", "times"):
+            season, standings = await self.f1_api.constructor_standings(limit=5)
+            if not standings:
+                return await ctx.reply("a classificação ainda não saiu")
+            entries = " | ".join(f"{s['position']}º {s['Constructor']['name']} {s['points']} pts" for s in standings)
+            return await ctx.reply(f"F1 {season}, equipes: {entries} 🏎️")
+        if option in ("ultima", "última", "resultado", "podio", "pódio"):
+            race = await self.f1_api.last_results(limit=3)
+            if not race:
+                return await ctx.reply("ainda não teve corrida nesta temporada")
+            medals = ("🥇", "🥈", "🥉")
+            podium = " ".join(
+                f"{medals[i]} {r['Driver']['familyName']} ({r['Constructor']['name']})" for i, r in enumerate(race["Results"][:3])
+            )
+            day = datetime.fromisoformat(race["date"])
+            return await ctx.reply(f"{race_name(race)} {race['season']} ({day:%d/%m}): {podium}")
+        if option not in ("", "proxima", "próxima", "corrida"):
+            return await ctx.reply(f"para usar: {ctx.prefix}f1 <proxima|pilotos|equipes|ultima>")
+        race = await self.f1_api.next_race()
+        if not race:
+            season, standings = await self.f1_api.driver_standings(limit=1)
+            champion = ""
+            if standings:
+                leader = standings[0]
+                champion = f" | campeão: {leader['Driver']['givenName']} {leader['Driver']['familyName']} ({leader['Constructors'][0]['name']}) 🏆"
+            return await ctx.reply(f"a temporada {season} acabou e a próxima ainda não tem corridas marcadas{champion}")
+        start = session_start(race).astimezone(tz)
+        tz_label = " (Brasília)" if config.timezone == "America/Sao_Paulo" else ""
+        place = f"{race['Circuit']['Location']['locality']}, {race['Circuit']['Location']['country']}"
+        days = (start.date() - datetime.now(tz).date()).days
+        when = "hoje" if days == 0 else "amanhã" if days == 1 else f"em {days} dias"
+        reply = f"próxima corrida: {race_name(race)} ({place}), {start:%d/%m} às {start:%H:%M}{tz_label}, {when} 🏁"
+        quali = session_start(race.get("Qualifying"))
+        if quali:
+            reply += f" | classificação: {quali.astimezone(tz):%d/%m %H:%M}"
+        sprint = session_start(race.get("Sprint"))
+        if sprint:
+            reply += f" | sprint: {sprint.astimezone(tz):%d/%m %H:%M}"
+        return await ctx.reply(reply)
+
+    @helper("veja os dados de um Pokémon pelo nome ou número (sem nada: um aleatório)")
+    @usage("para usar: %pokemon <nome|número>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["pokémon", "pokedex", "pokédex", "dex"])
+    async def pokemon(self, ctx: Context, *, query: str = "") -> None:
+        poke = await self.poke_api.info(query)
+        if not poke:
+            return await ctx.reply("não achei esse Pokémon, confere o nome (em inglês, como no jogo) ou o número")
+        types = "/".join(poke["types"])
+        extra = " | lendário ✨" if poke["legendary"] else " | mítico ✨" if poke["mythical"] else ""
+        height = f"{poke['height']:.1f}".replace(".", ",")
+        weight = f"{poke['weight']:.1f}".replace(".", ",")
+        return await ctx.reply(
+            f"#{poke['id']:04d} {poke['name']}: tipo {types} | {height} m, {weight} kg | "
+            f"{poke['generation']}ª geração{extra} | {poke['image']}"
+        )
 
     @helper("informe que você está se ausentando do chat")
     @usage("para usar: %afk <mensagem>")

@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
+import asyncio
 from collections import Counter
 
 from bobotinho import config, logger
 from bobotinho.bot import Bobotinho
+from bobotinho.models.user import UserModel
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
 from bobotinho.services.dicio import Dicio
 from bobotinho.services.genius import Genius
+from bobotinho.services.pokeapi import PokeAPI, normalize_name
 from bobotinho.services.spotify import Spotify
 from bobotinho.utils.convert import str_to_ascii
 from bobotinho.utils.rand import random_choice, random_number, random_line_from_txt, random_sort
@@ -23,15 +26,67 @@ class Game(Cog):
         self.dicio_api = Dicio()
         self.genius_api = Genius(key=config.genius_key)
         self.spotify_api = Spotify(client=config.spotify_client, secret=config.spotify_secret)
+        self.poke_api = PokeAPI()
 
     async def component_teardown(self) -> None:
         await self.dicio_api.close()
         await self.genius_api.close()
         await self.spotify_api.close()
+        await self.poke_api.close()
 
     @Cog.guard()
     async def cog_guard(self, ctx: Context) -> bool:
         return ctx.author.is_mod or ctx.author.is_broadcaster
+
+    @staticmethod
+    def pokemon_hints(poke: dict) -> list[str]:
+        """Dicas do "Quem é esse Pokémon?", da mais vaga à quase resposta."""
+        name = poke["name"]
+        types = "/".join(poke["types"])
+        letters = sum(char.isalnum() for char in name)
+        shown = iter(range(len(name)))  # mostra uma letra sim, outra não (contando só letras e números)
+        masked = "   ".join(
+            " ".join(char if not char.isalnum() or next(shown) % 2 == 0 else "_" for char in word) for word in name.split()
+        )
+        return [
+            f"é do tipo {types}, da {poke['generation']}ª geração",
+            f"começa com {name[0].upper()} e tem {letters} letras",
+            f"está quase: {masked}",
+        ]
+
+    @helper("quem é esse Pokémon? descubra pelas dicas em até 45 segundos e ganhe um cookie")
+    @cooldown(rate=1, per=15, bucket=Bucket.member)
+    @command(aliases=["quemeessepokemon", "qep", "pokequiz", "adivinhapokemon"])
+    async def quempokemon(self, ctx: Context) -> None:
+        if ctx.channel.name in self.channels_on_game:
+            return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")
+        self.channels_on_game.append(ctx.channel.name)
+        try:
+            poke = await self.poke_api.info()
+            answer = normalize_name(poke["name"])
+            check = lambda message: (
+                message.channel.name == ctx.channel.name and normalize_name(message.content) == answer
+            )
+            hints = self.pokemon_hints(poke)
+            await ctx.send(f"@{ctx.author.name} começou: quem é esse Pokémon? ❓ Dica 1: {hints[0]}")
+            for number, hint in enumerate([None, *hints[1:]], start=1):
+                if hint:
+                    await ctx.send(f"Dica {number}: {hint}")
+                try:
+                    message = await self.bot.wait_for_message(check, timeout=15)
+                except asyncio.TimeoutError:
+                    continue
+                winner = await asyncio.to_thread(UserModel.get_or_none, message.author.id)
+                prize = ""
+                if winner and await asyncio.to_thread(winner.update_cookie, earnings=1):
+                    prize = " e ganhou 1 cookie 🍪"
+                return await ctx.send(f"@{message.author.name} acertou, é o {poke['name']}{prize}! {poke['image']}")
+            await ctx.send(f"acabou o tempo! era o {poke['name']} {poke['image']}")
+        except Exception as error:
+            logger.exception(error)
+            await ctx.send("não consegui buscar o Pokémon agora, tente de novo daqui a pouco")
+        finally:
+            self.channels_on_game.remove(ctx.channel.name)
 
     @helper("jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos")
     @cooldown(rate=1, per=15, bucket=Bucket.member)

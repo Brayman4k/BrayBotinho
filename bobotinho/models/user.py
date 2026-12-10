@@ -300,21 +300,32 @@ class UserModel(DateTimeMixin):
     # Consultas que o DynamoDB não fazia bem (base para cookie.top / dungeon.rank)
     # ------------------------------------------------------------------ #
 
-    def join_ranking(self, kind: str) -> None:
-        """Marca que o usuário usou o comando `kind` (ex.: "penis"), entrando no ranking dele."""
+    def join_ranking(self, kind: str, channel: str = "") -> None:
+        """Marca que o usuário usou o comando `kind` (ex.: "penis"), entrando no ranking geral e no do canal."""
+        now = to_dt(utcnow())
         db.execute(
             "INSERT OR IGNORE INTO ranking_participants (kind, user_id, created_on) VALUES (?, ?, ?)",
-            (kind, self.id, to_dt(utcnow())),
+            (kind, self.id, now),
         )
+        if channel:
+            db.execute(
+                "INSERT OR IGNORE INTO ranking_channel_participants (kind, channel, user_id, created_on) "
+                "VALUES (?, ?, ?, ?)",
+                (kind, channel, self.id, now),
+            )
 
     @staticmethod
-    def ranking_names(kind: str) -> list[str]:
-        """Nomes de quem já usou o comando `kind`, menos quem usou %unmention."""
+    def ranking_names(kind: str, channel: str = "") -> list[str]:
+        """Nomes de quem já usou o comando `kind` (no `channel`, ou em qualquer canal), menos quem usou %unmention."""
+        if channel:
+            source, where, params = "ranking_channel_participants", "AND r.channel = ?", (kind, channel)
+        else:
+            source, where, params = "ranking_participants", "", (kind,)
         rows = db.fetchall(
-            "SELECT u.name FROM ranking_participants r JOIN users u ON u.id = r.user_id "
+            f"SELECT u.name FROM {source} r JOIN users u ON u.id = r.user_id "
             "LEFT JOIN user_settings s ON s.user_id = u.id "
-            "WHERE r.kind = ? AND COALESCE(s.unmention, 0) = 0",
-            (kind,),
+            f"WHERE r.kind = ? {where} AND COALESCE(s.unmention, 0) = 0",
+            params,
         )
         return [row["name"] for row in rows]
 

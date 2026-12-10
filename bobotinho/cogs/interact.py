@@ -27,6 +27,7 @@ def with_badge(name: str, badges: dict[str, str]) -> str:
 # parâmetros aceitos pelos rankings
 RANKING_SMALLEST = ("menores", "menor", "min", "inverso", "invertido", "reverso")
 RANKING_LARGEST = ("maiores", "maior", "max")
+RANKING_GLOBAL = ("geral", "global", "todos", "tudo")
 
 
 def penis_length(name: str) -> int:
@@ -241,7 +242,7 @@ class Interact(Cog):
         if name == self.bot.nick:
             return await ctx.reply("eu só tenho pen drive")
         if ctx.user:  # quem usa o comando entra no %rankpenis
-            await asyncio.to_thread(ctx.user.join_ranking, "penis")
+            await asyncio.to_thread(ctx.user.join_ranking, "penis", ctx.channel.name)
         length = penis_length(name)
         emoji = penis_emoji(length)
         mention = "você" if name == ctx.author.name else f"@{name}"
@@ -260,7 +261,7 @@ class Interact(Cog):
             if user and user.settings and not user.settings.mention:
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         if ctx.user:  # quem usa o comando entra no %rankboga
-            await asyncio.to_thread(ctx.user.join_ranking, "boga")
+            await asyncio.to_thread(ctx.user.join_ranking, "boga", ctx.channel.name)
         # Como no %penis: o valor sai do nome, então é sempre o mesmo para a mesma pessoa
         diameter = boga_diameter(name)
         rank = boga_rank(diameter)
@@ -280,7 +281,7 @@ class Interact(Cog):
             if user and user.settings and not user.settings.mention:
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         if ctx.user:  # quem usa o comando entra no %rankgrelo
-            await asyncio.to_thread(ctx.user.join_ranking, "grelo")
+            await asyncio.to_thread(ctx.user.join_ranking, "grelo", ctx.channel.name)
         length = grelo_length(name)
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {length}cm de grelo: {grelo_rank(length)}")
@@ -298,7 +299,7 @@ class Interact(Cog):
             if user and user.settings and not user.settings.mention:
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         if ctx.user:  # quem usa o comando entra no %rankbiceps
-            await asyncio.to_thread(ctx.user.join_ranking, "biceps")
+            await asyncio.to_thread(ctx.user.join_ranking, "biceps", ctx.channel.name)
         size = biceps_size(name)
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {size}cm de bíceps: {biceps_rank(size)}")
@@ -306,23 +307,30 @@ class Interact(Cog):
     async def ranking(self, ctx: Context, order: str, *, kind: str, measure, describe) -> None:
         """Ranking de quem já usou o comando `kind` (menos quem usou %unmention).
 
-        `order`: vazio/"maiores" (do maior para o menor) ou "menores" (do menor para o maior).
+        `order`: palavras em qualquer ordem: "maiores" (padrão) ou "menores"/"reverso", e "geral"
+        para o ranking de todos os canais (o padrão é só o canal atual).
 
         Sem site: top 5 no chat. Com SITE_URL: top 3 e o link do ranking completo.
         """
-        order = order.strip().lower()
-        if order in RANKING_SMALLEST:
-            smallest = True
-        elif order in ("", *RANKING_LARGEST):
-            smallest = False
-        else:
-            return await ctx.reply(f"para usar: {ctx.prefix}rank{kind} <maiores|menores>")
-        title = f"{'menores' if smallest else 'maiores'} {ctx.prefix}{kind}"
-        names = await asyncio.to_thread(UserModel.ranking_names, kind)
+        smallest = everywhere = False
+        for word in order.lower().split():
+            if word in RANKING_SMALLEST:
+                smallest = True
+            elif word in RANKING_GLOBAL:
+                everywhere = True
+            elif word not in RANKING_LARGEST:
+                return await ctx.reply(f"para usar: {ctx.prefix}rank{kind} <maiores|menores> <geral>")
+        channel = "" if everywhere else ctx.channel.name
+        title = f"{'menores' if smallest else 'maiores'} {ctx.prefix}{kind} {'(geral)' if everywhere else 'do canal'}"
+        names = await asyncio.to_thread(UserModel.ranking_names, kind, channel)
         names = [name for name in names if name != self.bot.nick]
         if not names:
-            return await ctx.reply(f"ainda não tem ninguém no ranking, use {ctx.prefix}{kind} para entrar")
-        path = f"ranking/{kind}" + ("?ordem=menores" if smallest else "")
+            where = "" if everywhere else " deste canal"
+            return await ctx.reply(f"ainda não tem ninguém no ranking{where}, use {ctx.prefix}{kind} para entrar")
+        query = [f"canal={channel}"] if channel else []
+        if smallest:
+            query.append("ordem=menores")
+        path = f"ranking/{kind}" + ("?" + "&".join(query) if query else "")
         # desempate sempre em ordem alfabética
         ranked = sorted(names, key=lambda name: (measure(name) if smallest else -measure(name), name))
         top = 3 if config.site_url else 5
@@ -337,36 +345,36 @@ class Interact(Cog):
         return await ctx.reply(reply)
 
     @helper("veja o ranking dos maiores (ou menores) %penis do bot")
-    @usage("para usar: %rankpenis <maiores|menores>")
+    @usage("para usar: %rankpenis <maiores|menores> <geral>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["toppenis"])
-    async def rankpenis(self, ctx: Context, order: str = "") -> None:
+    async def rankpenis(self, ctx: Context, *, order: str = "") -> None:
         # sem emoji: a Twitch trocou o 🍆 por ":eggplant:" na mensagem do ranking
         await self.ranking(ctx, order, kind="penis", measure=penis_length, describe=lambda cm: f"{cm}cm")
 
     @helper("veja o ranking das maiores (ou menores) %boga do bot")
-    @usage("para usar: %rankboga <maiores|menores>")
+    @usage("para usar: %rankboga <maiores|menores> <geral>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topboga"])
-    async def rankboga(self, ctx: Context, order: str = "") -> None:
+    async def rankboga(self, ctx: Context, *, order: str = "") -> None:
         await self.ranking(
             ctx, order, kind="boga", measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})"
         )
 
     @helper("veja o ranking dos maiores (ou menores) %grelo do bot")
-    @usage("para usar: %rankgrelo <maiores|menores>")
+    @usage("para usar: %rankgrelo <maiores|menores> <geral>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topgrelo"])
-    async def rankgrelo(self, ctx: Context, order: str = "") -> None:
+    async def rankgrelo(self, ctx: Context, *, order: str = "") -> None:
         await self.ranking(
             ctx, order, kind="grelo", measure=grelo_length, describe=lambda cm: f"{cm}cm ({grelo_rank(cm).rsplit(' ', 1)[0]})"
         )
 
     @helper("veja o ranking dos maiores (ou menores) %biceps do bot")
-    @usage("para usar: %rankbiceps <maiores|menores>")
+    @usage("para usar: %rankbiceps <maiores|menores> <geral>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topbiceps"])
-    async def rankbiceps(self, ctx: Context, order: str = "") -> None:
+    async def rankbiceps(self, ctx: Context, *, order: str = "") -> None:
         await self.ranking(
             ctx, order, kind="biceps", measure=biceps_size, describe=lambda cm: f"{cm}cm ({biceps_rank(cm).rsplit(' ', 1)[0]})"
         )

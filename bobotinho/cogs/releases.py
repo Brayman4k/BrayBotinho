@@ -5,6 +5,8 @@ from zoneinfo import ZoneInfo
 from bobotinho import config
 from bobotinho.bot import Bobotinho
 from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from bobotinho.services.anilist import GENRES, STATUS, AniList, season_of
+from bobotinho.services.gamerpower import PLATFORMS, GamerPower
 from bobotinho.services.igdb import IGDB
 from bobotinho.services.tmdb import TMDB
 
@@ -36,17 +38,21 @@ def site_link(path: str) -> str:
 class Releases(Cog):
     """Lançamentos
 
-    Lançamentos e os mais bem avaliados de jogos e filmes
+    Lançamentos e os mais bem avaliados de jogos, filmes e animes
     """
 
     def __init__(self, bot: Bobotinho) -> None:
         self.bot = bot
         self.igdb_api = IGDB(client_id=config.client_id, secret=config.secret)
         self.tmdb_api = TMDB(key=config.tmdb_key)
+        self.gamerpower_api = GamerPower()
+        self.anilist_api = AniList()
 
     async def component_teardown(self) -> None:
         await self.igdb_api.close()
         await self.tmdb_api.close()
+        await self.gamerpower_api.close()
+        await self.anilist_api.close()
 
     @staticmethod
     def now() -> datetime:
@@ -163,6 +169,93 @@ class Releases(Cog):
             f"{i}º {movie['title']} ({movie['vote_average']:.1f})" for i, movie in enumerate(movies, start=1)
         )
         return await ctx.reply(f"filmes mais bem avaliados {label}: {entries} 🏆{site_link(f'filmes/top?periodo={period}')}")
+
+
+    @staticmethod
+    def free_game(game: dict, show_store: bool = True) -> str:
+        name, store = GamerPower.split_title(game.get("title", "?"))
+        details = [store] if store and show_store else []
+        worth = game.get("worth") or ""
+        if worth.startswith("$"):
+            details.append(f"US$ {worth[1:].replace('.', ',')}")
+        end = game.get("end_date") or ""
+        if end[:4].isdigit():
+            details.append(f"até {end[8:10]}/{end[5:7]}")
+        return f"{name} ({', '.join(details)})" if details else name
+
+    @helper("veja os jogos que estão de graça agora na Steam, na Epic, na GOG...")
+    @usage("para usar: %jogosgratis <steam|epic|gog|itch|pc|celular|console|todos>")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["gratis", "grátis", "jogosgrátis", "jogosgratuitos", "freegames"])
+    async def jogosgratis(self, ctx: Context, *, platform: str = "") -> None:
+        platform = platform.strip().lower()
+        if platform not in PLATFORMS:
+            return await ctx.reply(f"para usar: {ctx.prefix}jogosgratis <steam|epic|gog|itch|pc|celular|console|todos>")
+        query, label = PLATFORMS[platform]
+        games = await self.gamerpower_api.giveaways(query, limit=top_size())
+        where = f" na {label}" if label in ("Steam", "Epic", "GOG") else f" no {label}" if label else ""
+        if not games:
+            return await ctx.reply(f"não tem nenhum jogo de graça{where} agora")
+        single_store = platform in ("steam", "epic", "gog", "itch")
+        entries = " | ".join(self.free_game(game, show_store=not single_store) for game in games)
+        return await ctx.reply(f"jogos de graça{where} agora: {entries} 🎁{site_link('jogos/gratis')}")
+
+
+    @staticmethod
+    def anime_title(anime: dict) -> str:
+        return anime["title"].get("english") or anime["title"]["romaji"]
+
+    @helper("veja nota, episódios e gêneros de um anime")
+    @usage("para usar: %anime <nome do anime>")
+    @cooldown(rate=3, per=15, bucket=Bucket.member)
+    @command()
+    async def anime(self, ctx: Context, *, name: str = "") -> None:
+        if not name.strip():
+            return await ctx.reply(f"para usar: {ctx.prefix}anime <nome do anime>")
+        anime = await self.anilist_api.search(name.strip())
+        if not anime:
+            return await ctx.reply("não achei esse anime")
+        header = ", ".join(str(x) for x in (anime.get("format"), anime.get("seasonYear")) if x)
+        parts = [f"{self.anime_title(anime)}" + (f" ({header})" if header else "")]
+        parts.append(f"nota {anime['averageScore']}/100" if anime.get("averageScore") else "sem nota ainda")
+        status = STATUS.get(anime.get("status"), "")
+        airing = anime.get("nextAiringEpisode")
+        if airing:
+            days = max(0, round((airing["airingAt"] - self.now().timestamp()) / 86400))
+            when = "hoje" if days == 0 else "amanhã" if days == 1 else f"em {days} dias"
+            status += f", ep. {airing['episode']} {when}"
+        elif anime.get("episodes"):
+            status += f", {anime['episodes']} episódios"
+        if status:
+            parts.append(status)
+        genres = ", ".join(GENRES.get(g, g.lower()) for g in anime.get("genres", [])[:3])
+        if genres:
+            parts.append(genres)
+        return await ctx.reply(" | ".join(parts) + f" | {anime['siteUrl']}")
+
+    @helper("veja os animes mais bem avaliados da temporada, do ano ou de todos os tempos")
+    @usage("para usar: %topanime <temporada|ano|geral>")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["topanimes", "rankanime"])
+    async def topanime(self, ctx: Context, *, period: str = "") -> None:
+        period = period.strip().lower()
+        now = self.now()
+        if period in ("", "temporada", "season", "atual"):
+            label, kwargs = "da temporada", {"season": season_of(now.month), "year": now.year, "min_popularity": 1000}
+        elif period in ("ano", "year"):
+            label, kwargs = "do ano", {"year": now.year, "min_popularity": 5000}
+        elif period in ("geral", "todos", "sempre", "historia", "história"):
+            label, kwargs = "de todos os tempos", {"min_popularity": 50000}
+        else:
+            return await ctx.reply(f"para usar: {ctx.prefix}topanime <temporada|ano|geral>")
+        animes = await self.anilist_api.top(**kwargs, limit=top_size())
+        if not animes:
+            return await ctx.reply(f"ainda não tem animes avaliados o suficiente {label}")
+        entries = " | ".join(
+            f"{i}º {self.anime_title(a)} ({a['averageScore']})" for i, a in enumerate(animes, start=1)
+        )
+        path = "animes/top" + ("" if label == "da temporada" else f"?periodo={'ano' if label == 'do ano' else 'geral'}")
+        return await ctx.reply(f"animes mais bem avaliados {label}: {entries} 🏆{site_link(path)}")
 
 
 async def setup(bot: Bobotinho) -> None:

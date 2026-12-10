@@ -17,6 +17,17 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.11.0 (10/12/2026): rankings por canal, Pokémon, F1, animes e mais
+
+- **Rankings por canal**: `%rankpenis`, `%rankboga`, `%rankgrelo` e `%rankbiceps` agora mostram só quem usou o comando no canal. Com **`geral`** mostram todos os canais. As opções se combinam em qualquer ordem: `%rankpenis geral`, `%rankpenis reverso geral`. Quem já estava nos rankings entrou no ranking do último canal em que falou. O `%top` dos cookies e o `%rank` da dungeon continuam gerais.
+- **`%jogosgratis`** (`%gratis`, `%freegames`): jogos que estão de graça agora na Steam, na Epic e na GOG, com o preço normal e até quando vale. Também aceita `steam`, `epic`, `gog`, `itch`, `pc`, `celular`, `console` e `todos`.
+- **`%pokemon <nome|número>`** (`%pokedex`, `%dex`): tipo, altura, peso, geração e imagem. Sem nada depois, mostra um Pokémon aleatório.
+- **`%quempokemon`** (`%qep`, `%pokequiz`): jogo "Quem é esse Pokémon?". São três dicas, uma a cada 15 segundos (tipo e geração, primeira letra, nome com metade das letras). Quem acertar primeiro ganha 1 cookie 🍪. Como os outros jogos, só mods e o streamer podem começar.
+- **`%feriado`** (`%feriados`): o próximo feriado nacional, quantos dias faltam e se dá para emendar, mais os dois seguintes.
+- **`%f1`** (`%formula1`): a próxima corrida no horário de Brasília, com a classificação e a sprint. Também aceita `%f1 pilotos`, `%f1 equipes` e `%f1 ultima` (pódio da última corrida). Fora da temporada, mostra o campeão.
+- **`%anime <nome>`**: nota, formato, ano, episódios (ou quando sai o próximo), gêneros e link.
+- **`%topanime`** (`%topanimes`): os mais bem avaliados da temporada, com `ano` e `geral` como opções.
+
 ### v0.10.1 (10/12/2026): semana que vem
 
 - **`%filmes proxima`** e **`%jogos proxima`** mostram as estreias e os lançamentos da semana que vem. Também aceitam `próxima semana` e `semana que vem`.
@@ -128,6 +139,11 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 
 - [**Open-Meteo**](https://open-meteo.com/): clima (`%weather`/`%wt`), gratuito para uso não comercial
 - [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
+- [**GamerPower**](https://www.gamerpower.com/api-read): jogos de graça (`%jogosgratis`), sem chave
+- [**PokéAPI**](https://pokeapi.co/): Pokémon (`%pokemon`, `%quempokemon`), sem chave
+- [**BrasilAPI**](https://brasilapi.com.br/): feriados nacionais (`%feriado`), sem chave
+- [**Jolpica F1**](https://github.com/jolpica/jolpica-f1): Fórmula 1 (`%f1`), sucessora da Ergast, sem chave
+- [**AniList**](https://docs.anilist.co/): animes (`%anime`, `%topanime`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 

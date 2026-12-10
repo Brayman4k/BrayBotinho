@@ -62,10 +62,10 @@ Comandos divertidos para interagir com outros usuários
 | `%love` | `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
 | `%pat` | - | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
 | `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario|autor>_ |
-| `%rankbiceps` | `%topbiceps` | veja o ranking dos maiores (ou menores) %biceps do bot <br>_uso: %rankbiceps <maiores|menores>_ |
-| `%rankboga` | `%topboga` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores>_ |
-| `%rankgrelo` | `%topgrelo` | veja o ranking dos maiores (ou menores) %grelo do bot <br>_uso: %rankgrelo <maiores|menores>_ |
-| `%rankpenis` | `%toppenis` | veja o ranking dos maiores (ou menores) %penis do bot <br>_uso: %rankpenis <maiores|menores>_ |
+| `%rankbiceps` | `%topbiceps` | veja o ranking dos maiores (ou menores) %biceps do bot <br>_uso: %rankbiceps <maiores|menores> <geral>_ |
+| `%rankboga` | `%topboga` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores> <geral>_ |
+| `%rankgrelo` | `%topgrelo` | veja o ranking dos maiores (ou menores) %grelo do bot <br>_uso: %rankgrelo <maiores|menores> <geral>_ |
+| `%rankpenis` | `%toppenis` | veja o ranking dos maiores (ou menores) %penis do bot <br>_uso: %rankpenis <maiores|menores> <geral>_ |
 | `%slap` | - | dê um tapa em alguém do chat <br>_uso: %slap <nome_do_usuario>_ |
 | `%tinder` | `%crush`, `%match` | deslize no chat e veja com quem você dá match |
 | `%tuck` | - | coloque alguém do chat na cama para dormir <br>_uso: %tuck <nome_do_usuario>_ |
@@ -79,15 +79,19 @@ Comandos para jogar no chat com outros usuários
 | `%hangman` | `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
 | `%longestword` | `%lw` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
 | `%mostword` | `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
+| `%quempokemon` | `%adivinhapokemon`, `%pokequiz`, `%qep`, `%quemeessepokemon` | quem é esse Pokémon? descubra pelas dicas em até 45 segundos e ganhe um cookie |
 
 ## Lançamentos
 
-Lançamentos e os mais bem avaliados de jogos e filmes
+Lançamentos e os mais bem avaliados de jogos, filmes e animes
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
+| `%anime` | - | veja nota, episódios e gêneros de um anime <br>_uso: %anime <nome do anime>_ |
 | `%filmes` | `%estreias`, `%lancamentosfilmes` | veja os filmes que estreiam nos cinemas do Brasil nesta semana (ou na próxima) <br>_uso: %filmes <proxima>_ |
 | `%jogos` | `%lancamentosjogos` | veja os jogos que lançam nesta semana (ou na próxima) <br>_uso: %jogos <proxima>_ |
+| `%jogosgratis` | `%freegames`, `%gratis`, `%grátis`, `%jogosgratuitos`, `%jogosgrátis` | veja os jogos que estão de graça agora na Steam, na Epic, na GOG... <br>_uso: %jogosgratis <steam|epic|gog|itch|pc|celular|console|todos>_ |
+| `%topanime` | `%rankanime`, `%topanimes` | veja os animes mais bem avaliados da temporada, do ano ou de todos os tempos <br>_uso: %topanime <temporada|ano|geral>_ |
 | `%topfilmes` | `%rankfilmes` | veja os filmes mais bem avaliados da semana, do mês ou do ano <br>_uso: %topfilmes <semana|mes|ano>_ |
 | `%topjogos` | `%rankjogos` | veja os jogos mais bem avaliados da semana, do mês ou do ano <br>_uso: %topjogos <semana|mes|ano>_ |
 
@@ -176,7 +180,10 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%afk` | `%art`, `%brb`, `%code`, `%food`, `%game`, `%gn`, `%read`, `%shower`, `%study`, `%watch`, `%work` | informe que você está se ausentando do chat <br>_uso: %afk <mensagem>_ |
 | `%currency` | `%crypto` | saiba o valor da conversão de uma moeda em reais <br>_uso: %currency <sigla_da_moeda> <quantidade>_ |
 | `%dolar` | `%bitcoin`, `%dollar`, `%ethereum`, `%euro`, `%libra` | saiba o valor da conversão de uma moeda em reais <br>_uso: %dolar <quantidade>_ |
+| `%f1` | `%formula1`, `%fórmula1` | Fórmula 1: próxima corrida, classificação de pilotos e equipes ou o pódio da última <br>_uso: %f1 <proxima|pilotos|equipes|ultima>_ |
+| `%feriado` | `%feriados`, `%proximoferiado`, `%próximoferiado` | veja quanto falta para o próximo feriado nacional |
 | `%math` | `%calc`, `%evaluate` | saiba o resultado de alguma expressão matemática <br>_uso: %math <expressao_matematica>_ |
+| `%pokemon` | `%dex`, `%pokedex`, `%pokédex`, `%pokémon` | veja os dados de um Pokémon pelo nome ou número (sem nada: um aleatório) <br>_uso: %pokemon <nome|número>_ |
 | `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
 | `%remind` | `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
 | `%translate` | `%t` | saiba a tradução de alguma mensagem <br>_uso: %t <mensagem>_ |
