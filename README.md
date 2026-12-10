@@ -20,7 +20,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 ### v0.7.0 (10/12/2026): badge nos rankings e %killer
 
 - A badge do **`%setbadge`** agora aparece na frente do nome em todos os rankings (`%rankpenis`, `%rankboga`, `%rankgrelo`, `%top` e `%rank`).
-- **`%killer`** (`%dbd`): sorteia um dos 45 killers do Dead by Daylight, com o nome do personagem quando o jogo tem um. Lista em `bobotinho/data/killers.txt`, atualizada até The Terrifier (patch 10.3, novembro de 2026).
+- **`%killer`** (`%dbdkiller`): sorteia um dos 45 killers do Dead by Daylight, com o nome do personagem quando o jogo tem um. Lista em `bobotinho/data/killers.txt`, atualizada até The Terrifier (patch 10.3, novembro de 2026).
 
 ### v0.6.0 (10/12/2026): comandos que estavam desativados
 

@@ -32,7 +32,7 @@ class Rand(Cog):
 
     @helper("receba um killer aleatório do Dead by Daylight")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["dbd"])
+    @command(aliases=["dbdkiller"])  # %dbd fica reservado para outro comando
     async def killer(self, ctx: Context) -> None:
         # lista em bobotinho/data/killers.txt ("título|nome"), atualizada até The Terrifier (patch 10.3, nov/2026)
         title, _, name = random_line_from_txt("bobotinho//data//killers.txt").partition("|")

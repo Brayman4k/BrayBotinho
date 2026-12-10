@@ -131,7 +131,7 @@ Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
 | `%choice` | `%choose`, `%pick` | dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida <br>_uso: %choice <list_de_opcoes>_ |
 | `%coin` | `%cf`, `%coinflip` | jogue uma moeda e veja se deu cara ou coroa |
 | `%jokenpo` | `%jokempo` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra|papel|tesoura>_ |
-| `%killer` | `%dbd` | receba um killer aleatório do Dead by Daylight |
+| `%killer` | `%dbdkiller` | receba um killer aleatório do Dead by Daylight |
 | `%magicball` | `%8ball` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
 | `%randomcolor` | `%rcg` | gere uma cor hexadecimal aleatória |
 | `%randomjoke` | `%4head`, `%hahaa`, `%joke` | receba uma piada ou trocadilho |
