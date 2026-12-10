@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.11.3 (10/12/2026): piadas novas
+
+- Três piadas novas no `%piada`: a da plantinha muda, a do atum e a do Pão-tera Negra.
+
 ### v0.11.2 (10/12/2026): %piada
 
 - **`%piada`** e **`%piadas`** viraram atalhos do `%joke`, com uma piada nova na lista. A JokeAPI só tem duas piadas em português, e uma delas já estava na lista, por isso não virou uma API.
