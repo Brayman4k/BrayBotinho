@@ -186,7 +186,8 @@ class Fandom(Cog):
             house = tied[str_to_int(f"chapeu:{ctx.author.name}") % len(tied)]
             await asyncio.to_thread(save_house, user_id, house, ctx.channel.name)
             doubt = " (foi difícil decidir...)" if len(tied) > 1 else ""
-            return await ctx.reply(f"🎩 hmm{doubt}... {house_name(house).upper()}!")
+            # sem 🎩 aqui: a Twitch mostrou ":tophat:" no lugar do emoji nessa mensagem
+            return await ctx.reply(f"o Chapéu diz: hmm{doubt}... {house_name(house).upper()}!")
         finally:
             self.sorting.discard(user_id)
 

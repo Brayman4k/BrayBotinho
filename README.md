@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.13.1 (10/12/2026): correção no %chapeu
+
+- O anúncio da casa no `%chapeu` não usa mais o 🎩, que a Twitch mostrava como `:tophat:`.
+
 ### v0.13.0 (10/12/2026): Harry Potter e Star Wars
 
 - **`%chapeu`** (`%chapéu`): quiz do Chapéu Seletor. São 4 perguntas sorteadas de 8, com respostas embaralhadas, e você responde com o número. A casa fica salva, e `%chapeu refazer` faz o quiz de novo.
