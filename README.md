@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.29.1 (10/12/2026): desligamento sem falha
+
+- O bot agora trata o sinal de parada do sistema e sai com código 0. Antes, todo reinício aparecia como falha no systemd, mesmo fechando tudo direito.
+
 ### v0.29.0 (10/12/2026): loja do Fortnite
 
 - **`%lojafortnite`** (atalhos: fortnite, lojafn, itemshop): as novidades da loja do Fortnite de hoje, com preço em V-Bucks. Com um nome (`%lojafortnite master chief`), diz se o item está à venda, por quanto e até quando.
