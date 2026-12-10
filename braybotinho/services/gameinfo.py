@@ -3,7 +3,7 @@
 
 Primeiro a Steam do Brasil (preço oficial em reais e categorias em português, sem chave); se o jogo
 não estiver lá com o mesmo nome, os gêneros do IGDB (traduzidos) e o preço em dólar convertido pela
-cotação do dia (AwesomeAPI, sem chave), marcado como aproximado.
+cotação do dia (Frankfurter ou ExchangeRate-API, sem chave), marcado como aproximado.
 """
 from typing import Optional
 
@@ -47,11 +47,18 @@ class GameInfo:
     async def dollar(self) -> Optional[float]:
         """Cotação do dólar em reais (uma vez por execução)."""
         if self._rate is None:
-            try:
-                data = await self._json("https://economia.awesomeapi.com.br/json/last/USD-BRL")
-                self._rate = float(data["USDBRL"]["bid"])
-            except Exception:
-                self._rate = 0.0
+            self._rate = 0.0
+            # Frankfurter (Banco Central Europeu) e, se falhar, ExchangeRate-API: as duas sem chave
+            sources = (
+                ("https://api.frankfurter.dev/v1/latest?base=USD&symbols=BRL", lambda d: d["rates"]["BRL"]),
+                ("https://open.er-api.com/v6/latest/USD", lambda d: d["rates"]["BRL"]),
+            )
+            for url, read in sources:
+                try:
+                    self._rate = float(read(await self._json(url)))
+                    break
+                except Exception:
+                    continue
         return self._rate or None
 
     async def steam(self, name: str) -> Optional[dict]:
