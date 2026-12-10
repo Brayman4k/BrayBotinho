@@ -47,6 +47,18 @@ Participe de um mini RPG com os outros usuários, escolha sua classe e aumente s
 | `%level` | `%lvl` | veja qual o seu level (ou de alguém) e outras estatísticas da dungeon <br>_uso: %level <nome_do_usuario|autor>_ |
 | `%rank` | `%rankdungeon`, `%topdungeon` | saiba quais são os melhores jogadores da dungeon <br>_uso: %rank <nivel|vitorias>_ |
 
+## Extras
+
+Futebol, música e Wikipédia
+
+| Comando | Atalhos | O que faz |
+|---|---|---|
+| `%brasileirao` | `%brasileirão`, `%seriea`, `%sériea`, `%tabela` | veja o topo da tabela do Brasileirão |
+| `%hoje` | `%historia`, `%história`, `%hojenahistoria`, `%hojenahistória`, `%nestedia` | descubra algo que aconteceu num dia como hoje na história |
+| `%musica` | `%música`, `%som`, `%song` | procure uma música: artista, álbum, duração e link para ouvir <br>_uso: %musica <nome da música ou artista>_ |
+| `%topmusicas` | `%hits`, `%paradas`, `%rankmusicas`, `%topmúsicas` | veja as músicas mais tocadas no Brasil agora (Deezer) |
+| `%wiki` | `%oque`, `%oqueé`, `%wikipedia`, `%wikipédia` | veja o resumo de um assunto na Wikipédia <br>_uso: %wiki <assunto>_ |
+
 ## Fandoms
 
 Harry Potter e Star Wars: personagens, feitiços, o Chapéu Seletor e sabres de luz
@@ -67,7 +79,7 @@ Comandos divertidos para interagir com outros usuários
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%biceps` | `%braco`, `%braço`, `%bíceps` | descubra o tamanho do bíceps de alguém, de frango a monstro <br>_uso: %biceps <nome_do_usuario|autor>_ |
-| `%boga` | - | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
+| `%boga` | `%toba` | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
 | `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
 | `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a maior que meu pau <br>_uso: %grelo <nome_do_usuario|autor>_ |
 | `%hug` | - | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
@@ -76,7 +88,7 @@ Comandos divertidos para interagir com outros usuários
 | `%pat` | - | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
 | `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario|autor>_ |
 | `%rankbiceps` | `%topbiceps` | veja o ranking dos maiores (ou menores) %biceps do bot <br>_uso: %rankbiceps <maiores|menores> <geral>_ |
-| `%rankboga` | `%topboga` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores> <geral>_ |
+| `%rankboga` | `%ranktoba`, `%topboga`, `%toptoba` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores> <geral>_ |
 | `%rankgrelo` | `%topgrelo` | veja o ranking dos maiores (ou menores) %grelo do bot <br>_uso: %rankgrelo <maiores|menores> <geral>_ |
 | `%rankpenis` | `%toppenis` | veja o ranking dos maiores (ou menores) %penis do bot <br>_uso: %rankpenis <maiores|menores> <geral>_ |
 | `%slap` | - | dê um tapa em alguém do chat <br>_uso: %slap <nome_do_usuario>_ |

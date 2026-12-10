@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.13.1")
+    version = (os.environ.get("VERSION") or "0.14.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -50,6 +50,8 @@ class Config:
     spotify_secret = (os.environ.get("SPOTIFY_CLIENT_SECRET") or "")
     weather_key = (os.environ.get("WEATHER_KEY") or "")
     tmdb_key = (os.environ.get("TMDB_KEY") or "")
+    # link ou e-mail de contato que a Wikimedia exige na identificação do bot (%wiki, %hoje)
+    bot_contact = (os.environ.get("BOT_CONTACT") or "")
     witai_duration_key = (os.environ.get("WITAI_DURATION_KEY") or "")
     witai_datetime_key = (os.environ.get("WITAI_DATETIME_KEY") or "")
 

@@ -251,7 +251,7 @@ class Interact(Cog):
     @helper("descubra o diâmetro da boga de alguém, de apertadinho a arrombado")
     @usage("para usar: %boga <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["toba"])
     async def boga(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
@@ -355,7 +355,7 @@ class Interact(Cog):
     @helper("veja o ranking das maiores (ou menores) %boga do bot")
     @usage("para usar: %rankboga <maiores|menores> <geral>")
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
-    @command(aliases=["topboga"])
+    @command(aliases=["topboga", "ranktoba", "toptoba"])
     async def rankboga(self, ctx: Context, *, order: str = "") -> None:
         await self.ranking(
             ctx, order, kind="boga", measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})"

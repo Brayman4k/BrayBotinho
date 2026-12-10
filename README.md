@@ -17,6 +17,16 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.14.0 (10/12/2026): Brasileirão, músicas e Wikipédia
+
+- **`%brasileirao`** (`%tabela`): os 5 primeiros do Brasileirão, com pontos e os últimos 5 jogos (✅➖❌). Quando o campeonato acaba, mostra o campeão. Usa a chave pública de teste da TheSportsDB, que só traz o top 5.
+- **`%topmusicas`** (`%hits`): as 5 mais tocadas no Brasil agora, pelo Deezer.
+- **`%musica <nome>`** (`%música`, `%som`): artista, álbum, duração e link do Deezer para ouvir.
+- **`%wiki <assunto>`**: resumo do artigo da Wikipédia em português, com o link.
+- **`%hoje`** (`%nestedia`): algo que aconteceu num dia como hoje na história.
+- O `%wiki` e o `%hoje` precisam do `BOT_CONTACT` no `.env`: a Wikimedia exige que todo bot informe um link ou e-mail de contato.
+- **`%toba`**: novo atalho do `%boga` (e `%ranktoba` para o ranking).
+
 ### v0.13.1 (10/12/2026): correção no %chapeu
 
 - O anúncio da casa no `%chapeu` não usa mais o 🎩, que a Twitch mostrava como `:tophat:`.
@@ -181,6 +191,9 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**Cataas**](https://cataas.com/): fotos de gatos (`%gato`), sem chave
 - [**HP-API**](https://hp-api.onrender.com/): personagens de Harry Potter (`%hp`), sem chave
 - [**SWAPI**](https://swapi.info/): personagens de Star Wars (`%sw`), sem chave
+- [**TheSportsDB**](https://www.thesportsdb.com/): tabela do Brasileirão (`%brasileirao`), com a chave pública de teste
+- [**Deezer**](https://developers.deezer.com/api): músicas (`%topmusicas`, `%musica`), sem chave
+- [**Wikipédia**](https://pt.wikipedia.org/): resumos e "neste dia" (`%wiki`, `%hoje`), sem chave, mas com `BOT_CONTACT` no `.env`
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
 - **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
 
