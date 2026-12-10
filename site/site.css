@@ -103,7 +103,9 @@ section { scroll-margin-top: var(--space-2xl); }
 .cmd { display: grid; gap: var(--space-3xs); padding: var(--space-md) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
 .cmd__nome { font: 600 var(--text-lg)/1.2 var(--font-display); overflow-wrap: anywhere; min-width: 0; }
 .cmd { min-width: 0; overflow-wrap: anywhere; }
-.cmd__atalhos, .cmd__uso { font-size: var(--text-sm); color: var(--color-muted); }
+.cmd__atalhos, .cmd__uso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); font-size: var(--text-sm); font-weight: 700; color: var(--color-muted); }
+.cmd .atalho, .cmd .uso { font-size: var(--text-sm); font-weight: 700; color: var(--color-ink); background: var(--color-slot); padding: 1px var(--space-xs); border-radius: 6px; white-space: normal; }
+.cmd .atalho { white-space: nowrap; }
 .cmd__cat { font-size: var(--text-xs); font-weight: 700; color: var(--color-accent); }
 .lista__vazia { grid-column: 1 / -1; padding: var(--space-lg) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
 .aviso { color: var(--color-muted); }

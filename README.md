@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.25.2 (10/12/2026): atalhos mais fáceis de ler
+
+- Atalhos e modo de uso dos comandos no site agora aparecem em etiquetas maiores e em negrito.
+- A lista da página inicial começa com uma seleção de comandos para começar, sem nenhuma categoria marcada (clicar de novo numa categoria desmarca).
+- Na página de todos os comandos, clicar numa categoria leva o título dela para o alto da tela.
+
 ### v0.25.1 (10/12/2026): site mais fácil de usar
 
 - **"Colocar no meu canal"** abre uma janelinha com o passo a passo e um botão que copia o `%join` e abre o chat do bot: é só colar e apertar Enter. (A Twitch não deixa abrir o chat com a mensagem já escrita.)
