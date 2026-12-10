@@ -144,6 +144,7 @@ Lançamentos e os mais bem avaliados de jogos, filmes e animes
 | `%filmes` | `%estreias`, `%lancamentosfilmes` | veja os filmes que estreiam nos cinemas do Brasil nesta semana (ou na próxima) <br>_uso: %filmes <proxima>_ |
 | `%jogos` | `%lancamentosjogos` | veja os jogos que lançam nesta semana (ou na próxima) <br>_uso: %jogos <proxima>_ |
 | `%jogosgratis` | `%freegames`, `%gratis`, `%grátis`, `%jogosgrátis`, `%jogosgratuitos` | veja os jogos que estão de graça agora na Steam, na Epic, na GOG... <br>_uso: %jogosgratis <steam\|epic\|gog\|itch\|pc\|celular\|console\|todos>_ <br>exemplos: `%jogosgratis` (os jogos de graça agora); `%jogosgratis epic` (só os da Epic (também: steam, gog, itch, celular, console)) |
+| `%lojafortnite` | `%fnloja`, `%fortnite`, `%fortniteshop`, `%itemshop`, `%lojafn` | veja os destaques da loja do Fortnite de hoje, ou procure se um item está à venda <br>_uso: %lojafortnite <nome do item>_ <br>exemplos: `%lojafortnite` (os itens que entraram na loja hoje); `%lojafortnite master chief` (procura um item: diz o preço e até quando fica) |
 | `%marvel` | `%mcu`, `%vingadores` | veja quanto falta para o próximo filme ou série da Marvel |
 | `%topanime` | `%rankanime`, `%topanimes` | veja os animes mais bem avaliados da temporada, do ano ou de todos os tempos <br>_uso: %topanime <temporada\|ano\|geral>_ |
 | `%topfilmes` | `%rankfilmes` | veja os filmes mais bem avaliados da semana, do mês ou do ano <br>_uso: %topfilmes <semana\|mes\|ano>_ |

@@ -23,3 +23,27 @@ async def test_top_anime_links_with_the_period(bot, http, monkeypatch):
     http.add("graphql.anilist.co", {"data": {"Page": {"media": [{"title": {"romaji": "Frieren"}, "averageScore": 91}]}}})
     assert (await run(bot, "topanime", period="geral"))[0].endswith("/lancamentos/animes?periodo=geral")
     assert (await run(bot, "topanime"))[0].endswith("/lancamentos/animes")
+
+
+SHOP = {"data": {"date": "2026-12-10T00:00:00Z", "entries": [
+    {"finalPrice": 1200, "regularPrice": 1500, "inDate": "2026-12-10T00:00:00Z", "outDate": "2026-12-14T23:59:59Z", "sortPriority": 5,
+     "layout": {"name": "Master Chief"}, "brItems": [{"name": "Master Chief", "type": {"value": "outfit", "displayValue": "Traje"}}]},
+    {"finalPrice": 800, "regularPrice": 800, "inDate": "2026-12-10T00:00:00Z", "outDate": "2026-12-14T23:59:59Z", "sortPriority": 1,
+     "layout": {"name": "Master Chief"}, "brItems": [{"name": "Bateria Warthog", "type": {"value": "backpack", "displayValue": "Acessório"}}]},
+    {"finalPrice": 500, "regularPrice": 500, "inDate": "2026-12-01T00:00:00Z", "outDate": "2026-12-20T23:59:59Z", "sortPriority": 0,
+     "layout": {"name": "Músicas"}, "tracks": [{"title": "Hey Ya!", "artist": "Outkast"}]},
+]}}
+
+
+async def test_fortnite_shop_highlights_and_search(bot, http, monkeypatch):
+    from braybotinho import config
+
+    monkeypatch.setattr(config, "site_url", "https://braybotinho.com.br")
+    http.add("fortnite-api.com/v2/shop", SHOP)
+    today = (await run(bot, "lojafortnite"))[0]
+    assert today.startswith("loja do Fortnite hoje (3 itens), novidades: Master Chief (1.200 V-Bucks, de 1.500) | Bateria Warthog (800 V-Bucks)")
+    assert "Hey Ya" not in today and today.endswith("loja completa: https://braybotinho.com.br/fortnite")
+    found = (await run(bot, "lojafortnite", name="hey ya"))[0]
+    assert found.startswith("Hey Ya! (Outkast) (500 V-Bucks, até 20/12) está na loja, em Músicas")
+    missing = (await run(bot, "lojafortnite", name="peely"))[0]
+    assert missing.startswith("peely não está na loja do Fortnite hoje")

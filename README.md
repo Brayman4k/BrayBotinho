@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.29.0 (10/12/2026): loja do Fortnite
+
+- **`%lojafortnite`** (atalhos: fortnite, lojafn, itemshop): as novidades da loja do Fortnite de hoje, com preço em V-Bucks. Com um nome (`%lojafortnite master chief`), diz se o item está à venda, por quanto e até quando.
+- **[Loja do Fortnite no site](https://braybotinho.com.br/fortnite)**: a loja inteira com imagens, busca e filtros (novos hoje, skins, pacotes, gestos, músicas...). Os dados vêm do fortnite-api.com, gratuito e sem chave, e são atualizados de hora em hora.
+
 ### v0.28.0 (10/12/2026): páginas de lançamentos e desligamento limpo
 
 - **[Lançamentos no site](https://braybotinho.com.br/lancamentos/jogos)**: jogos da semana (e da próxima), top jogos, estreias nos cinemas, top filmes, jogos grátis por loja e top animes, com até 20 itens e link para cada um. As listas são atualizadas de hora em hora pelo `scripts/site_data.py lancamentos`.

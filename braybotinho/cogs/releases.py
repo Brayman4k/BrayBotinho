@@ -5,7 +5,10 @@ from zoneinfo import ZoneInfo
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
+import time
+
 from braybotinho.services.anilist import GENRES, STATUS, AniList, season_of
+from braybotinho.services.fortnite import Fortnite, vbucks
 from braybotinho.services.gamerpower import PLATFORMS, GamerPower
 from braybotinho.services.igdb import IGDB
 from braybotinho.services.mcu import MCU
@@ -50,6 +53,8 @@ class Releases(Cog):
         self.gamerpower_api = GamerPower()
         self.anilist_api = AniList()
         self.mcu_api = MCU()
+        self.fortnite_api = Fortnite()
+        self.fortnite_cache = (0.0, "", [])
 
     async def component_teardown(self) -> None:
         await self.igdb_api.close()
@@ -57,6 +62,7 @@ class Releases(Cog):
         await self.gamerpower_api.close()
         await self.anilist_api.close()
         await self.mcu_api.close()
+        await self.fortnite_api.close()
 
     @staticmethod
     def now() -> datetime:
@@ -295,6 +301,55 @@ class Releases(Cog):
             kind = "filme" if following.get("type") == "Movie" else "série"
             reply += f" | depois: {await self.mcu_title(following)} ({kind}), em {following.get('days_until')} dias"
         return await ctx.reply(reply)
+
+    async def fortnite_shop(self) -> tuple[str, list[dict]]:
+        """A loja muda uma vez por dia (21h de Brasília): guarda a resposta por 10 minutos."""
+        fetched, day, offers = self.fortnite_cache
+        if not offers or time.monotonic() - fetched > 600:
+            day, offers = await self.fortnite_api.shop()
+            self.fortnite_cache = (time.monotonic(), day, offers)
+        return day, offers
+
+    @staticmethod
+    def fortnite_offer(offer: dict, with_end: bool = False) -> str:
+        price = vbucks(offer["preco"])
+        if offer["preco_normal"] > offer["preco"]:
+            price += ", de " + f"{offer['preco_normal']:,}".replace(",", ".")
+        if with_end and offer["sai"][:4].isdigit():
+            price += f", até {offer['sai'][8:10]}/{offer['sai'][5:7]}"
+        return f"{offer['nome']} ({price})"
+
+    @helper("veja os destaques da loja do Fortnite de hoje, ou procure se um item está à venda")
+    @usage("para usar: %lojafortnite <nome do item>")
+    @examples(
+        ("%lojafortnite", "os itens que entraram na loja hoje"),
+        ("%lojafortnite master chief", "procura um item: diz o preço e até quando fica"),
+    )
+    @cooldown(rate=2, per=20, bucket=Bucket.channel)
+    @command(aliases=["fortnite", "lojafn", "fnloja", "itemshop", "fortniteshop"])
+    async def lojafortnite(self, ctx: Context, *, name: str = "") -> None:
+        from braybotinho.utils.convert import str_to_ascii
+
+        day, offers = await self.fortnite_shop()
+        if not offers:
+            return await ctx.reply("não consegui ver a loja do Fortnite agora, tente de novo daqui a pouco")
+        link = f" | loja completa: {config.site_url.rstrip('/')}/fortnite" if config.site_url else ""
+        query = str_to_ascii(" ".join(name.lower().split()))
+        if query:
+            found = [o for o in offers if query in str_to_ascii(o["nome"].lower())]
+            found.sort(key=lambda o: (str_to_ascii(o["nome"].lower()) != query, -o["ordem"]))
+            if not found:
+                return await ctx.reply(f"{name.strip()} não está na loja do Fortnite hoje (ela muda às 21h){link}")
+            if len(found) == 1 or str_to_ascii(found[0]["nome"].lower()) == query:
+                offer = found[0]
+                return await ctx.reply(f"{self.fortnite_offer(offer, with_end=True)} está na loja, em {offer['secao']} 🛒{link}")
+            entries = " | ".join(self.fortnite_offer(o) for o in found[:top_size()])
+            more = f" e mais {len(found) - top_size()}" if len(found) > top_size() else ""
+            return await ctx.reply(f"na loja agora: {entries}{more}{link}")
+        new = [o for o in offers if o["entrou"] == day and o["grupo"] != "músicas"] or [o for o in offers if o["grupo"] != "músicas"]
+        new.sort(key=lambda o: (o["grupo"] != "skins", -o["ordem"]))
+        entries = " | ".join(self.fortnite_offer(o) for o in new[:top_size()])
+        return await ctx.reply(f"loja do Fortnite hoje ({len(offers)} itens), novidades: {entries} 🛒{link}")
 
 
 async def setup(bot: BrayBotinho) -> None:

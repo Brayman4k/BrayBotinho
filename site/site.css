@@ -4,7 +4,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the command list is long data, kept to one category at a time with search */
 /* waive 37: the brand already set Fredoka and Nunito in the Twitch art, so they replace Bowlby One SC and Sofia Sans */
 /* waive 39b: the 55 and 57px readings are the 52px buttons measured inside the support card turned 1deg */
-/* user ask over 58: the aliases on the home list and the full /comandos reference were asked for by name, so those screens carry more than 80 words */
+/* user ask over 58: the aliases on the home list, the full /comandos reference and the /fortnite shop catalogue were asked for by name, so those screens carry more than 80 words */
 /* waive theme do-not (mascot): the mascot is the user's own brand art, not a drawn decoration */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -267,3 +267,16 @@ a.placar__nome:focus-visible { outline: 3px solid var(--color-focus); outline-of
   .placar__lista--lanc.placar__lista--sem-posicao .placar__nome { flex-basis: 100%; }
   .placar__lista--lanc.placar__lista--sem-posicao .placar__valor { padding-left: 0; }
 }
+
+/* loja do Fortnite: grade de itens com a imagem da loja */
+.loja__filtros { margin-top: var(--space-md); }
+.loja__total { margin: var(--space-md) 0; color: var(--color-muted); font-weight: 700; font-size: var(--text-sm); }
+.loja { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.loja__item { display: flex; flex-direction: column; min-width: 0; padding: var(--space-sm); background: var(--color-paper-3); border: 2px solid var(--color-ink); border-radius: var(--radius-card); }
+.loja__img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: var(--color-slot); border-radius: 12px; }
+.loja__nome { margin: var(--space-xs) 0 0; font: 600 var(--text-md)/1.2 var(--font-display); color: var(--color-ink); overflow-wrap: break-word; min-width: 0; }
+.loja__tipo, .loja__sai { margin: var(--space-3xs) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.loja__preco { margin: auto 0 0; padding-top: var(--space-xs); font-weight: 700; color: var(--color-ink); }
+.loja__antigo { color: var(--color-muted); font-weight: 400; font-size: var(--text-sm); }
+@media (max-width: 40rem) { .loja { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); } }
+.loja__valor { white-space: nowrap; }

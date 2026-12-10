@@ -231,5 +231,27 @@ def lancamentos() -> None:
     asyncio.run(coletar())
 
 
+def fortnite() -> None:
+    """A loja do Fortnite de hoje, para a página /fortnite (roda junto das listas de lançamentos)."""
+    import asyncio
+    from datetime import datetime
+
+    from braybotinho.services.fortnite import Fortnite
+
+    async def coletar():
+        api = Fortnite()
+        try:
+            return await api.shop()
+        finally:
+            await api.close()
+
+    dia, ofertas = asyncio.run(coletar())
+    if ofertas:  # com a API fora do ar, a página continua com a última loja
+        ofertas.sort(key=lambda o: -o["ordem"])
+        for o in ofertas:
+            del o["ordem"]
+        write("fortnite.json", {"atualizado": datetime.now().strftime("%Y-%m-%dT%H:%M"), "dia": dia, "itens": ofertas})
+
+
 if __name__ == "__main__":
-    {"comandos": comandos, "rankings": rankings, "apoio": apoio, "lancamentos": lancamentos}[sys.argv[1]]()
+    {"comandos": comandos, "rankings": rankings, "apoio": apoio, "lancamentos": lancamentos, "fortnite": fortnite}[sys.argv[1]]()
