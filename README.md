@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.8.3 (10/12/2026): %dollar
+
+- **`%dollar`**: novo atalho do `%dolar`, com a grafia em inglês.
+
 ### v0.8.2 (10/12/2026): %wt no mundo todo
 
 - **`%wt`** só achava cidades do Brasil (o bot colocava ", br" em toda busca). Agora procura no mundo todo: `%wt paris`, `%wt tóquio`, `%wt nova york`. Quando o nome existe no Brasil e fora, prefere a cidade brasileira (`%wt toledo` dá Toledo, PR); para escolher outro país, use o código dele: `%wt toledo, es`.

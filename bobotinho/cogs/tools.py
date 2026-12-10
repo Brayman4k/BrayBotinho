@@ -126,10 +126,10 @@ class Tools(Cog):
     @helper("saiba o valor da conversão de uma moeda em reais")
     @usage("para usar: %dolar <quantidade>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["euro", "libra", "bitcoin", "ethereum"])
+    @command(aliases=["dollar", "euro", "libra", "bitcoin", "ethereum"])
     async def dolar(self, ctx: Context, amount: int = 1) -> None:
         invoke_by = ctx.message.content.partition(" ")[0][len(ctx.prefix):].lower()
-        aliases = {"dolar": "USD", "euro": "EUR", "libra": "GBP", "bitcoin": "BTC", "ethereum": "ETH"}
+        aliases = {"dolar": "USD", "dollar": "USD", "euro": "EUR", "libra": "GBP", "bitcoin": "BTC", "ethereum": "ETH"}
         base = aliases[invoke_by]
         conversion = await self.currency_api.rate(base=base, quote="BRL")
         total = amount * conversion

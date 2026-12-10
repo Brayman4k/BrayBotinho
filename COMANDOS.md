@@ -162,7 +162,7 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 |---|---|---|
 | `%afk` | `%art`, `%brb`, `%code`, `%food`, `%game`, `%gn`, `%read`, `%shower`, `%study`, `%watch`, `%work` | informe que você está se ausentando do chat <br>_uso: %afk <mensagem>_ |
 | `%currency` | `%crypto` | saiba o valor da conversão de uma moeda em reais <br>_uso: %currency <sigla_da_moeda> <quantidade>_ |
-| `%dolar` | `%bitcoin`, `%ethereum`, `%euro`, `%libra` | saiba o valor da conversão de uma moeda em reais <br>_uso: %dolar <quantidade>_ |
+| `%dolar` | `%bitcoin`, `%dollar`, `%ethereum`, `%euro`, `%libra` | saiba o valor da conversão de uma moeda em reais <br>_uso: %dolar <quantidade>_ |
 | `%math` | `%calc`, `%evaluate` | saiba o resultado de alguma expressão matemática <br>_uso: %math <expressao_matematica>_ |
 | `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
 | `%remind` | `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
