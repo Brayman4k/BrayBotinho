@@ -7,13 +7,14 @@
 <meta name="description" content="Coloque o BrayBotinho no seu canal da Twitch: mais de 120 comandos, cookies, casamentos e dungeon, de graça. Basta digitar %join no chat do bot.">
 <meta property="og:title" content="BrayBotinho">
 <meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
-<meta property="og:image" content="img/perfil.webp">
-<link rel="icon" href="img/favicon.png" type="image/png">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
 
@@ -21,11 +22,11 @@
   <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
   <nav class="barra" aria-label="Principal">
     <div class="container barra__dentro">
-      <a class="marca" href="#inicio" aria-label="BrayBotinho, voltar ao início"><img src="img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <a class="marca" href="/" aria-label="BrayBotinho, voltar ao início"><img src="/img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
       <ul class="barra__links">
-        <li><a href="#comandos">Comandos</a></li>
-        <li><a href="#rankings">Rankings</a></li>
-        <li><a href="#apoiar">Apoiar</a></li>
+        <li><a href="/comandos">Comandos</a></li>
+        <li><a href="/ranking/cookies">Rankings</a></li>
+        <li><a href="/#apoiar">Apoiar</a></li>
       </ul>
       <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Colocar no meu canal</a>
     </div>
@@ -55,7 +56,7 @@
         </ol>
         <p class="chat__campo"><span>Enviar uma mensagem</span></p>
       </figure>
-      <img class="mascote" src="img/mascote.webp" width="592" height="720" alt="Mascote do BrayBotinho, um robô lilás acenando com um cookie na mão">
+      <img class="mascote" src="/img/mascote.webp" width="592" height="720" alt="Mascote do BrayBotinho, um robô lilás acenando com um cookie na mão">
     </div>
   </section>
 
@@ -72,7 +73,7 @@
       </li>
       <li class="passo diecut">
         <h3>Dê moderador</h3>
-        <p>Opcional: <code>/mod braybotinho</code> libera o %followage.</p>
+        <p>Com <code>/mod braybotinho</code> o bot não cai no limite de mensagens e o %followage funciona.</p>
       </li>
     </ol>
   </section>
@@ -88,6 +89,7 @@
     </div>
     <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
     <ul class="lista" id="lista"></ul>
+    <p><a class="btn btn--fantasma" href="/comandos">Ver todos os comandos</a></p>
     <noscript><p class="aviso">Ative o JavaScript para buscar, ou veja a <a href="https://github.com/Brayman4k/BrayBotinho/blob/main/COMANDOS.md">lista completa no GitHub</a>.</p></noscript>
   </section>
 
@@ -118,6 +120,7 @@
         <p class="peca__dica">Entre com <code>%dungeon</code></p>
       </article>
     </div>
+    <p><a class="btn btn--fantasma" href="/ranking/cookies">Ver os rankings completos</a></p>
     <noscript><p class="aviso">Ative o JavaScript para ver os rankings, ou use <code>%top</code> no chat.</p></noscript>
   </section>
 
@@ -131,7 +134,7 @@
 
   <section class="apoio container" id="apoiar" aria-labelledby="apoio-titulo">
     <div class="apoio__texto">
-      <h2 id="apoio-titulo">Ajude a manter o robô ligado</h2>
+      <h2 id="apoio-titulo">Me ajude a continuar funcionando</h2>
       <p>O servidor do bot custa R$&nbsp;29,90 por mês. Qualquer valor ajuda.</p>
     </div>
     <div class="apoio__cartao diecut">
@@ -181,6 +184,6 @@
   </div>
 </footer>
 
-<script src="app.js" defer></script>
+<script src="/app.js" defer></script>
 </body>
 </html>

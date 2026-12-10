@@ -29,6 +29,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.25.0 (10/12/2026): rankings completos no site
+
+- **Os rankings mandam o link do ranking completo**: `%top`, `%rank`, `%rankpenis`, `%rankboga`, `%rankgrelo`, `%rankbiceps` e `%casas` continuam mostrando o top 5 no chat e, com `SITE_URL` no `.env`, terminam com o link da página do ranking no site (com o canal e a ordem certos).
+- **Páginas novas no site**: [todos os comandos](https://braybotinho.com.br/comandos), com atalhos e modo de uso, e [rankings](https://braybotinho.com.br/ranking/cookies) de cookies, dungeon, casas de Hogwarts e dos comandos de medida, com filtro por canal e por maiores ou menores.
+- O `%help` agora aponta para a página de comandos. Os comandos de lançamentos (`%jogos`, `%filmes`, `%topanime` e afins) voltaram a mostrar o top 5 sem link, porque essas listas ainda não têm página no site.
+- Site: favicon sem fundo, os atalhos de volta na lista de comandos e o passo de dar moderador deixou de ser opcional.
+
 ### v0.24.0 (10/12/2026): site e visual novo
 
 - **Site [braybotinho.com.br](https://braybotinho.com.br)**: como colocar o bot no canal, todos os comandos com busca (sem ligar para acentos), os rankings de cookies e da dungeon atualizados a cada 5 minutos, e como apoiar com Pix. O site fica na pasta `site/`, é só HTML, CSS e JavaScript, e roda no mesmo servidor do bot.

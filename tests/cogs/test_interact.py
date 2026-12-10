@@ -77,3 +77,16 @@ async def test_rankings_are_per_channel_with_global_option(bot):
     assert "rank_a" in channel1 and "rank_b" not in channel1
     overall = (await run(bot, "rankpenis", order="geral", channel="canal1"))[0]
     assert "rank_a" in overall and "rank_b" in overall
+
+
+async def test_rankings_link_to_the_site(bot, monkeypatch):
+    from braybotinho import config
+
+    monkeypatch.setattr(config, "site_url", "https://braybotinho.com.br")
+    for i in range(6):
+        await run(bot, "penis", author=f"link_{i}", author_id=f"l{i}", channel="canal9", user=True)
+    reply = (await run(bot, "rankpenis", order="menores", channel="canal9"))[0]
+    assert reply.count("º ") == 5  # top 5 no chat, mesmo com o site
+    assert reply.endswith("ranking completo: https://braybotinho.com.br/ranking/penis?canal=canal9&ordem=menores")
+    top = (await run(bot, "top", order_by="doados"))[0]
+    assert top.endswith("https://braybotinho.com.br/ranking/cookies?tipo=doados") or "ainda não tem ninguém" in top

@@ -3,7 +3,7 @@ import asyncio
 
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from braybotinho.cogs.interact import with_badge
+from braybotinho.cogs.interact import ranking_link, with_badge
 from braybotinho.models.user import UserModel
 from braybotinho.utils.convert import json_to_dict
 from braybotinho.utils.rand import random_choice, random_choices, random_number
@@ -227,7 +227,8 @@ class Dungeon(Cog):
         else:
             title = "mais vitórias na dungeon"
             entries = [f"{i}º {with_badge(name, badges)} ({wins} vitórias)" for i, (name, _, _, wins) in enumerate(top, start=1)]
-        return await ctx.reply(f"{title}: {' | '.join(entries)} ♦")
+        path = "ranking/dungeon" + ("?tipo=vitorias" if column == "wins" else "")
+        return await ctx.reply(f"{title}: {' | '.join(entries)} ♦{ranking_link(path)}")
 
 
 async def setup(bot: BrayBotinho) -> None:

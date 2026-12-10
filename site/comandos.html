@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Todos os comandos do BrayBotinho</title>
+<meta name="description" content="A lista completa dos comandos do BrayBotinho, com atalhos e modo de uso, separada por categoria.">
+<meta property="og:title" content="BrayBotinho">
+<meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
+<meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<header class="topo">
+  <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
+  <nav class="barra" aria-label="Principal">
+    <div class="container barra__dentro">
+      <a class="marca" href="/" aria-label="BrayBotinho, voltar ao início"><img src="/img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <ul class="barra__links">
+        <li><a href="/comandos">Comandos</a></li>
+        <li><a href="/ranking/cookies">Rankings</a></li>
+        <li><a href="/#apoiar">Apoiar</a></li>
+      </ul>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Colocar no meu canal</a>
+    </div>
+  </nav>
+</header>
+
+<main class="pagina container" aria-labelledby="pagina-titulo">
+  <div class="pagina__cabeca">
+    <h1 id="pagina-titulo">Todos os comandos</h1>
+    <p class="lead">Prefixo <code>%</code>. No chat, <code>%help comando</code> explica cada um.</p>
+    <p class="comandos__total" id="comandos-total" role="status">128 comandos em 16 categorias</p>
+  </div>
+  <div class="busca busca--fixa">
+    <label class="visually-hidden" for="busca">Buscar comando</label>
+    <input class="busca__campo" id="busca" type="search" name="busca" placeholder="Buscar: cookie, casar, clima…" autocomplete="off" disabled>
+    <nav class="chips" id="chips" aria-label="Categorias"></nav>
+  </div>
+  <ol class="categorias" id="lista" data-modo="todos"></ol>
+  <noscript><p class="aviso">Ative o JavaScript para ver a lista, ou abra o <a href="https://github.com/Brayman4k/BrayBotinho/blob/main/COMANDOS.md">COMANDOS.md no GitHub</a>.</p></noscript>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p class="rodape__marca">Bray<span>Botinho</span></p>
+    <ul class="rodape__links">
+      <li><a href="https://www.twitch.tv/braybotinho" target="_blank" rel="noopener">twitch.tv/braybotinho</a></li>
+      <li><a href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código no GitHub</a></li>
+      <li><a href="https://www.twitch.tv/brayman4k" target="_blank" rel="noopener">Feito por Brayman4k</a></li>
+    </ul>
+    <p class="rodape__legal">Continuação do Bobotinho. Não é afiliado à Twitch.</p>
+  </div>
+</footer>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

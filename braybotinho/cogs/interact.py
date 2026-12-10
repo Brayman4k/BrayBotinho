@@ -33,6 +33,11 @@ def daily_percentage(key: str) -> int:
     return int(digest, 16) % 101
 
 
+def ranking_link(path: str) -> str:
+    """Final das mensagens de ranking: o link do ranking completo no site (vazio sem SITE_URL)."""
+    return f" | ranking completo: {config.site_url.rstrip('/')}/{path}" if config.site_url else ""
+
+
 def with_badge(name: str, badges: dict[str, str]) -> str:
     """Nome com a badge do %setbadge na frente, se a pessoa tiver uma."""
     return f"{badges[name]} {name}" if badges.get(name) else name
@@ -342,7 +347,7 @@ class Interact(Cog):
         `order`: palavras em qualquer ordem: "maiores" (padrão) ou "menores"/"reverso", e "geral"
         para o ranking de todos os canais (o padrão é só o canal atual).
 
-        Sem site: top 5 no chat. Com SITE_URL: top 3 e o link do ranking completo.
+        Top 5 no chat e, com SITE_URL, o link do ranking completo no site.
         """
         smallest = everywhere = False
         for word in order.lower().split():
@@ -365,16 +370,13 @@ class Interact(Cog):
         path = f"ranking/{kind}" + ("?" + "&".join(query) if query else "")
         # desempate sempre em ordem alfabética
         ranked = sorted(names, key=lambda name: (measure(name) if smallest else -measure(name), name))
-        top = 3 if config.site_url else 5
+        top = 5
         # sem "@" para não notificar todo mundo do ranking
         badges = await asyncio.to_thread(UserModel.badges, ranked[:top])
         entries = " | ".join(
             f"{i}º {with_badge(name, badges)} {describe(measure(name))}" for i, name in enumerate(ranked[:top], start=1)
         )
-        reply = f"{title}: {entries}"
-        if config.site_url:
-            reply += f" | ranking completo: {config.site_url.rstrip('/')}/{path}"
-        return await ctx.reply(reply)
+        return await ctx.reply(f"{title}: {entries}{ranking_link(path)}")
 
     @helper("veja o ranking dos maiores (ou menores) %penis do bot")
     @usage("para usar: %rankpenis <maiores|menores> <geral>")

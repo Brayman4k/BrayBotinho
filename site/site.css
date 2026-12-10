@@ -4,6 +4,7 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the command list is long data, kept to one category at a time with search */
 /* waive 37: the brand already set Fredoka and Nunito in the Twitch art, so they replace Bowlby One SC and Sofia Sans */
 /* waive 39b: the 55 and 57px readings are the 52px buttons measured inside the support card turned 1deg */
+/* user ask over 58: the aliases on the home list and the full /comandos reference were asked for by name, so those screens carry more than 80 words */
 /* waive theme do-not (mascot): the mascot is the user's own brand art, not a drawn decoration */
 @import url("./tokens.css");
 @import url("./base.css");
@@ -100,7 +101,8 @@ section { scroll-margin-top: var(--space-2xl); }
 .chip:disabled { opacity: 0.55; cursor: not-allowed; }
 .lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap-columns); }
 .cmd { display: grid; gap: var(--space-3xs); padding: var(--space-md) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
-.cmd__nome { font: 600 var(--text-lg)/1.2 var(--font-display); }
+.cmd__nome { font: 600 var(--text-lg)/1.2 var(--font-display); overflow-wrap: anywhere; min-width: 0; }
+.cmd { min-width: 0; overflow-wrap: anywhere; }
 .cmd__atalhos, .cmd__uso { font-size: var(--text-sm); color: var(--color-muted); }
 .cmd__cat { font-size: var(--text-xs); font-weight: 700; color: var(--color-accent); }
 .lista__vazia { grid-column: 1 / -1; padding: var(--space-lg) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
@@ -192,3 +194,31 @@ section { scroll-margin-top: var(--space-2xl); }
 .peca--grande .top li:first-child::before { min-width: 1.6em; }
 .bento { align-items: start; }
 .peca--grande { align-self: stretch; }
+
+/* páginas internas: todos os comandos e rankings */
+.pagina { padding-block: var(--space-2xl) var(--section-gap-s); display: grid; gap: var(--space-xl); }
+.pagina__cabeca { display: grid; gap: var(--space-md); }
+a.chip { display: inline-flex; align-items: center; text-decoration: none; }
+.chip[aria-current="page"] { background: var(--color-ink); color: var(--color-paper); }
+.busca--fixa { position: sticky; top: 72px; z-index: var(--z-sticky); display: grid; gap: var(--space-md); padding-block: var(--space-md); background: var(--color-paper); border-bottom: var(--rule-bar) dashed var(--color-rule); }
+.categorias { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xl); }
+.categoria { display: grid; gap: var(--space-xs); scroll-margin-top: 240px; }
+.categoria__nome { font-size: var(--text-2xl); }
+.categoria__desc { color: var(--color-muted); margin-bottom: var(--space-sm); }
+.filtros { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-md) var(--space-xl); }
+.filtro { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); font-weight: 700; font-size: var(--text-sm); }
+.filtro[hidden] { display: none; }
+.filtro__campo { min-height: 44px; padding: 0 var(--space-md); border: 2px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-white); color: var(--color-ink); font-weight: 700; }
+.filtro__campo:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.placar { background: var(--color-white); padding: var(--space-xl); display: grid; gap: var(--space-lg); max-width: 760px; }
+.placar__titulo { font-size: var(--text-2xl); }
+.placar__lista { margin: 0; padding: 0; list-style: none; counter-reset: pos; display: grid; }
+.placar__linha { counter-increment: pos; display: flex; align-items: baseline; gap: var(--space-md); padding: var(--space-sm) 0; border-top: var(--rule-bar) dashed var(--color-rule); font-weight: 700; }
+.placar__linha::before { content: counter(pos) "º"; min-width: 2.5em; font-family: var(--font-display); font-weight: 600; color: var(--color-accent); }
+.placar__linha:nth-child(-n+3) { font-size: var(--text-lg); }
+.placar__nome { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.placar__valor { font-family: var(--font-display); font-weight: 600; white-space: nowrap; }
+.placar__vazio { padding: var(--space-md) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
+.placar__rodape { font-size: var(--text-sm); color: var(--color-muted); }
+.cmd { scroll-margin-top: 240px; }
+@media (max-width: 60rem) { .busca--fixa { position: static; } }

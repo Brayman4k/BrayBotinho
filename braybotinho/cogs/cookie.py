@@ -3,7 +3,7 @@ import asyncio
 
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from braybotinho.cogs.interact import with_badge
+from braybotinho.cogs.interact import ranking_link, with_badge
 from braybotinho.models.user import UserModel
 from braybotinho.utils.rand import random_line_from_txt, random_choices
 
@@ -129,7 +129,8 @@ class Cookie(Cog):
         entries = " | ".join(
             f"{i}º {with_badge(name, badges)} ({total} {label})" for i, (name, total) in enumerate(top, start=1)
         )
-        return await ctx.reply(f"{title}: {entries} 🥠")
+        path = "ranking/cookies" + ("" if label == "comidos" else f"?tipo={label}")
+        return await ctx.reply(f"{title}: {entries} 🥠{ranking_link(path)}")
 
 
 async def setup(bot: BrayBotinho) -> None:

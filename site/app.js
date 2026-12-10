@@ -10,11 +10,24 @@ function el(tag, cls, text) {
 }
 
 // ---------- comandos ----------
+function linha_comando(c, mostrar_cat) {
+  const li = el("li", "cmd");
+  li.id = `cmd-${c.nome}`;
+  li.append(el("span", "cmd__nome", `%${c.nome}`));
+  if (mostrar_cat) li.append(el("span", "cmd__cat", c.cat));
+  li.append(el("span", null, c.faz.charAt(0).toUpperCase() + c.faz.slice(1)));
+  if (c.atalhos.length) li.append(el("span", "cmd__atalhos", `atalhos: ${c.atalhos.map((a) => "%" + a).join(", ")}`));
+  if (c.uso) li.append(el("span", "cmd__uso", `uso: ${c.uso}`));
+  return li;
+}
+
 async function comandos() {
-  const lista = $("#lista"), chips = $("#chips"), busca = $("#busca"), total = $("#comandos-total");
+  const lista = $("#lista"), busca = $("#busca"), total = $("#comandos-total");
+  if (!lista) return;
+  const chips = $("#chips"), pagina_toda = lista.dataset.modo === "todos";
   let dados;
   try {
-    dados = await (await fetch("data/comandos.json", { cache: "no-cache" })).json();
+    dados = await (await fetch("/data/comandos.json", { cache: "no-cache" })).json();
   } catch {
     lista.replaceChildren(el("li", "lista__vazia", "Não consegui carregar a lista agora. Use %help no chat."));
     return;
@@ -26,29 +39,48 @@ async function comandos() {
 
   function desenhar() {
     const termo = sem_acento(busca.value.trim().replace(/^%/, ""));
+    if (pagina_toda && !termo) {
+      // a página de comandos mostra tudo, separado por categoria
+      lista.replaceChildren(...dados.map((cat) => {
+        const bloco = el("li", "categoria");
+        bloco.id = sem_acento(cat.nome).replace(/\W+/g, "-");
+        bloco.append(el("h2", "categoria__nome", cat.nome), el("p", "categoria__desc", cat.descricao));
+        const ul = el("ul", "lista");
+        ul.append(...todos.filter((c) => c.cat === cat.nome).map((c) => linha_comando(c, false)));
+        bloco.append(ul);
+        return bloco;
+      }));
+      return;
+    }
     const itens = termo ? todos.filter((c) => c.chave.includes(termo)) : todos.filter((c) => c.cat === atual);
-    for (const b of chips.children) b.setAttribute("aria-pressed", String(!termo && b.dataset.cat === atual));
+    if (chips) for (const b of chips.children) b.setAttribute("aria-pressed", String(!termo && b.dataset.cat === atual));
     if (!itens.length) {
       lista.replaceChildren(el("li", "lista__vazia", `Nenhum comando com “${busca.value.trim()}”. Tente outra palavra.`));
       return;
     }
-    lista.replaceChildren(...itens.map((c) => {
-      const li = el("li", "cmd");
-      li.append(el("span", "cmd__nome", `%${c.nome}`));
-      if (termo) li.append(el("span", "cmd__cat", c.cat));
-      li.append(el("span", null, c.faz.charAt(0).toUpperCase() + c.faz.slice(1)));
-      if (c.uso && termo) li.append(el("span", "cmd__uso", `uso: ${c.uso}`));  // o uso aparece na busca, para a lista não pesar
-      return li;
-    }));
+    const alvo = pagina_toda ? el("ul", "lista") : lista;
+    alvo.replaceChildren(...itens.map((c) => linha_comando(c, Boolean(termo))));
+    if (pagina_toda) {
+      const bloco = el("li", "categoria");
+      bloco.append(alvo);
+      lista.replaceChildren(bloco);
+    }
   }
 
-  chips.replaceChildren(...dados.map((cat) => {
-    const b = el("button", "chip", cat.nome);
-    b.type = "button";
-    b.dataset.cat = cat.nome;
-    b.addEventListener("click", () => { atual = cat.nome; busca.value = ""; desenhar(); });
-    return b;
-  }));
+  if (chips) {
+    chips.replaceChildren(...dados.map((cat) => {
+      const b = pagina_toda ? el("a", "chip", cat.nome) : el("button", "chip", cat.nome);
+      if (pagina_toda) {
+        b.href = "#" + sem_acento(cat.nome).replace(/\W+/g, "-");
+        b.addEventListener("click", () => { busca.value = ""; desenhar(); });
+      } else {
+        b.type = "button";
+        b.dataset.cat = cat.nome;
+        b.addEventListener("click", () => { atual = cat.nome; busca.value = ""; desenhar(); });
+      }
+      return b;
+    }));
+  }
   busca.disabled = false;
   busca.addEventListener("input", desenhar);
   desenhar();
@@ -57,9 +89,10 @@ async function comandos() {
 // ---------- rankings ----------
 async function rankings() {
   const hora = $("#rankings-hora");
+  if (!hora) return;
   let r;
   try {
-    r = await (await fetch("data/rankings.json", { cache: "no-cache" })).json();
+    r = await (await fetch("/data/rankings.json", { cache: "no-cache" })).json();
   } catch {
     hora.textContent = "Os rankings não carregaram agora. Use %top no chat.";
     return;
@@ -84,8 +117,9 @@ async function rankings() {
 
 // ---------- apoio ----------
 async function apoio() {
+  if (!$("#pix-chave")) return;
   let a;
-  try { a = await (await fetch("data/apoio.json", { cache: "no-cache" })).json(); } catch { return; }
+  try { a = await (await fetch("/data/apoio.json", { cache: "no-cache" })).json(); } catch { return; }
   if (a.link) $("#apoio-link").href = a.link;
   if (!a.pix) return;
   $("#pix-chave").textContent = a.pix;

@@ -28,12 +28,14 @@ PERIOD_ALIASES = {"": "semana", "semana": "semana", "week": "semana", "mes": "me
 
 
 def top_size() -> int:
-    """Como nos outros rankings: top 5 no chat; com site, top 3 e o link da lista completa."""
-    return 3 if config.site_url else 5
+    """Top 5 no chat, como nos rankings."""
+    return 5
 
 
 def site_link(path: str) -> str:
-    return f" | lista completa: {config.site_url.rstrip('/')}/{path}" if config.site_url else ""
+    # as listas de lançamentos ainda não têm página no site (dependem das APIs de jogos e filmes),
+    # então o link fica desligado até elas existirem
+    return ""
 
 
 class Releases(Cog):

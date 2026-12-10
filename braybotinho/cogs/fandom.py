@@ -6,6 +6,7 @@ from collections import Counter
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, helper, usage
 from braybotinho.ext.database import db, to_db_datetime
+from braybotinho.cogs.interact import ranking_link
 from braybotinho.services.hpapi import HOUSES, HPAPI, describe_character, simplify
 from braybotinho.services.swapi import SWAPI
 from braybotinho.utils.convert import str_to_int
@@ -204,7 +205,8 @@ class Fandom(Cog):
         ranking = sorted(HOUSES, key=lambda house: (-counts[house], HOUSES[house][0]))
         entries = " | ".join(f"{house_name(house)} {counts[house]}" for house in ranking)
         title = "casas de todos os canais" if everywhere else "casas do canal"
-        return await ctx.reply(f"{title}: {entries}")
+        path = "ranking/casas" + ("" if everywhere else f"?canal={ctx.channel.name}")
+        return await ctx.reply(f"{title}: {entries}{ranking_link(path)}")
 
     @helper("veja espécie, planeta natal e episódios de um personagem de Star Wars")
     @usage("para usar: %sw <personagem>")

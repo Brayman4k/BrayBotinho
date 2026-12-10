@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.24.0")
+    version = (os.environ.get("VERSION") or "0.25.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -39,8 +39,8 @@ class Config:
     webhook_url = (os.environ.get("DISCORD_WEBHOOK_URL") or "")
     site_url = (os.environ.get("SITE_URL") or "")
     # Sem site, os links ficam vazios e os comandos respondem sem eles
-    doc_url = (os.environ.get("DOC_URL") or (f"{site_url}/docs/help" if site_url else ""))
-    invite_url = (os.environ.get("INVITE_URL") or (f"{site_url}/invite" if site_url else ""))
+    doc_url = (os.environ.get("DOC_URL") or (f"{site_url.rstrip('/')}/comandos" if site_url else ""))
+    invite_url = (os.environ.get("INVITE_URL") or (site_url if site_url else ""))
 
     bugsnag_key = (os.environ.get("BUGSNAG_KEY") or "")
     currency_key = (os.environ.get("CURRENCY_KEY") or "")

@@ -1,0 +1,116 @@
+// Página de rankings: /ranking/<tipo>?tipo=...&canal=...&ordem=menores (os mesmos links que o bot manda no chat)
+const $ = (sel) => document.querySelector(sel);
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+const RANKINGS = {
+  cookies: { nome: "Cookies", comando: "%top", tipos: { comidos: "Mais comidos", doados: "Mais doados", recebidos: "Mais recebidos" },
+    valor: (l) => `${l[1]} ${l[1] === 1 ? "cookie" : "cookies"}`, vazio: "Ninguém aqui ainda. Comece com %cookie" },
+  dungeon: { nome: "Dungeon", comando: "%rank", tipos: { nivel: "Maior nível", vitorias: "Mais vitórias" },
+    valor: (l, tipo) => (tipo === "vitorias" ? `${l[2]} ${l[2] === 1 ? "vitória" : "vitórias"}` : `nível ${l[1]}`), vazio: "Ninguém entrou numa dungeon ainda. Use %ed" },
+  penis: { nome: "%penis", comando: "%rankpenis", canal: true, ordem: true, valor: (l) => `${l[1]}cm`, vazio: "Ninguém usou %penis aqui ainda" },
+  boga: { nome: "%boga", comando: "%rankboga", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %boga aqui ainda" },
+  grelo: { nome: "%grelo", comando: "%rankgrelo", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %grelo aqui ainda" },
+  biceps: { nome: "%biceps", comando: "%rankbiceps", canal: true, ordem: true, valor: (l) => `${l[1]}cm (${l[2]})`, vazio: "Ninguém usou %biceps aqui ainda" },
+  casas: { nome: "Casas de Hogwarts", comando: "%casas", canal: true, vazio: "Ninguém passou pelo Chapéu Seletor ainda. Use %chapeu" },
+};
+
+const tipo_pagina = location.pathname.split("/").filter(Boolean)[1] || "cookies";
+const atual = RANKINGS[tipo_pagina] ? tipo_pagina : "cookies";
+const cfg = RANKINGS[atual];
+const params = new URLSearchParams(location.search);
+const cache = {};
+
+function link(kind, extra = {}) {
+  const q = new URLSearchParams(extra);
+  for (const [k, v] of [...q]) if (!v) q.delete(k);
+  return `/ranking/${kind}${q.toString() ? "?" + q : ""}`;
+}
+
+function abas() {
+  $("#ranking-abas").replaceChildren(...Object.entries(RANKINGS).map(([kind, r]) => {
+    const a = el("a", "chip", r.nome);
+    a.href = link(kind);
+    if (kind === atual) a.setAttribute("aria-current", "page");
+    return a;
+  }));
+}
+
+function botoes(container, opcoes, escolhido, nome) {
+  container.replaceChildren(...Object.entries(opcoes).map(([valor, rotulo]) => {
+    const b = el("button", "chip", rotulo);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(valor === escolhido));
+    b.addEventListener("click", () => { params.set(nome, valor); desenhar(); });
+    return b;
+  }));
+}
+
+async function dados() {
+  if (!cache[atual]) cache[atual] = await (await fetch(`/data/ranking/${atual}.json`, { cache: "no-cache" })).json();
+  return cache[atual];
+}
+
+async function desenhar() {
+  let d;
+  try { d = await dados(); } catch {
+    $("#placar-titulo").textContent = "Não consegui carregar o ranking agora";
+    $("#placar-rodape").textContent = `Tente de novo daqui a pouco, ou use ${cfg.comando} no chat.`;
+    return;
+  }
+  const filtros = $("#ranking-filtros");
+  filtros.hidden = !(cfg.tipos || cfg.canal || cfg.ordem);
+
+  const tipo = cfg.tipos ? (cfg.tipos[params.get("tipo")] ? params.get("tipo") : Object.keys(cfg.tipos)[0]) : "";
+  $("#filtro-tipo").hidden = !cfg.tipos;
+  if (cfg.tipos) botoes($("#filtro-tipo"), cfg.tipos, tipo, "tipo");
+
+  const canais = cfg.canal ? Object.keys(d.canais || {}) : [];
+  let canal = cfg.canal && canais.includes(params.get("canal")) ? params.get("canal") : "";
+  $("#filtro-canal-rotulo").hidden = !cfg.canal;
+  if (cfg.canal) {
+    const sel = $("#filtro-canal");
+    sel.replaceChildren(new Option("Todos os canais", ""), ...canais.map((c) => new Option(c, c)));
+    sel.value = canal;
+    sel.onchange = () => { params.set("canal", sel.value); desenhar(); };
+  }
+
+  const ordem = cfg.ordem && params.get("ordem") === "menores" ? "menores" : "maiores";
+  $("#filtro-ordem").hidden = !cfg.ordem;
+  if (cfg.ordem) botoes($("#filtro-ordem"), { maiores: "Maiores", menores: "Menores" }, ordem, "ordem");
+
+  history.replaceState(null, "", link(atual, { tipo: cfg.tipos && tipo !== Object.keys(cfg.tipos)[0] ? tipo : "", canal, ordem: ordem === "menores" ? "menores" : "" }));
+
+  const onde = canal ? `do canal ${canal}` : cfg.canal ? "de todos os canais" : "";
+  const titulo = [cfg.tipos ? cfg.tipos[tipo] : (cfg.ordem ? (ordem === "menores" ? "Menores" : "Maiores") : ""), cfg.nome.startsWith("%") ? cfg.nome : cfg.tipos ? "" : cfg.nome, onde]
+    .filter(Boolean).join(" ");
+  $("#placar-titulo").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+  document.title = `${titulo.charAt(0).toUpperCase() + titulo.slice(1)}: rankings do BrayBotinho`;
+
+  const lista = $("#placar-lista");
+  if (atual === "casas") {
+    const contagem = canal ? d.canais[canal] : d.geral;
+    const casas = Object.entries(contagem || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const total = casas.reduce((s, c) => s + c[1], 0);
+    lista.replaceChildren(...(total ? casas.map(([nome, n]) => linha(nome, `${n} ${n === 1 ? "pessoa" : "pessoas"}`, "")) : [el("li", "placar__vazio", cfg.vazio)]));
+  } else {
+    let linhas = cfg.tipos ? d[tipo] || [] : (canal ? d.canais[canal] : d.geral) || [];
+    if (ordem === "menores") linhas = [...linhas].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+    lista.replaceChildren(...(linhas.length ? linhas.map((l) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1])) : [el("li", "placar__vazio", cfg.vazio)]));
+  }
+  const hora = d.atualizado ? new Date(d.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+  $("#placar-rodape").textContent = `No chat: ${cfg.comando}. Atualizado às ${hora}, a cada 5 minutos.`;
+}
+
+function linha(nome, valor, badge) {
+  const li = el("li", "placar__linha");
+  li.append(el("span", "placar__nome", badge ? `${nome} ${badge}` : nome), el("span", "placar__valor", valor));
+  return li;
+}
+
+abas();
+desenhar();
