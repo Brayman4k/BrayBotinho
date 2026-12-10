@@ -17,6 +17,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.23.0 (10/12/2026): `%emote` e `%curiosidade`
+
+- **`%emote <nome>`** (`%7tv`, `%emotes`): procura um emote do 7TV e manda o link, com quem criou e se é animado. Procura primeiro nos emotes ativos do canal, depois nos globais do 7TV e só então no site todo, preferindo o nome exato (a busca geral do 7TV traz muitas cópias). Sem nome, diz quantos emotes do 7TV o canal tem e sorteia um.
+- **`%curiosidade`** (`%fato`, `%sabiaque`, `%vocesabia`): uma curiosidade aleatória. Vem em inglês e o bot traduz. Se a tradução falhar, manda em inglês mesmo.
+- Os dois têm testes (agora são 93).
+
 ### v0.22.1 (10/12/2026): testes automáticos em dia
 
 - Os testes antigos eram do Bobotinho original e quase todos quebravam: chamavam serviços que mudaram, APIs que saíram e partes do TwitchIO que não existem mais na versão 3.
@@ -283,7 +289,9 @@ Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-a
 - [**Memegen**](https://memegen.link/): memes (`%meme`), sem chave
 - [**IBGE Países**](https://servicodados.ibge.gov.br/api/docs/paises): países em português (`%pais`), sem chave
 - [**IGDB**](https://api-docs.igdb.com/): lançamentos e notas de jogos (`%jogos`, `%topjogos`), com o mesmo app da Twitch do bot
-- **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`)
+- [**7TV**](https://7tv.app/): emotes do canal, globais e a busca do site (`%emote`), sem chave
+- [**Useless Facts**](https://uselessfacts.jsph.pl/): curiosidades aleatórias em inglês, traduzidas pelo bot (`%curiosidade`), sem chave
+- **Google Tradutor** (não oficial, via `deep-translator`) e, quando o Google bloqueia, [**MyMemory**](https://mymemory.translated.net/doc/spec.php): tradução (`%t`, `%curiosidade`)
 
 Os lembretes com tempo e data (`%remind me in 2h ...`, `%remind me on amanhã às 10h ...`) são lidos pelo próprio bot, sem serviço externo.
 

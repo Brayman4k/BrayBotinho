@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import random
 import re
 
 from braybotinho import config
@@ -12,6 +13,7 @@ from braybotinho.services.jolpica import Jolpica, race_name, session_start
 from braybotinho.services.math import Math
 from braybotinho.services.open_meteo import OpenMeteo
 from braybotinho.services.pokeapi import PokeAPI
+from braybotinho.services.seventv import SevenTV, emote_url, pick
 from braybotinho.services.translator import Translator
 from braybotinho.services.weather import Weather
 from braybotinho.services.wit_ai import WitAI
@@ -43,6 +45,7 @@ class Tools(Cog):
         self.currency_api = Currency(key=config.currency_key)
         self.math_api = Math()
         self.translator_api = Translator()
+        self.seventv_api = SevenTV()
         self.weather_api = Weather(key=config.weather_key)
         self.open_meteo_api = OpenMeteo()
         self.poke_api = PokeAPI()
@@ -62,6 +65,7 @@ class Tools(Cog):
         await self.currency_api.close()
         await self.math_api.close()
         await self.translator_api.close()
+        await self.seventv_api.close()
         await self.weather_api.close()
         await self.open_meteo_api.close()
         await self.witai_api.close()
@@ -414,6 +418,40 @@ class Tools(Cog):
             return await ctx.reply(f"já existem muitos lembretes pendentes para {mention}")
         user.add_reminder(user_id=ctx.author.id, message=content)
         return await ctx.reply(f"{mention} será lembrado disso na próxima vez que falar no chat 📝")
+
+    @helper("procure um emote do 7TV: primeiro nos emotes do canal, depois nos globais e por fim no site todo")
+    @usage("para usar: %emote <nome_do_emote>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["7tv", "emotes"])
+    async def emote(self, ctx: Context, name: str = "") -> None:
+        name = name.strip()
+        try:
+            channel = await self.seventv_api.channel_emotes(str(ctx.channel.id))
+            if not name:
+                if not channel:
+                    return await ctx.reply("este canal não usa emotes do 7TV. Para procurar um: %emote <nome>")
+                emote = random.choice(channel)
+                return await ctx.reply(f"este canal tem {len(channel)} emotes do 7TV, um deles: {emote['name']} {emote_url(emote)}")
+            if emote := pick(channel, name):
+                return await ctx.reply(f"{emote['name']}{self.emote_details(emote)} está neste canal: {emote_url(emote)}")
+            if emote := pick(await self.seventv_api.global_emotes(), name):
+                return await ctx.reply(f"{emote['name']} é um emote global do 7TV: {emote_url(emote)}")
+            found = await self.seventv_api.search(name)
+        except Exception:
+            return await ctx.reply("não consegui falar com o 7TV agora, tente de novo daqui a pouco")
+        emote = pick(found, name) or (found[0] if found else None)
+        if not emote:
+            return await ctx.reply("não achei nenhum emote do 7TV com esse nome")
+        return await ctx.reply(
+            f"{emote['name']}{self.emote_details(emote)} não está neste canal, mas existe no 7TV: {emote_url(emote)}"
+        )
+
+    @staticmethod
+    def emote_details(emote: dict) -> str:
+        details = [f"de {emote['owner']}"] if emote["owner"] else []
+        if emote["animated"]:
+            details.append("animado")
+        return f" ({', '.join(details)})" if details else ""
 
     @helper("saiba a tradução de alguma mensagem")
     @usage("para usar: %t <mensagem>")

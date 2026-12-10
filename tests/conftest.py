@@ -120,7 +120,7 @@ class Ctx:
     def __init__(self, bot, *, author: str = "fulano", author_id: str = "100", channel: str = "canal", invoked_with: str = "") -> None:
         self.bot = bot
         self.author = NS(name=author, id=author_id, display_name=author, color="#FFFFFF")
-        self.channel = NS(name=channel)
+        self.channel = NS(name=channel, id="1")
         self.message = NS(content="", author=self.author, channel=self.channel)
         self.user = None
         self.invoked_with = invoked_with

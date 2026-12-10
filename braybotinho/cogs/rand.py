@@ -2,6 +2,8 @@
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
 from braybotinho.services.cataas import Cataas
+from braybotinho.services.translator import Translator
+from braybotinho.services.uselessfacts import UselessFacts
 from braybotinho.utils.rand import random_choice, random_line_from_txt, random_number
 
 
@@ -14,9 +16,13 @@ class Rand(Cog):
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.cataas_api = Cataas()
+        self.facts_api = UselessFacts()
+        self.translator_api = Translator()
 
     async def component_teardown(self) -> None:
         await self.cataas_api.close()
+        await self.facts_api.close()
+        await self.translator_api.close()
 
     @helper("receba uma probabilidade de 0 a 100")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -141,6 +147,22 @@ class Rand(Cog):
             min, max = max, min
         number = random_number(min=min, max=max)
         return await ctx.reply(f"aqui está um número entre {min} e {max}: {number}")
+
+    @helper("receba uma curiosidade aleatória (vem em inglês e o bot traduz)")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command(aliases=["curiosidades", "fato", "fatos", "sabiaque", "vocesabia"])
+    async def curiosidade(self, ctx: Context) -> None:
+        try:
+            fact = await self.facts_api.random()
+        except Exception:
+            return await ctx.reply("não consegui buscar uma curiosidade agora, tente de novo daqui a pouco")
+        try:
+            translated = await self.translator_api.translate(text=fact, source="en", target="pt")
+        except Exception:
+            translated = None
+        if translated:
+            return await ctx.reply(f"🤓 você sabia? {translated}")
+        return await ctx.reply(f"🤓 (não consegui traduzir agora) {fact}")
 
     @helper("receba uma foto aleatória de um gatinho triste")
     @cooldown(rate=3, per=10, bucket=Bucket.member)

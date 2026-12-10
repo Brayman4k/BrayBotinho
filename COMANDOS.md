@@ -195,6 +195,7 @@ Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
 | `%chance` | `%%` | receba uma probabilidade de 0 a 100 |
 | `%choice` | `%choose`, `%escolha`, `%escolher`, `%pick` | dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida <br>_uso: %choice <list_de_opcoes>_ |
 | `%coin` | `%caraoucoroa`, `%cf`, `%coinflip`, `%moeda` | jogue uma moeda e veja se deu cara ou coroa |
+| `%curiosidade` | `%curiosidades`, `%fato`, `%fatos`, `%sabiaque`, `%vocesabia` | receba uma curiosidade aleatória (vem em inglês e o bot traduz) |
 | `%gato` | `%cat`, `%gatinho`, `%gatos`, `%randomcat` | receba uma foto aleatória de um gatinho |
 | `%jokenpo` | `%jokempo` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra|papel|tesoura>_ |
 | `%killer` | `%dbdkiller` | receba um killer aleatório do Dead by Daylight |
@@ -229,6 +230,7 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%afk` | `%art`, `%brb`, `%code`, `%food`, `%game`, `%gn`, `%read`, `%shower`, `%study`, `%watch`, `%work` | informe que você está se ausentando do chat <br>_uso: %afk <mensagem>_ |
 | `%currency` | `%crypto` | saiba o valor da conversão de uma moeda em reais <br>_uso: %currency <sigla_da_moeda> <quantidade>_ |
 | `%dolar` | `%bitcoin`, `%dollar`, `%ethereum`, `%euro`, `%libra` | saiba o valor da conversão de uma moeda em reais <br>_uso: %dolar <quantidade>_ |
+| `%emote` | `%7tv`, `%emotes` | procure um emote do 7TV: primeiro nos emotes do canal, depois nos globais e por fim no site todo <br>_uso: %emote <nome_do_emote>_ |
 | `%f1` | `%formula1`, `%fórmula1` | Fórmula 1: próxima corrida, classificação de pilotos e equipes ou o pódio da última <br>_uso: %f1 <proxima|pilotos|equipes|ultima>_ |
 | `%feriado` | `%feriados`, `%proximoferiado`, `%próximoferiado` | veja quanto falta para o próximo feriado nacional |
 | `%math` | `%calc`, `%evaluate` | saiba o resultado de alguma expressão matemática <br>_uso: %math <expressao_matematica>_ |
