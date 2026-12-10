@@ -1,42 +1,74 @@
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg?logo=python)](https://www.python.org)
-[![codecov](https://codecov.io/gh/leandcesar/bobotinho-bot/branch/master/graph/badge.svg)](https://codecov.io/gh/leandcesar/bobotinho-bot)
-[![License](https://img.shields.io/badge/license-AGPL%20v3-yellow.svg)](https://github.com/leandcesar/bobotinho-bot/blob/main/LICENSE)
+[![TwitchIO](https://img.shields.io/badge/TwitchIO-3-9146FF.svg?logo=twitch)](https://twitchio.dev)
+[![License](https://img.shields.io/badge/license-AGPL%20v3-yellow.svg)](https://github.com/Brayman4k/braybotinho/blob/main/LICENSE)
 [![Black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
-<!-- [![build](https://github.com/leandcesar/bobotinho-bot/workflows/CI/badge.svg)](https://github.com/leandcesar/bobotinho-bot/actions/workflows/ci.yml) -->
-<!-- [![UptimeRobot](https://img.shields.io/uptimerobot/status/m788541737-d1097381d469c36beb1e16b3)](https://stats.uptimerobot.com/EQQpJSWDE5/788541737) -->
 
-# Bobotinho
+# BrayBotinho
 
-## ‎💻 Technologies
-- [**twitchio 3**](https://twitchio.dev/en/latest/) is a fully asynchronous Python library for the Twitch API and EventSub
-- [**SQLite**](https://docs.python.org/3/library/sqlite3.html) (built into Python) stores all data in a single local file (`db/bobotinho.db`)
-- [**aiohttp**](https://docs.aiohttp.org/en/stable/) us an asynchronous HTTP Client/Server for asyncio and Python
+Bot para o chat da Twitch, com cookies, dungeon, pets, casamentos, jogos, lembretes, AFK e mais de 70 comandos.
 
-## 🧰 Services
-- [**Bugsnag**](https://www.bugsnag.com/) is an error monitoring and reporting software
-- [**The Color API**](https://www.thecolorapi.com/) is a swiss army knife for color available as a API
-- [**CoinAPI**](https://www.coinapi.io/) is a platform which provides data APIs to cryptocurrency markets
-- [**Dashbot**](https://www.dashbot.io/) is a data platform that ingests, cleans, stores, and processes any type of Conversation Data
-- [**math.js**](https://api.mathjs.org/) is an extensive math library available as a API
-- [**OpenWeather**](https://openweathermap.org/) provides global weather data available as a API
-- [**Wit.ai**](https://wit.ai/) is an open source framework with advanced natural language processing available as a API
+## 📜 A história
 
-## 🏁 Getting Started
-It is assumed that you have:
-- [**Twitch**](https://twitch.tv/) account for your bot
-- [**Python 3.11+**](https://www.python.org/) installed
-- [**Pip**](https://pip.pypa.io/en/stable/) installed
+O BrayBotinho é uma continuação do **[Bobotinho](https://github.com/leandcesar/bobotinho)**, bot brasileiro para chats da Twitch criado por [@leandcesar](https://github.com/leandcesar). O projeto foi **descontinuado e teve o repositório arquivado em fevereiro de 2023**, e o código parou no tempo: a Twitch mudou a forma de os bots lerem o chat, removeu APIs que ele usava, e as bibliotecas envelheceram.
+
+Nós gostávamos do Bobotinho e quisemos revivê-lo. Como não temos acesso à conta nem aos dados do bot original, ele volta com outro nome e começando do zero, mas com **todas as funcionalidades preservadas**: nenhum comando foi removido. O que ainda não funciona está registrado em [`PENDENCIAS.md`](PENDENCIAS.md), e um mapa do código está em [`MAPA.md`](MAPA.md).
+
+Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório mantém o histórico de commits do projeto original.
+
+## 🆕 Versões
+
+### v0.1.0 (09/12/2026): o renascimento
+
+- **TwitchIO 2.4 → 3.3.** O bot lê o chat pelo EventSub (websocket) e responde pela API da Twitch, em vez do IRC antigo.
+- **Login oficial da Twitch (OAuth).** No primeiro start o bot mostra um link para autorizar a conta dele; o token fica salvo e é renovado sozinho.
+- **DynamoDB + Redis → SQLite.** Todos os dados ficam num único arquivo (`db/bobotinho.db`), sem custo e sem serviço externo. O código antigo está guardado em [`legado/dynamodb-redis/`](legado/dynamodb-redis/README.md).
+- **Backup diário** do banco para o Google Drive (`scripts/backup.py` + rclone).
+- **Fila de envio por canal**, para não estourar o limite de mensagens da Twitch.
+- **`%followage`** adaptado à API de seguidores de 2023 (o bot precisa ser moderador do canal para conferir).
+- **`%help`** lista categorias e comandos direto no chat (`%help jogos`), sem depender de site.
+- Correções: `%jokenpo` só respondia em caso de empate; caracteres invisíveis enviados por extensões de chat (7TV/BTTV) viravam argumento de comandos.
+- Python 3.11+.
+
+## 💻 Tecnologias
+
+- [**TwitchIO 3**](https://twitchio.dev/en/latest/): biblioteca Python assíncrona para a API da Twitch e o EventSub
+- [**SQLite**](https://docs.python.org/3/library/sqlite3.html): banco de dados num arquivo local, já incluso no Python
+- [**aiohttp**](https://docs.aiohttp.org/en/stable/): cliente/servidor HTTP assíncrono
+
+## 🧰 Serviços externos (opcionais)
+
+Os comandos que usam estes serviços só funcionam com a chave correspondente no `.env`:
+
+- [**OpenWeather**](https://openweathermap.org/): clima (`%weather`)
+- [**CoinAPI**](https://www.coinapi.io/): cotações (`%dolar`, `%currency`)
+- [**Wit.ai**](https://wit.ai/): entender datas em lembretes (`%remind me in 2h ...`)
+- [**math.js**](https://api.mathjs.org/): calculadora (`%math`)
+- [**The Color API**](https://www.thecolorapi.com/): nomes de cores (`%color`)
+- [**Bugsnag**](https://www.bugsnag.com/): monitoramento de erros
+- [**Dashbot**](https://www.dashbot.io/): análise de conversas (não usado no momento)
+
+## 🏁 Antes de começar
+
+Você vai precisar de:
+
+- uma conta na [**Twitch**](https://twitch.tv/) para o bot;
+- [**Python 3.11+**](https://www.python.org/) e [**pip**](https://pip.pypa.io/en/stable/).
 
 ```bash
 $ python3 --version
 $ pip3 --version
 ```
 
-## 🔒 Twitch App e OAuth (TwitchIO 3)
+## 🔒 App da Twitch e OAuth
 
-1. Crie um app em [**dev.twitch.tv/console/apps**](https://dev.twitch.tv/console/apps) com a OAuth Redirect URL `http://localhost:4343/oauth/callback`. Anote o **Client ID** e gere um **Client Secret**.
+1. Crie um app em [**dev.twitch.tv/console/apps**](https://dev.twitch.tv/console/apps):
+   - **OAuth Redirect URL:** `http://localhost:4343/oauth/callback`
+   - **Category:** Chat Bot
+   - **Client Type:** Confidential
+
+   Anote o **Client ID** e gere um **Client Secret**.
 2. Descubra o **ID numérico** da conta do bot e da sua conta (é o `id` retornado pela API `GET /helix/users?login=<nome>`).
-3. Preencha o `.env` (veja `.env.template`):
+3. Copie `.env.template` para `.env` e preencha:
 
 ```
 BOT_CLIENT_ID=seu-client-id
@@ -47,6 +79,8 @@ DEV_NICK=seu-nick
 ```
 
 4. Na primeira execução o bot ainda não tem token. Ele mostra no log um link `http://localhost:4343/oauth?scopes=...`. Abra esse link **logado na Twitch com a conta do bot** e autorize. O token fica salvo em `.tio.tokens.json` (não versionado) e é renovado automaticamente.
+
+> Para rodar num servidor sem domínio: autorize uma vez no seu PC e copie o `.tio.tokens.json` para o servidor.
 
 ## 💾 Backup do banco (Google Drive)
 
@@ -63,52 +97,45 @@ O banco é um único arquivo SQLite (`db/bobotinho.db`). O script `scripts/backu
 5. Agende uma vez por dia (4h da manhã) com `crontab -e`:
 
 ```
-0 4 * * * cd /caminho/do/bobotinho && /usr/bin/python3 scripts/backup.py >> db/backups/backup.log 2>&1
+0 4 * * * cd /caminho/do/projeto && /usr/bin/python3 scripts/backup.py >> db/backups/backup.log 2>&1
 ```
 
 No Drive ficam as cópias dos últimos 30 dias (`BACKUP_REMOTE_KEEP_DAYS`).
 
 **Restaurar:** pare o bot, baixe a cópia (`rclone copy gdrive:bobotinho-backups/bobotinho-AAAAMMDD-HHMMSS.db.gz db/backups/`), apague `db/bobotinho.db-wal` e `db/bobotinho.db-shm` se existirem e rode `gunzip -c db/backups/bobotinho-AAAAMMDD-HHMMSS.db.gz > db/bobotinho.db`.
 
-## ▶️ Run 
+## ▶️ Como rodar
 
-### 🏠 Option 1: with `make`
+> O pacote Python ainda se chama `bobotinho` internamente; a troca de nome no código está em andamento.
+
+### 🏠 Opção 1: com `make`
 
 ```bash
 $ make install
 $ make run
 ```
 
-### 🐋 Option 2: with `docker`
+### 🐋 Opção 2: com `docker`
 
-It is assumed that you have [**Docker**](https://www.docker.com/) installed.
-
-```bash
-$ docker --version
-```
-
-Otherwise, you can download and install Docker [**here**](https://docs.docker.com/get-docker/).
+É preciso ter o [**Docker**](https://docs.docker.com/get-docker/) instalado.
 
 ```bash
-$ docker build -t bobotinho .
-$ docker run --env-file=.env bobotinho
+$ docker build -t braybotinho .
+$ docker run --env-file=.env -p 4343:4343 -v "$(pwd)/db:/app/db" braybotinho
 ```
 
-### 🐳 Option 3: with `docker-compose`
+### 🐳 Opção 3: com `docker-compose`
 
-It is assumed that you have [**Docker**](https://www.docker.com/) and **Docker Compose** installed.
-
-```bash
-$ docker --version
-$ docker-compose --version
-```
-
-Otherwise, you can download and install Docker Compose [**here**](https://docs.docker.com/compose/install/).
+É preciso ter o [**Docker Compose**](https://docs.docker.com/compose/install/) instalado.
 
 ```bash
 $ docker-compose up
 ```
 
-### 🎉 Use
+### 🎉 Usar
 
-Go to [twitch.tv/`DEV_NICK`](https://twitch.tv/) and send `%ping`.
+Vá até [twitch.tv/`DEV_NICK`](https://twitch.tv/) e mande `%ping`. Para ver os comandos: `%help`.
+
+## ⚖️ Licença
+
+Distribuído sob a [GNU Affero General Public License v3.0](LICENSE), a mesma do Bobotinho original. Se você rodar uma versão modificada deste bot para outras pessoas, a AGPL exige que o código-fonte modificado também esteja disponível.
