@@ -256,19 +256,19 @@ class Tools(Cog):
         return await ctx.reply(translation)
 
     @helper("saiba o clima atual de alguma cidade")
-    @usage("para usar: %wt <cidade>")
+    @usage("para usar: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["wt"])
     async def weather(self, ctx: Context, *, content: str = "") -> None:
         content = content.strip() or (ctx.user.settings.city if ctx.user and ctx.user.settings else "") or ""
         if not content:
             return await ctx.reply(f"para usar: {ctx.prefix}wt <cidade> (ou salve sua cidade com {ctx.prefix}setcity)")
-        if "," not in content:
-            content = f"{content}, br"
         try:
             if config.weather_key:
-                weather = await self.weather_api.prediction(location=content)
+                # o OpenWeather sem país procura no mundo todo e costuma errar cidades brasileiras
+                weather = await self.weather_api.prediction(location=content if "," in content else f"{content}, br")
             else:
+                # o Open-Meteo procura no mundo todo, preferindo cidades do Brasil (ver open_meteo.py)
                 weather = await self.open_meteo_api.prediction(location=content)
             city = weather["name"]
             country = weather["country"]

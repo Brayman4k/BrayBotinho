@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.8.2 (10/12/2026): %wt no mundo todo
+
+- **`%wt`** só achava cidades do Brasil (o bot colocava ", br" em toda busca). Agora procura no mundo todo: `%wt paris`, `%wt tóquio`, `%wt nova york`. Quando o nome existe no Brasil e fora, prefere a cidade brasileira (`%wt toledo` dá Toledo, PR); para escolher outro país, use o código dele: `%wt toledo, es`.
+
 ### v0.8.1 (10/12/2026): %t de volta
 
 - **`%t`** parou porque o Google passou a bloquear as traduções do bot (página de "tráfego incomum"). Agora, quando o Google falha, o bot traduz pelo MyMemory, gratuito e sem chave. A tradução também deixou de travar o bot enquanto espera a resposta.

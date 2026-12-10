@@ -5,6 +5,8 @@ Usado pelo %wt quando não há WEATHER_KEY (OpenWeatherMap) no .env. Devolve um 
 as mesmas chaves que o serviço antigo (name, country, description, temp...), então o comando
 não precisa saber de onde veio a previsão.
 """
+import unicodedata
+
 from aiohttp import ClientSession
 
 __all__ = ("OpenMeteo",)
@@ -42,6 +44,43 @@ WMO = {
 }
 
 
+# nomes em português que o buscador não reconhece
+ALIASES = {
+    "nova york": "New York",
+    "nova iorque": "New York",
+    "nyc": "New York",
+    "moscou": "Moscow",
+    "pequim": "Beijing",
+    "xangai": "Shanghai",
+}
+PREFERRED_COUNTRY = "BR"
+# uma cidade brasileira ganha se tiver pelo menos 10% da população da primeira opção
+PREFERRED_SHARE = 0.1
+
+
+def normalize(name: str) -> str:
+    return unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower().strip()
+
+
+def pick_place(query: str, places: list[dict]) -> dict:
+    """Escolhe entre os resultados do buscador, que já vêm ordenados por relevância.
+
+    - Pula lugarejos sem população conhecida quando há uma cidade de verdade na lista.
+    - Prefere uma cidade brasileira de nome igual ao pesquisado: "Toledo" fica com Toledo (PR)
+      em vez de Toledo (EUA), mas "Porto" não vira "Porto Velho".
+    """
+    first = next((place for place in places if place.get("population")), places[0])
+    top = first.get("population") or 0
+    for place in places:
+        if (
+            place.get("country_code") == PREFERRED_COUNTRY
+            and normalize(place["name"]) == normalize(query)
+            and (place.get("population") or 0) >= top * PREFERRED_SHARE
+        ):
+            return place
+    return first
+
+
 class OpenMeteo:
     def __init__(self, *, session: ClientSession = None) -> None:
         self.session = session or ClientSession(raise_for_status=True)
@@ -50,16 +89,17 @@ class OpenMeteo:
         await self.session.close()
 
     async def prediction(self, *, location: str) -> dict:
-        """`location`: "cidade" ou "cidade, código do país" (ex.: "Recife, br")."""
+        """`location`: "cidade" (no mundo todo, preferindo o Brasil) ou "cidade, código do país" (ex.: "Toledo, es")."""
         name, _, country = (part.strip() for part in location.partition(","))
-        params = {"name": name, "count": 1, "language": "pt"}
+        name = ALIASES.get(name.lower(), name)
+        params = {"name": name, "count": 10, "language": "pt"}
         if len(country) == 2:
             params["countryCode"] = country.upper()
         async with self.session.get("https://geocoding-api.open-meteo.com/v1/search", params=params) as response:
             places = (await response.json()).get("results") or []
         if not places:
             raise LookupError(f"lugar não encontrado: {location}")
-        place = places[0]
+        place = pick_place(name, places)
         async with self.session.get(
             "https://api.open-meteo.com/v1/forecast",
             params={

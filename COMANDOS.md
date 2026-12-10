@@ -167,4 +167,4 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
 | `%remind` | `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
 | `%translate` | `%t` | saiba a tradução de alguma mensagem <br>_uso: %t <mensagem>_ |
-| `%weather` | `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade>_ |
+| `%weather` | `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)_ |
