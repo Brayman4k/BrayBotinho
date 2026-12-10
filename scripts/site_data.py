@@ -45,8 +45,12 @@ def comandos() -> None:
                 continue
             atalhos = re.findall(r"`%([^`]+)`", m.group(2))
             partes = m.group(3).split("<br>")
-            uso = re.sub(r"^_uso: |_$", "", partes[1].strip()) if len(partes) > 1 else ""
-            itens.append({"nome": m.group(1), "atalhos": atalhos, "faz": partes[0].strip(), "uso": uso.replace(r"\|", "|")})
+            uso = next((re.sub(r"^_uso: |_$", "", p.strip()) for p in partes[1:] if p.strip().startswith("_uso:")), "")
+            exemplos_txt = next((p.strip().removeprefix("exemplos: ") for p in partes[1:] if p.strip().startswith("exemplos:")), "")
+            exemplos = [{"comando": c.replace(r"\|", "|"), "explica": e.replace(r"\|", "|")}
+                        for c, e in re.findall(r"`([^`]+)` \((.*?)\)(?:; |$)", exemplos_txt)]
+            itens.append({"nome": m.group(1), "atalhos": atalhos, "faz": partes[0].strip(), "uso": uso.replace(r"\|", "|"),
+                          "exemplos": exemplos})
         if itens:
             categorias.append({"nome": nome, "descricao": descricao, "comandos": itens})
     write("comandos.json", categorias)

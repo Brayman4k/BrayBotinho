@@ -29,6 +29,15 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.26.0 (10/12/2026): exemplos, tradutor e calculadora mais fáceis
+
+- **Categorias novas**: Futebol (`%brasileirao`, `%champions`, `%libertadores`, `%liga`, `%time`) e Curiosidades (`%curiosidade`, `%wiki`, `%hoje`, `%significado`, `%ddd`, `%lua`). `%help <categoria>` agora sempre lista a categoria; para explicar um comando de mesmo nome, use `%help %comando`.
+- **`%t` entende o nome dos idiomas**: `%t inglês->japonês good night`, `%t ->inglês bom dia` ou `%t para espanhol eu te amo`, além das siglas (`%t en->ko thank you`). `%t idiomas` lista os idiomas e as siglas.
+- **`%math` do jeito brasileiro**: aceita `x`, `×`, `÷` e vírgula nos decimais, `15% de 200`, `raiz(144)` e conversões com "para" (`%math 10 km para mi`). O resultado vem com vírgula. Novos atalhos: `%calcular` e `%conta`.
+- **Exemplos de uso** em 27 comandos (`%remind`, `%afk`, `%meme`, `%wt`, `%f1`, `%fa` e outros): aparecem no site, em "Ver exemplos", e o `%help <comando>` mostra dois deles e o link para o resto.
+- `%choice` separa por vírgula e por "ou" ao mesmo tempo (`%choice pizza, sushi ou lasanha`); `%stock` explica que os cookies são a moeda de vários comandos.
+- A lista de comandos (`COMANDOS.md` e o site) agora é gerada direto do código, por `scripts/comandos_md.py`.
+
 ### v0.25.2 (10/12/2026): atalhos mais fáceis de ler
 
 - Atalhos e modo de uso dos comandos no site agora aparecem em etiquetas maiores e em negrito.

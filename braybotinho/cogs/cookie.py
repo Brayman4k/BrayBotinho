@@ -2,7 +2,7 @@
 import asyncio
 
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.cogs.interact import ranking_link, with_badge
 from braybotinho.models.user import UserModel
 from braybotinho.utils.rand import random_line_from_txt, random_choices
@@ -94,7 +94,7 @@ class Cookie(Cog):
                 return await ctx.reply(f"[{x}{y}{z}] você perdeu seu cookie diário...")
         return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
 
-    @helper("estoque o seu cookie diário, caso não queira usá-lo")
+    @helper("estoque o seu cookie diário para gastar depois: cookies são a moeda de vários comandos")
     @cooldown(rate=1, per=30, bucket=Bucket.member)
     @command()
     async def stock(self, ctx: Context) -> None:
@@ -104,6 +104,11 @@ class Cookie(Cog):
 
     @helper("veja quais são os maiores comedores ou doadores de cookies")
     @usage("para usar: %top <comidos|doados|recebidos>")
+    @examples(
+        ("%top", "quem mais comeu cookies"),
+        ("%top doados", "quem mais deu cookies de presente"),
+        ("%top recebidos", "quem mais ganhou cookies"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["topcookie", "topcookies"])
     async def top(self, ctx: Context, order_by: str = "") -> None:

@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.services.anilist import GENRES, STATUS, AniList, season_of
 from braybotinho.services.gamerpower import PLATFORMS, GamerPower
 from braybotinho.services.igdb import IGDB
@@ -190,6 +190,10 @@ class Releases(Cog):
 
     @helper("veja os jogos que estão de graça agora na Steam, na Epic, na GOG...")
     @usage("para usar: %jogosgratis <steam|epic|gog|itch|pc|celular|console|todos>")
+    @examples(
+        ("%jogosgratis", "os jogos de graça agora"),
+        ("%jogosgratis epic", "só os da Epic (também: steam, gog, itch, celular, console)"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["gratis", "grátis", "jogosgrátis", "jogosgratuitos", "freegames"])
     async def jogosgratis(self, ctx: Context, *, platform: str = "") -> None:

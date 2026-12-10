@@ -4,7 +4,7 @@ import re
 
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, routine, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, routine, usage
 from braybotinho.models.reminder import ScheduledReminder
 from braybotinho.services.brasilapi import BrasilAPI
 from braybotinho.services.currency import Currency
@@ -18,6 +18,7 @@ from braybotinho.services.translator import Translator
 from braybotinho.services.weather import Weather
 from braybotinho.services.wit_ai import WitAI
 from braybotinho.utils.convert import json_to_dict
+from braybotinho.utils.languages import language_code, languages_list
 from braybotinho.utils.when import parse_datetime, parse_duration
 from datetime import timezone
 from zoneinfo import ZoneInfo
@@ -29,6 +30,25 @@ AFKs = json_to_dict("braybotinho//data//afk.json")
 # lembretes comuns, entregues na próxima vez que a pessoa falar no chat
 SCHEDULED_LATE_LIMIT = timedelta(hours=1)
 RAFK_WINDOW = timedelta(minutes=2)
+
+
+def math_expression(text: str) -> str:
+    """Do jeito brasileiro para o math.js: "12,50 x 3" -> "12.50 * 3", "15% de 200" -> "15% * 200", "para" -> "to"."""
+    text = text.strip().replace("×", "*").replace("÷", "/").replace("²", "^2").replace("³", "^3")
+    if not re.search(r"[a-z]\s*\(", text, flags=re.I):  # numa função, a vírgula separa argumentos: max(1,2)
+        text = re.sub(r"(?<=\d),(?=\d)", ".", text)  # vírgula decimal: 12,50
+    text = re.sub(r"(?<=[\d)\s])x(?=[\s\d(])", "*", text, flags=re.I)  # 3 x 4
+    text = re.sub(r"%\s*(de|do|da|of)\b", "% *", text, flags=re.I)
+    text = re.sub(r"\s+(para|pra|em)\s+(?=[a-zA-Z])", " to ", text, flags=re.I)
+    text = re.sub(r"\braiz(\s*quadrada)?(\s+de)?\s*\(", "sqrt(", text, flags=re.I)
+    text = re.sub(r"\braiz(\s*quadrada)?\s+de\s+([\d.]+)", r"sqrt(\2)", text, flags=re.I)
+    return text
+
+
+def math_result(result: str) -> str:
+    """Infinito, NaN e ponto decimal à brasileira ("6.214 mi" -> "6,214 mi")."""
+    result = result.replace("Infinity", "infinito").replace("NaN", "🤯")
+    return re.sub(r"(?<=\d)\.(?=\d)", ",", result)
 
 
 class Tools(Cog):
@@ -168,7 +188,12 @@ class Tools(Cog):
         return await ctx.reply(reply + " 📊")
 
     @helper("veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE)")
-    @usage("para usar: %topnomes <década> <homens|mulheres>")
+    @usage("para usar: %topnomes <década> <homens|mulheres>, ex: %topnomes 1990 mulheres")
+    @examples(
+        ("%topnomes", "os nomes mais comuns do Brasil"),
+        ("%topnomes 1990 mulheres", "os nomes de mulher mais comuns nos anos 90"),
+        ("%topnomes homens", "só os nomes de homem"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["ranknomes"])
     async def topnomes(self, ctx: Context, *, options: str = "") -> None:
@@ -208,6 +233,12 @@ class Tools(Cog):
 
     @helper("Fórmula 1: próxima corrida, classificação de pilotos e equipes ou o pódio da última")
     @usage("para usar: %f1 <proxima|pilotos|equipes|ultima>")
+    @examples(
+        ("%f1", "a próxima corrida"),
+        ("%f1 pilotos", "a classificação de pilotos"),
+        ("%f1 equipes", "a classificação de equipes"),
+        ("%f1 ultima", "o pódio da última corrida"),
+    )
     @cooldown(rate=1, per=15, bucket=Bucket.channel)
     @command(aliases=["formula1", "fórmula1"])
     async def f1(self, ctx: Context, *, option: str = "") -> None:
@@ -263,6 +294,11 @@ class Tools(Cog):
 
     @helper("veja os dados de um Pokémon pelo nome ou número (sem nada: um aleatório)")
     @usage("para usar: %pokemon <nome|número>")
+    @examples(
+        ("%pokemon pikachu", "pelo nome"),
+        ("%pokemon 25", "pelo número da Pokédex"),
+        ("%pokemon", "sem nada: um aleatório"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["pokémon", "pokedex", "pokédex", "dex"])
     async def pokemon(self, ctx: Context, *, query: str = "") -> None:
@@ -280,6 +316,11 @@ class Tools(Cog):
 
     @helper("informe que você está se ausentando do chat")
     @usage("para usar: %afk <mensagem>")
+    @examples(
+        ("%afk fui jantar", "avisa no chat que você saiu, com o motivo"),
+        ("%brb", "o mesmo, sem motivo (também: %food, %gn, %shower, %study, %work...)"),
+        ("%rafk", "voltou sem querer? retoma o AFK em até 2 minutos"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.member)
     @command(aliases=[afk["alias"] for afk in AFKs if afk["alias"] != "afk"])
     async def afk(self, ctx: Context, *, content: str = "") -> None:
@@ -294,7 +335,12 @@ class Tools(Cog):
         return await ctx.reply(f"você {action}: {message}")
 
     @helper("saiba o valor da conversão de uma moeda em reais")
-    @usage("para usar: %currency <sigla_da_moeda> <quantidade>")
+    @usage("para usar: %currency <sigla_da_moeda> <quantidade>, ex: %currency eur 50 ou %crypto btc 1")
+    @examples(
+        ("%currency eur 50", "quanto valem 50 euros em reais"),
+        ("%crypto btc 1", "o mesmo para criptomoedas"),
+        ("%dolar 20", "atalho para o dólar (também: %euro, %libra, %bitcoin)"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["crypto"])
     async def currency(self, ctx: Context, base: str, amount: int = 1) -> None:
@@ -317,18 +363,31 @@ class Tools(Cog):
         total = amount * conversion
         return await ctx.reply(f"{base.upper()} {amount:.2f} = BRL {total:.2f}")
 
-    @helper("saiba o resultado de alguma expressão matemática")
-    @usage("para usar: %math <expressao_matematica>")
+    @helper("calculadora: faça contas, porcentagens, potências, raízes e conversões de unidades")
+    @usage("para usar: %math <conta>, ex: %math 2+2*3, %math 15% de 200, %math 2^10, %math raiz(144) ou %math 10 km para mi")
+    @examples(
+        ("%math 12,50 x 3", "multiplicação (pode usar x ou * e vírgula nos decimais)"),
+        ("%math (2+3)*4", "parênteses resolvem primeiro: dá 20"),
+        ("%math 1500 / 12", "divisão"),
+        ("%math 15% de 200", "porcentagem de um valor: dá 30"),
+        ("%math 100 + 10%", "valor com acréscimo: dá 110"),
+        ("%math 2^10", "potência (2 elevado a 10)"),
+        ("%math raiz(144)", "raiz quadrada"),
+        ("%math 10 km para mi", "converte unidades: km, mi, m, ft, kg, lb, celsius, fahrenheit, hours, minutes..."),
+        ("%math 100 fahrenheit para celsius", "converte temperatura"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["evaluate", "calc"])
-    async def math(self, ctx: Context, *, content: str) -> None:
+    @command(aliases=["evaluate", "calc", "calcular", "conta"])
+    async def math(self, ctx: Context, *, content: str = "") -> None:
+        if not content.strip():
+            return await ctx.reply(ctx.command.usage)
         try:
-            result = await self.math_api.evaluate(expression=content)
-            return await ctx.reply(result.replace("Infinity", "infinito").replace("NaN", "🤯"))
+            result = await self.math_api.evaluate(expression=math_expression(content))
+            return await ctx.reply(math_result(result))
         except Exception:
             return await ctx.reply(
-                "não consegui calcular isso... lembre-se: use * para multiplicação, "
-                "use / para divisão, e use ponto em vez de vírgula para números decimais"
+                f"não consegui calcular isso... veja exemplos com {ctx.prefix}help math "
+                f"(ex: {ctx.prefix}math 2+2*3, {ctx.prefix}math 15% de 200, {ctx.prefix}math 10 km para mi)"
             )
 
     @helper("digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo")
@@ -348,7 +407,13 @@ class Tools(Cog):
         return await ctx.reply(f"você voltou a ficar {afk['rafk']}: {returned['message']}")
 
     @helper("deixe um lembrete para algum usuário")
-    @usage("para usar: %remind <nome_do_usuario> <mensagem>")
+    @usage("para usar: %remind <nome_do_usuario|me> <mensagem> (avisa quando a pessoa falar no chat), %remind me in 10min <mensagem> (daqui a um tempo) ou %remind me on 25/12 às 10h <mensagem> (num dia e hora)")
+    @examples(
+        ("%remind fulano devolve meu cookie", "avisa o fulano na próxima vez que ele falar no chat"),
+        ("%remind me in 30min beber água", "te lembra daqui a 30 minutos (também: 2h, 1h30min)"),
+        ("%remind me on amanhã às 9h tirar o lixo", "te lembra num dia e hora"),
+        ("%remind fulano on 25/12 às 10h feliz natal", "lembra outra pessoa numa data"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["remindme", "lembrete", "lembrar"])
     async def remind(self, ctx: Context, name: str = "", *, content: str = "") -> None:
@@ -421,6 +486,10 @@ class Tools(Cog):
 
     @helper("procure um emote do 7TV: primeiro nos emotes do canal, depois nos globais e por fim no site todo")
     @usage("para usar: %emote <nome_do_emote>")
+    @examples(
+        ("%emote catJAM", "procura o emote no canal, depois nos globais e depois no 7TV todo"),
+        ("%emote", "sem nada: um emote aleatório do canal"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["7tv", "emotes"])
     async def emote(self, ctx: Context, name: str = "") -> None:
@@ -453,26 +522,53 @@ class Tools(Cog):
             details.append("animado")
         return f" ({', '.join(details)})" if details else ""
 
-    @helper("saiba a tradução de alguma mensagem")
-    @usage("para usar: %t <mensagem>")
+    @helper("traduza uma mensagem: sem dizer o idioma, vai para o português; diga os idiomas pelo nome ou pela sigla")
+    @usage("para usar: %t <mensagem> (para o português), %t inglês->espanhol <mensagem>, %t ->inglês <mensagem> ou %t para japonês <mensagem>. Lista de idiomas: %t idiomas")
+    @examples(
+        ("%t how are you?", "de qualquer idioma para o português"),
+        ("%t ->inglês bom dia", "do português (ou de qualquer idioma) para o inglês"),
+        ("%t para espanhol eu te amo", "o mesmo, escrito por extenso"),
+        ("%t inglês->japonês good night", "de um idioma para outro, pelo nome"),
+        ("%t en->ko thank you", "o mesmo, pelas siglas (en é inglês, ko é coreano)"),
+        ("%t idiomas", "mostra os idiomas e as siglas que o bot entende"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["t", "traduzir", "tradutor"])
-    async def translate(self, ctx: Context, options: str, *, content: str = "") -> None:
-        match = re.match(r"(\w{2})?->(\w{2})?", options)  # source->target or source-> or ->target
+    async def translate(self, ctx: Context, *, content: str = "") -> None:
+        content = content.strip()
+        if not content:
+            return await ctx.reply(ctx.command.usage)
+        if plain(content) in ("idiomas", "idioma", "linguas", "siglas", "lista"):
+            return await ctx.reply(f"idiomas do {ctx.prefix}t: {languages_list()}")
+        source, target = "auto", "pt"
+        first, _, rest = content.partition(" ")
+        match = re.fullmatch(r"([^\s>]*)->([^\s>]*)", first)  # origem->destino, origem-> ou ->destino
         if match:
-            source, target = match.groups()
+            names, content = match.groups(), rest.strip()
+            codes = [language_code(name) if name else None for name in names]
+            unknown = [name for name, code in zip(names, codes) if name and not code]
+            if unknown:
+                return await ctx.reply(f"não conheço o idioma \"{unknown[0]}\". Veja a lista com {ctx.prefix}t idiomas")
+            source, target = codes[0] or "auto", codes[1] or "pt"
         else:
-            content = f"{options} {content}"
-            source = target = None
-        source = source if source else "auto"
-        target = target if target else "pt"
-        translation = await self.translator_api.translate(text=content.strip(), source=source, target=target)
+            # "%t para inglês bom dia" (só quando a palavra depois do "para" é um idioma)
+            words = content.split(" ", 2)
+            if len(words) >= 3 and plain(words[0]) in ("para", "pra", "em") and language_code(words[1]) not in (None, "auto"):
+                target, content = language_code(words[1]), words[2]
+        if not content:
+            return await ctx.reply(f"faltou a mensagem, ex: {ctx.prefix}t ->inglês bom dia")
+        translation = await self.translator_api.translate(text=content, source=source, target=target)
         if not translation or translation == content:
             return await ctx.reply("não foi possível traduzir isso")
         return await ctx.reply(translation)
 
     @helper("saiba o clima atual de alguma cidade")
     @usage("para usar: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)")
+    @examples(
+        ("%wt curitiba", "o clima agora numa cidade"),
+        ("%wt toledo, es", "cidade de outro país: nome, sigla do país"),
+        ("%savecity curitiba", "salva a sua cidade; depois é só digitar %wt"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["wt", "clima", "tempo"])
     async def weather(self, ctx: Context, *, content: str = "") -> None:

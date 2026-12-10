@@ -90,3 +90,22 @@ async def test_rankings_link_to_the_site(bot, monkeypatch):
     assert reply.endswith("ranking completo: https://braybotinho.com.br/ranking/penis?canal=canal9&ordem=menores")
     top = (await run(bot, "top", order_by="doados"))[0]
     assert top.endswith("https://braybotinho.com.br/ranking/cookies?tipo=doados") or "ainda não tem ninguém" in top
+
+
+async def test_help_lists_the_new_categories(bot):
+    futebol = (await run(bot, "help", content="futebol"))[0]
+    assert "%brasileirao" in futebol and "%time" in futebol
+    curiosidades = (await run(bot, "help", content="curiosidades"))[0]
+    assert "%curiosidade" in curiosidades and "%wiki" in curiosidades and "%lua" in curiosidades
+
+
+@pytest.mark.parametrize("content, options", [
+    ("pizza, hambúrguer, sushi", {"pizza", "hambúrguer", "sushi"}),
+    ("pizza,hambúrguer,sushi", {"pizza", "hambúrguer", "sushi"}),
+    ("pizza, açaí com granola ou sushi?", {"pizza", "açaí com granola", "sushi"}),
+    ("sim ou não", {"sim", "não"}),
+    ("cara coroa", {"cara", "coroa"}),
+])
+async def test_choice_splits_by_comma_and_ou(bot, content, options):
+    seen = {(await run(bot, "choice", content=content))[0].removeprefix("eu escolhi: ") for _ in range(40)}
+    assert seen == options

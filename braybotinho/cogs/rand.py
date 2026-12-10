@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
+import re
+
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.services.cataas import Cataas
-from braybotinho.services.translator import Translator
-from braybotinho.services.uselessfacts import UselessFacts
 from braybotinho.utils.rand import random_choice, random_line_from_txt, random_number
 
 
@@ -16,13 +16,9 @@ class Rand(Cog):
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.cataas_api = Cataas()
-        self.facts_api = UselessFacts()
-        self.translator_api = Translator()
 
     async def component_teardown(self) -> None:
         await self.cataas_api.close()
-        await self.facts_api.close()
-        await self.translator_api.close()
 
     @helper("receba uma probabilidade de 0 a 100")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -31,14 +27,22 @@ class Rand(Cog):
         percentage = random_number(max=1000, div=10)
         return await ctx.reply(f"{percentage}%")
 
-    @helper('dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida')
-    @usage("para usar: %choice <list_de_opcoes>")
+    @helper("dê opções separadas por vírgula (ou por \"ou\") e uma delas será escolhida")
+    @usage("para usar: %choice <opções separadas por vírgula>, ex: %choice pizza, hambúrguer, sushi")
+    @examples(
+        ("%choice pizza, hambúrguer, sushi", "escolhe uma das opções"),
+        ('%choice assistir ou dormir', 'também dá para separar com "ou"'),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["choose", "pick", "escolha", "escolher"])
     async def choice(self, ctx: Context, *, content: str) -> None:
         content = content.rstrip("?")
-        sep = " ou " if " ou " in content else ", " if ", " in content else " " if " " in content else ""
-        option = random_choice(content, sep=sep)
+        # vírgulas e "ou" podem vir juntos ("pizza, sushi ou lasanha"); sem nenhum dos dois, separa por espaço
+        options = [o.strip() for o in re.split(r",|;|\s+ou\s+", content, flags=re.I)]
+        options = [o for o in options if o]
+        if len(options) < 2:
+            options = content.split()
+        option = random_choice(options)
         return await ctx.reply(f"eu escolhi: {option}")
 
     @helper("receba um killer aleatório do Dead by Daylight")
@@ -139,7 +143,11 @@ class Rand(Cog):
         return await ctx.reply(f"aqui está uma cor aleatória: #{color:06X}")
 
     @helper("gere um número aleatório dentre o intervalo fornecido")
-    @usage("para usar: %rng <valor_minimo> <valor_maximo>")
+    @usage("para usar: %rng <valor_minimo> <valor_maximo>, ex: %rng 1 50")
+    @examples(
+        ("%rng 1 50", "um número de 1 a 50"),
+        ("%rng", "sem nada: de 1 a 100"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["rng", "numero", "número"])
     async def randomnumber(self, ctx: Context, min: int = 1, max: int = 100) -> None:
@@ -147,22 +155,6 @@ class Rand(Cog):
             min, max = max, min
         number = random_number(min=min, max=max)
         return await ctx.reply(f"aqui está um número entre {min} e {max}: {number}")
-
-    @helper("receba uma curiosidade aleatória (vem em inglês e o bot traduz)")
-    @cooldown(rate=2, per=10, bucket=Bucket.member)
-    @command(aliases=["curiosidades", "fato", "fatos", "sabiaque", "vocesabia"])
-    async def curiosidade(self, ctx: Context) -> None:
-        try:
-            fact = await self.facts_api.random()
-        except Exception:
-            return await ctx.reply("não consegui buscar uma curiosidade agora, tente de novo daqui a pouco")
-        try:
-            translated = await self.translator_api.translate(text=fact, source="en", target="pt")
-        except Exception:
-            translated = None
-        if translated:
-            return await ctx.reply(f"🤓 você sabia? {translated}")
-        return await ctx.reply(f"🤓 (não consegui traduzir agora) {fact}")
 
     @helper("receba uma foto aleatória de um gatinho triste")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -178,7 +170,11 @@ class Rand(Cog):
         return await ctx.reply(f"{await self.cataas_api.random_cat()} 🐱")
 
     @helper("role um dado e veja o resultado")
-    @usage("para usar: %roll <quantidade_de_dados>d<quantidade_de_lados>")
+    @usage("para usar: %roll <quantidade_de_dados>d<quantidade_de_lados>, ex: %roll 2d6 (dois dados de 6 lados)")
+    @examples(
+        ("%roll 1d20", "um dado de 20 lados"),
+        ("%roll 2d6", "dois dados de 6 lados, com a soma"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["dice", "dado", "dados"])
     async def roll(self, ctx: Context, content: str = "1d20") -> None:

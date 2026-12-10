@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.services.loterias import GAMES, Loterias
 from braybotinho.services.memegen import POPULAR, Memegen
 from braybotinho.services.open_meteo import OpenMeteo
@@ -58,6 +58,10 @@ class World(Cog):
 
     @helper("veja o último resultado de uma loteria da Caixa")
     @usage("para usar: %loteria <megasena|lotofacil|quina|lotomania|duplasena|timemania|diadesorte|milionaria>")
+    @examples(
+        ("%loteria megasena", "o último resultado da Mega-Sena"),
+        ("%quina", "atalho direto para uma loteria"),
+    )
     @cooldown(rate=2, per=15, bucket=Bucket.channel)
     @command(aliases=["loterias", "megasena", "mega", "lotofacil", "lotofácil", "quina", "milionaria"])
     async def loteria(self, ctx: Context, *, game: str = "") -> None:
@@ -133,6 +137,10 @@ class World(Cog):
 
     @helper("veja que horas são agora em qualquer cidade do mundo")
     @usage("para usar: %hora <cidade>")
+    @examples(
+        ("%hora tokyo", "que horas são em Tóquio"),
+        ("%hora lisboa", "funciona com qualquer cidade do mundo"),
+    )
     @cooldown(rate=2, per=10, bucket=Bucket.member)
     @command(aliases=["horas", "fuso", "horario", "horário"])
     async def hora(self, ctx: Context, *, city: str = "") -> None:
@@ -160,7 +168,12 @@ class World(Cog):
         return await ctx.reply(f"🕐 em {where} agora são {now:%H:%M} de {WEEKDAYS[now.weekday()]}{day}, {relative}")
 
     @helper("crie um meme com um modelo e o seu texto")
-    @usage("para usar: %meme <modelo> <texto de cima> / <texto de baixo>")
+    @usage("para usar: %meme <modelo> <texto de cima> / <texto de baixo>, ex: %meme drake estudar / jogar")
+    @examples(
+        ("%meme drake estudar / jogar", "o texto antes da barra vai em cima, o depois vai embaixo"),
+        ("%meme stonks investi em cookies", "modelo com uma linha só"),
+        ("%meme", "mostra os modelos mais usados e o link da lista completa"),
+    )
     @cooldown(rate=2, per=15, bucket=Bucket.member)
     @command(aliases=["memes", "memegen"])
     async def meme(self, ctx: Context, name: str = "", *, text: str = "") -> None:

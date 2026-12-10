@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.services.color import Color
 from braybotinho.utils.convert import json_to_dict
 from braybotinho.utils.time import timeago
@@ -111,6 +111,11 @@ class Stalker(Cog):
 
     @helper("saiba há quanto tempo alguém segue um canal")
     @usage("para usar: %fa <nome_do_usuario|autor> <nome_do_streamer|canal>")
+    @examples(
+        ("%fa", "há quanto tempo você segue este canal"),
+        ("%fa fulano", "há quanto tempo o fulano segue este canal"),
+        ("%fa fulano gaules", "há quanto tempo o fulano segue outro canal"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["fa", "followed", "follow"])
     async def followage(self, ctx: Context, name: Username = "", channel: Username = "") -> None:

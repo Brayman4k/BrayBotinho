@@ -76,7 +76,7 @@ async def test_libertadores_champion(bot, http, monkeypatch):
 
 
 def test_score_discounts_penalties():
-    from braybotinho.cogs.extras import Extras
+    from braybotinho.cogs.futebol import Futebol as Extras
 
     match = {"homeTeam": {"name": "A", "shortName": "A"}, "awayTeam": {"name": "B", "shortName": "B"},
              "score": {"fullTime": {"home": 5, "away": 4}, "penalties": {"home": 4, "away": 3}}}

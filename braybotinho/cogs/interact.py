@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.utils.convert import str_to_int
 from braybotinho.models.user import UserModel
 from braybotinho.utils.rand import random_choice
@@ -194,6 +194,10 @@ class Interact(Cog):
 
     @helper("veja quanto de amor existe entre o ship de duas pessoas")
     @usage("para usar: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>")
+    @examples(
+        ("%love fulano", "o amor entre você e o fulano"),
+        ("%love fulano ciclano", "o amor entre duas outras pessoas"),
+    )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["ship", "amor"])
     async def love(self, ctx: Context, name1: Username, name2: Username = "") -> None:
@@ -380,6 +384,11 @@ class Interact(Cog):
 
     @helper("veja o ranking dos maiores (ou menores) %penis do bot")
     @usage("para usar: %rankpenis <maiores|menores> <geral>")
+    @examples(
+        ("%rankpenis", "os maiores deste canal"),
+        ("%rankpenis menores", "os menores deste canal"),
+        ("%rankpenis geral", "os maiores de todos os canais"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["toppenis"])
     async def rankpenis(self, ctx: Context, *, order: str = "") -> None:
@@ -388,6 +397,11 @@ class Interact(Cog):
 
     @helper("veja o ranking das maiores (ou menores) %boga do bot")
     @usage("para usar: %rankboga <maiores|menores> <geral>")
+    @examples(
+        ("%rankboga", "os maiores deste canal"),
+        ("%rankboga menores", "os menores deste canal"),
+        ("%rankboga geral", "os maiores de todos os canais"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topboga", "ranktoba", "toptoba"])
     async def rankboga(self, ctx: Context, *, order: str = "") -> None:
@@ -397,6 +411,11 @@ class Interact(Cog):
 
     @helper("veja o ranking dos maiores (ou menores) %grelo do bot")
     @usage("para usar: %rankgrelo <maiores|menores> <geral>")
+    @examples(
+        ("%rankgrelo", "os maiores deste canal"),
+        ("%rankgrelo menores", "os menores deste canal"),
+        ("%rankgrelo geral", "os maiores de todos os canais"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topgrelo"])
     async def rankgrelo(self, ctx: Context, *, order: str = "") -> None:
@@ -406,6 +425,11 @@ class Interact(Cog):
 
     @helper("veja o ranking dos maiores (ou menores) %biceps do bot")
     @usage("para usar: %rankbiceps <maiores|menores> <geral>")
+    @examples(
+        ("%rankbiceps", "os maiores deste canal"),
+        ("%rankbiceps menores", "os menores deste canal"),
+        ("%rankbiceps geral", "os maiores de todos os canais"),
+    )
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["topbiceps"])
     async def rankbiceps(self, ctx: Context, *, order: str = "") -> None:

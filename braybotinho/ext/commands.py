@@ -21,6 +21,7 @@ from braybotinho.models.user import UserModel
 __all__ = (
     "Bot",
     "Bucket",
+    "examples",
     "Cog",
     "Command",
     "Context",
@@ -80,6 +81,11 @@ def usage(usage: str) -> Callable[[Command], Command]:
 
 def helper(description: str) -> Callable[[Command], Command]:
     return _set_attr("description", description)
+
+
+def examples(*items: tuple[str, str]) -> Callable[[Command], Command]:
+    """Exemplos de uso, como pares (comando, o que acontece). Aparecem no site e no COMANDOS.md."""
+    return _set_attr("examples", items)
 
 
 class Username(Converter[str]):

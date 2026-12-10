@@ -242,3 +242,12 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .join__ok { min-height: 1lh; font-weight: 700; color: var(--color-success); }
 .join .btn--primario { white-space: normal; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .join[open] { animation: none; } }
+
+/* exemplos de uso, abertos sob demanda */
+.cmd__exemplos { font-size: var(--text-sm); }
+.cmd__exemplos summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; color: var(--color-accent); }
+.cmd__exemplos summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; border-radius: 6px; }
+.cmd__exemplos ul { list-style: none; margin: 0; padding: 0 0 var(--space-xs); display: grid; gap: var(--space-xs); }
+.cmd__exemplos li { display: grid; gap: var(--space-3xs); }
+.cmd__exemplos li span { color: var(--color-muted); }
+.cmd__exemplos .uso { justify-self: start; }

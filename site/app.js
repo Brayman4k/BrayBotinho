@@ -26,6 +26,19 @@ function linha_comando(c, mostrar_cat) {
     linha.append(el("code", "uso", c.uso));
     li.append(linha);
   }
+  if (c.exemplos && c.exemplos.length) {
+    // fechado por padrão, para a lista não crescer demais
+    const caixa = el("details", "cmd__exemplos");
+    caixa.append(el("summary", null, `Ver ${c.exemplos.length} exemplos`));
+    const ul = el("ul");
+    for (const ex of c.exemplos) {
+      const item = el("li");
+      item.append(el("code", "uso", ex.comando), el("span", null, ex.explica));
+      ul.append(item);
+    }
+    caixa.append(ul);
+    li.append(caixa);
+  }
   return li;
 }
 
@@ -41,7 +54,7 @@ async function comandos() {
     return;
   }
   const todos = dados.flatMap((cat) => cat.comandos.map((c) => ({ ...c, cat: cat.nome,
-    chave: sem_acento([c.nome, ...c.atalhos, c.faz, cat.nome].join(" ")) })));
+    chave: sem_acento([c.nome, ...c.atalhos, c.faz, cat.nome, ...(c.exemplos || []).map((e) => e.explica)].join(" ")) })));
   total.textContent = `${todos.length} comandos em ${dados.length} categorias`;
   // sem categoria escolhida, a página inicial mostra alguns comandos para começar
   const PARA_COMECAR = ["cookie", "marry", "enterdungeon", "fight", "love", "afk", "remind", "followage"];
@@ -124,6 +137,11 @@ async function comandos() {
   if (pagina_toda && location.hash) {
     const alvo = chips && [...chips.children].find((c) => c.getAttribute("href") === location.hash);
     if (alvo) { marcar(alvo); ir_para(location.hash); }
+    else if (location.hash.startsWith("#cmd-")) {
+      // link do %help: abre os exemplos do comando e rola até ele
+      document.querySelector(location.hash + " .cmd__exemplos")?.setAttribute("open", "");
+      ir_para(location.hash);
+    }
   }
 }
 

@@ -62,18 +62,24 @@ class Misc(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["commands", "ajuda", "comandos"])
     async def help(self, ctx: Context, *, content: str = "") -> None:
+        typed_prefix = content.strip().startswith(ctx.prefix)
         content = content.strip().lstrip(ctx.prefix)
-        command = self.bot.get_command(content) if content else None
-        if command and command.aliases:
-            aliases = ", ".join([f"{ctx.prefix}{alias}" for alias in command.aliases])
-            return await ctx.reply(f"{ctx.prefix}{command.name} ({aliases}): {command.description}")
-        if command:
-            return await ctx.reply(f"{ctx.prefix}{command.name}: {command.description}")
         categories = self._help_categories()
-        category = categories.get(content.lower()) if content else None
+        # "%help curiosidades" lista a categoria; "%help %curiosidades" explica o comando de mesmo nome
+        category = categories.get(content.lower()) if content and not typed_prefix else None
         if category:
             names = sorted({cmd.name for cmd in self.bot.commands.values() if cmd.component is category})
             return await ctx.reply(f"{self._category_title(category)}: " + " ".join(f"{ctx.prefix}{name}" for name in names))
+        command = self.bot.get_command(content) if content else None
+        if command:
+            aliases = ", ".join([f"{ctx.prefix}{alias}" for alias in command.aliases]) if command.aliases else ""
+            reply = f"{ctx.prefix}{command.name}" + (f" ({aliases})" if aliases else "") + f": {command.description}"
+            examples = getattr(command, "examples", ())
+            if examples:
+                reply += " | ex: " + ", ".join(ex for ex, _ in examples[:2])
+                if config.site_url:
+                    reply += f" | mais exemplos: {config.site_url.rstrip('/')}/comandos#cmd-{command.name}"
+            return await ctx.reply(reply)
         if config.doc_url:
             return await ctx.reply(f"veja todos os comandos: {config.doc_url}")
         titles = ", ".join(sorted({self._category_title(c).lower() for c in categories.values()}))
