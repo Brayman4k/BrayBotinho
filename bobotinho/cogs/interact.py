@@ -194,6 +194,8 @@ class Interact(Cog):
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu só tenho pen drive")
+        if ctx.user:  # quem usa o comando entra no %rankpenis
+            await asyncio.to_thread(ctx.user.join_ranking, "penis")
         length = penis_length(name)
         emoji = penis_emoji(length)
         mention = "você" if name == ctx.author.name else f"@{name}"
@@ -211,21 +213,24 @@ class Interact(Cog):
             user = await self.bot.fetch_user_db(name)
             if user and user.settings and not user.settings.mention:
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+        if ctx.user:  # quem usa o comando entra no %rankboga
+            await asyncio.to_thread(ctx.user.join_ranking, "boga")
         # Como no %penis: o valor sai do nome, então é sempre o mesmo para a mesma pessoa
         diameter = boga_diameter(name)
         rank = boga_rank(diameter)
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
 
-    async def ranking(self, ctx: Context, *, title: str, path: str, measure, describe) -> None:
-        """Ranking dos usuários cadastrados (menos quem usou %unmention), do maior para o menor.
+    async def ranking(self, ctx: Context, *, kind: str, title: str, measure, describe) -> None:
+        """Ranking de quem já usou o comando `kind` (menos quem usou %unmention), do maior para o menor.
 
         Sem site: top 5 no chat. Com SITE_URL: top 3 e o link do ranking completo.
         """
-        names = await asyncio.to_thread(UserModel.mentionable_names)
+        names = await asyncio.to_thread(UserModel.ranking_names, kind)
         names = [name for name in names if name != self.bot.nick]
         if not names:
-            return await ctx.reply("ainda não tem ninguém no ranking")
+            return await ctx.reply(f"ainda não tem ninguém no ranking, use {ctx.prefix}{kind} para entrar")
+        path = f"ranking/{kind}"
         ranked = sorted(names, key=lambda name: (-measure(name), name))
         top = 3 if config.site_url else 5
         # sem "@" para não notificar todo mundo do ranking
@@ -239,9 +244,10 @@ class Interact(Cog):
     @cooldown(rate=1, per=30, bucket=Bucket.channel)
     @command(aliases=["toppenis"])
     async def rankpenis(self, ctx: Context) -> None:
+        # sem emoji: a Twitch trocou o 🍆 por ":eggplant:" na mensagem do ranking
         await self.ranking(
-            ctx, title="maiores %penis".replace("%", ctx.prefix), path="ranking/penis",
-            measure=penis_length, describe=lambda cm: f"{cm}cm {penis_emoji(cm)}",
+            ctx, kind="penis", title="maiores %penis".replace("%", ctx.prefix),
+            measure=penis_length, describe=lambda cm: f"{cm}cm",
         )
 
     @helper("veja o ranking das maiores %boga do bot")
@@ -249,7 +255,7 @@ class Interact(Cog):
     @command(aliases=["topboga"])
     async def rankboga(self, ctx: Context) -> None:
         await self.ranking(
-            ctx, title="maiores %boga".replace("%", ctx.prefix), path="ranking/boga",
+            ctx, kind="boga", title="maiores %boga".replace("%", ctx.prefix),
             measure=boga_diameter, describe=lambda cm: f"{cm}cm ({boga_rank(cm).split()[0]})",
         )
 

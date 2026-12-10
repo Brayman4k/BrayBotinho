@@ -127,6 +127,14 @@ CREATE TABLE IF NOT EXISTS scheduled_reminders (
 );
 CREATE INDEX IF NOT EXISTS idx_scheduled_reminders_remind_at ON scheduled_reminders(remind_at);
 
+-- quem já usou %penis / %boga (só essas pessoas entram no %rankpenis / %rankboga)
+CREATE TABLE IF NOT EXISTS ranking_participants (
+    kind        TEXT NOT NULL,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_on  TEXT NOT NULL,
+    PRIMARY KEY (kind, user_id)
+);
+
 -- cada lado do casamento tem a sua linha, como era no DynamoDB
 CREATE TABLE IF NOT EXISTS weddings (
     user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

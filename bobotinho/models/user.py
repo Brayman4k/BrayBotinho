@@ -300,12 +300,21 @@ class UserModel(DateTimeMixin):
     # Consultas que o DynamoDB não fazia bem (base para cookie.top / dungeon.rank)
     # ------------------------------------------------------------------ #
 
+    def join_ranking(self, kind: str) -> None:
+        """Marca que o usuário usou o comando `kind` (ex.: "penis"), entrando no ranking dele."""
+        db.execute(
+            "INSERT OR IGNORE INTO ranking_participants (kind, user_id, created_on) VALUES (?, ?, ?)",
+            (kind, self.id, to_dt(utcnow())),
+        )
+
     @staticmethod
-    def mentionable_names() -> list[str]:
-        """Nomes de todos os usuários cadastrados, menos quem usou %unmention (base dos rankings por nome)."""
+    def ranking_names(kind: str) -> list[str]:
+        """Nomes de quem já usou o comando `kind`, menos quem usou %unmention."""
         rows = db.fetchall(
-            "SELECT u.name FROM users u LEFT JOIN user_settings s ON s.user_id = u.id "
-            "WHERE COALESCE(s.unmention, 0) = 0"
+            "SELECT u.name FROM ranking_participants r JOIN users u ON u.id = r.user_id "
+            "LEFT JOIN user_settings s ON s.user_id = u.id "
+            "WHERE r.kind = ? AND COALESCE(s.unmention, 0) = 0",
+            (kind,),
         )
         return [row["name"] for row in rows]
 
