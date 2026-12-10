@@ -7,16 +7,18 @@ from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, help
 from bobotinho.models.reminder import ScheduledReminder
 from bobotinho.services.currency import Currency
 from bobotinho.services.math import Math
+from bobotinho.services.open_meteo import OpenMeteo
 from bobotinho.services.translator import Translator
 from bobotinho.services.weather import Weather
 from bobotinho.services.wit_ai import WitAI
 from bobotinho.utils.convert import json_to_dict
+from bobotinho.utils.when import parse_datetime, parse_duration
 from datetime import timezone
+from zoneinfo import ZoneInfo
 
 from bobotinho.utils.time import datetime, timeago, timedelta
 
 AFKs = json_to_dict("bobotinho//data//afk.json")
-NOT_CONFIGURED = "esse comando ainda não foi configurado neste bot (falta a chave da API)"
 # lembretes agendados que atrasaram mais que isso (bot fora do ar, canal desligado...) viram
 # lembretes comuns, entregues na próxima vez que a pessoa falar no chat
 SCHEDULED_LATE_LIMIT = timedelta(hours=1)
@@ -38,6 +40,7 @@ class Tools(Cog):
         self.math_api = Math()
         self.translator_api = Translator()
         self.weather_api = Weather(key=config.weather_key)
+        self.open_meteo_api = OpenMeteo()
         self.witai_api = WitAI(key_duration=config.witai_duration_key, key_datetime=config.witai_datetime_key)
 
     async def component_load(self) -> None:
@@ -48,6 +51,7 @@ class Tools(Cog):
         await self.math_api.close()
         await self.translator_api.close()
         await self.weather_api.close()
+        await self.open_meteo_api.close()
         await self.witai_api.close()
         self.routine_remind.cancel()
 
@@ -112,9 +116,10 @@ class Tools(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["crypto"])
     async def currency(self, ctx: Context, base: str, amount: int = 1) -> None:
-        if not config.currency_key:
-            return await ctx.reply(NOT_CONFIGURED)
-        conversion = await self.currency_api.rate(base=base, quote="BRL")
+        try:
+            conversion = await self.currency_api.rate(base=base, quote="BRL")
+        except ValueError:
+            return await ctx.reply(f"não encontrei a moeda {base.upper()}")
         total = amount * conversion
         return await ctx.reply(f"{base.upper()} {amount:.2f} = BRL {total:.2f}")
 
@@ -123,8 +128,6 @@ class Tools(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["euro", "libra", "bitcoin", "ethereum"])
     async def dolar(self, ctx: Context, amount: int = 1) -> None:
-        if not config.currency_key:
-            return await ctx.reply(NOT_CONFIGURED)
         invoke_by = ctx.message.content.partition(" ")[0][len(ctx.prefix):].lower()
         aliases = {"dolar": "USD", "euro": "EUR", "libra": "GBP", "bitcoin": "BTC", "ethereum": "ETH"}
         base = aliases[invoke_by]
@@ -192,9 +195,9 @@ class Tools(Cog):
         mention = "você" if name == ctx.author.name else f"@{name}"
 
         if content.startswith("in "):
-            if not config.witai_duration_key:
-                return await ctx.reply(NOT_CONFIGURED)
-            text, seconds = await self.witai_api.get_duration(message=content)
+            text, seconds = parse_duration(content[3:])
+            if not text and config.witai_duration_key:
+                text, seconds = await self.witai_api.get_duration(message=content)
             if not text or not seconds:
                 return await ctx.reply(f"não entendi para daqui quanto tempo eu devo te lembrar (ex: {ctx.prefix}remind me in 2min teste)")
             date = datetime.utcnow() + timedelta(seconds=seconds)
@@ -207,13 +210,14 @@ class Tools(Cog):
             return await ctx.reply(f"{mention} será lembrado disso daqui {delta} ⏲️")
 
         if content.startswith(("on ", "at ")):
-            if not config.witai_datetime_key:
-                return await ctx.reply(NOT_CONFIGURED)
-            text, date_string = await self.witai_api.get_datetime(message=content)
-            try:
-                local_date = datetime.fromisoformat(date_string)
-            except (TypeError, ValueError):
-                local_date = None
+            tz = ZoneInfo(config.timezone)
+            text, local_date = parse_datetime(content[3:], now=datetime.now(tz))
+            if not text and config.witai_datetime_key:
+                text, date_string = await self.witai_api.get_datetime(message=content)
+                try:
+                    local_date = datetime.fromisoformat(date_string)
+                except (TypeError, ValueError):
+                    local_date = None
             if not text or not local_date:
                 return await ctx.reply(f"não entendi quando eu devo te lembrar (ex: {ctx.prefix}remind me on 25/12 às 10h teste)")
             # o Wit.ai devolve a data no fuso do app (ex.: -03:00); o banco guarda em UTC
@@ -256,15 +260,16 @@ class Tools(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["wt"])
     async def weather(self, ctx: Context, *, content: str = "") -> None:
-        if not config.weather_key:
-            return await ctx.reply(NOT_CONFIGURED)
         content = content.strip() or (ctx.user.settings.city if ctx.user and ctx.user.settings else "") or ""
         if not content:
             return await ctx.reply(f"para usar: {ctx.prefix}wt <cidade> (ou salve sua cidade com {ctx.prefix}setcity)")
         if "," not in content:
             content = f"{content}, br"
         try:
-            weather = await self.weather_api.prediction(location=content)
+            if config.weather_key:
+                weather = await self.weather_api.prediction(location=content)
+            else:
+                weather = await self.open_meteo_api.prediction(location=content)
             city = weather["name"]
             country = weather["country"]
             status = weather["description"]

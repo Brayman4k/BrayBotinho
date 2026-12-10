@@ -17,6 +17,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.8.0 (10/12/2026): sem chaves de API
+
+- **`%dolar`, `%euro`, `%libra`, `%bitcoin`, `%ethereum` e `%currency`** agora usam a AwesomeAPI, gratuita e sem chave (a CoinAPI ficou guardada em `legado/coinapi/`). `%currency` com uma moeda que não existe avisa em vez de dar erro.
+- **`%wt`** usa o Open-Meteo, também sem chave. Com `WEATHER_KEY` no `.env`, continua usando o OpenWeather.
+- **`%remind`** entende tempo e data sozinho, sem o Wit.ai: `in 2h30min`, `in 2 horas e 15 minutos`, `on amanhã às 10h`, `at 25/12 18h`, `on 18h` (hoje, ou amanhã se já passou). Só a data lembra às 9h. O fuso é o de Brasília (`BOT_TIMEZONE` no `.env` para mudar). O Wit.ai fica como reserva, se as chaves estiverem configuradas.
+- Nova dependência: `tzdata`, para o fuso funcionar também no Windows.
+
 ### v0.7.0 (10/12/2026): badge nos rankings e %killer
 
 - A badge do **`%setbadge`** agora aparece na frente do nome em todos os rankings (`%rankpenis`, `%rankboga`, `%rankgrelo`, `%top` e `%rank`).
@@ -84,11 +91,17 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🧰 Serviços externos (opcionais)
 
-Os comandos que usam estes serviços só funcionam com a chave correspondente no `.env`:
+Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-apis/public-apis)):
 
-- [**OpenWeather**](https://openweathermap.org/): clima (`%weather`)
-- [**CoinAPI**](https://www.coinapi.io/): cotações (`%dolar`, `%currency`)
-- [**Wit.ai**](https://wit.ai/): entender datas em lembretes (`%remind me in 2h ...`)
+- [**Open-Meteo**](https://open-meteo.com/): clima (`%weather`/`%wt`), gratuito para uso não comercial
+- [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
+
+Os lembretes com tempo e data (`%remind me in 2h ...`, `%remind me on amanhã às 10h ...`) são lidos pelo próprio bot, sem serviço externo.
+
+Opcionais, só funcionam com a chave correspondente no `.env`:
+
+- [**OpenWeather**](https://openweathermap.org/): se `WEATHER_KEY` estiver preenchida, o `%wt` usa ele no lugar do Open-Meteo
+- [**Wit.ai**](https://wit.ai/): reserva para os lembretes, usada só quando o bot não entende o tempo ou a data
 - [**math.js**](https://api.mathjs.org/): calculadora (`%math`)
 - [**The Color API**](https://www.thecolorapi.com/): nomes de cores (`%color`)
 - [**Bugsnag**](https://www.bugsnag.com/): monitoramento de erros

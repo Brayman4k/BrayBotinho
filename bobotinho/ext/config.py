@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.7.0")
+    version = (os.environ.get("VERSION") or "0.8.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -33,6 +33,8 @@ class Config:
 
     # Banco SQLite: um arquivo local. Use ":memory:" para testes.
     database_path = (os.environ.get("DATABASE_PATH") or "db/bobotinho.db")
+    # fuso usado para ler as datas do %remind ("amanhã às 10h")
+    timezone = (os.environ.get("BOT_TIMEZONE") or "America/Sao_Paulo")
 
     webhook_url = (os.environ.get("DISCORD_WEBHOOK_URL") or "")
     site_url = (os.environ.get("SITE_URL") or "")

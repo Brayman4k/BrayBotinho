@@ -3,3 +3,4 @@ bugsnag>=4.7,<5
 deep-translator>=1.11,<2
 spotipy>=2.24,<3
 twitchio>=3.3,<4
+tzdata>=2024.1
