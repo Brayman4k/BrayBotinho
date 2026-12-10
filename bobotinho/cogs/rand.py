@@ -28,7 +28,7 @@ class Rand(Cog):
     @helper('dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida')
     @usage("para usar: %choice <list_de_opcoes>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["choose", "pick"])
+    @command(aliases=["choose", "pick", "escolha", "escolher"])
     async def choice(self, ctx: Context, *, content: str) -> None:
         content = content.rstrip("?")
         sep = " ou " if " ou " in content else ", " if ", " in content else " " if " " in content else ""
@@ -46,7 +46,7 @@ class Rand(Cog):
 
     @helper("jogue uma moeda e veja se deu cara ou coroa")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["coinflip", "cf"])
+    @command(aliases=["coinflip", "cf", "moeda", "caraoucoroa"])
     async def coin(self, ctx: Context) -> None:
         percentage = random_number(max=6000)  # Murray & Teare (1993)
         if percentage > 3000:
@@ -89,7 +89,7 @@ class Rand(Cog):
     @helper("tenha sua pergunta respondida por uma previsão")
     @usage("para usar: %8ball <pergunta>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["8ball"])
+    @command(aliases=["8ball", "bola8"])
     async def magicball(self, ctx: Context) -> None:
         predictions = [
             "ao meu ver, sim",
@@ -135,7 +135,7 @@ class Rand(Cog):
     @helper("gere um número aleatório dentre o intervalo fornecido")
     @usage("para usar: %rng <valor_minimo> <valor_maximo>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["rng"])
+    @command(aliases=["rng", "numero", "número"])
     async def randomnumber(self, ctx: Context, min: int = 1, max: int = 100) -> None:
         if min > max:
             min, max = max, min
@@ -158,7 +158,7 @@ class Rand(Cog):
     @helper("role um dado e veja o resultado")
     @usage("para usar: %roll <quantidade_de_dados>d<quantidade_de_lados>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["dice"])
+    @command(aliases=["dice", "dado", "dados"])
     async def roll(self, ctx: Context, content: str = "1d20") -> None:
         dices = content.lower().split("d")
         amount = int(dices[0]) if dices[0] else None

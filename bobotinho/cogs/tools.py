@@ -346,7 +346,7 @@ class Tools(Cog):
     @helper("deixe um lembrete para algum usuário")
     @usage("para usar: %remind <nome_do_usuario> <mensagem>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["remindme"])
+    @command(aliases=["remindme", "lembrete", "lembrar"])
     async def remind(self, ctx: Context, name: str = "", *, content: str = "") -> None:
         invoke_by = ctx.message.content.partition(" ")[0][len(ctx.prefix):].lower()
         if invoke_by == "remindme":
@@ -418,7 +418,7 @@ class Tools(Cog):
     @helper("saiba a tradução de alguma mensagem")
     @usage("para usar: %t <mensagem>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["t"])
+    @command(aliases=["t", "traduzir", "tradutor"])
     async def translate(self, ctx: Context, options: str, *, content: str = "") -> None:
         match = re.match(r"(\w{2})?->(\w{2})?", options)  # source->target or source-> or ->target
         if match:
@@ -436,7 +436,7 @@ class Tools(Cog):
     @helper("saiba o clima atual de alguma cidade")
     @usage("para usar: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["wt"])
+    @command(aliases=["wt", "clima", "tempo"])
     async def weather(self, ctx: Context, *, content: str = "") -> None:
         content = content.strip() or (ctx.user.settings.city if ctx.user and ctx.user.settings else "") or ""
         if not content:

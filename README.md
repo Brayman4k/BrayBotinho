@@ -17,6 +17,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.15.0 (10/12/2026): %hate e atalhos em português
+
+- **`%hate`** (`%odio`, `%ódio`, `%rivalidade`): o contrário do `%love`, com a porcentagem de ódio entre duas pessoas. É sempre a mesma para o mesmo par, em qualquer ordem.
+- **Atalhos em português** para os comandos que só tinham nome em inglês: `%forca`, `%abraco`, `%beijo`, `%tapa`, `%cafune`, `%luta`, `%briga`, `%casar`, `%divorciar`, `%casamento`, `%amor`, `%clima`, `%tempo`, `%traduzir`, `%lembrete`, `%dado`, `%moeda`, `%escolha`, `%bola8`, `%numero`, `%ajuda`, `%comandos`, `%presente`, `%cookies`, `%foto`, `%cor`, `%maiorpalavra`, `%maispalavras`, `%dungeon`, `%nivel`, `%sugestao` e `%visto`.
+- **`%wiki` e `%hoje`** configurados: o contato que a Wikimedia exige é o link deste repositório.
+
 ### v0.14.0 (10/12/2026): Brasileirão, músicas e Wikipédia
 
 - **`%brasileirao`** (`%tabela`): os 5 primeiros do Brasileirão, com pontos e os últimos 5 jogos (✅➖❌). Quando o campeonato acaba, mostra o campeão. Usa a chave pública de teste da TheSportsDB, que só traz o top 5.

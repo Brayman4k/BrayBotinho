@@ -19,9 +19,9 @@ Use cookies para se casar com alguém (não, não há poligamia... por enquanto)
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%divorce` | - | divorcie-se da pessoa com quem você é casada <br>_uso: %divorce <nome_do_usuario>_ |
-| `%marriage` | `%ma`, `%married` | saiba há quanto tempo algum usuário está casado <br>_uso: %ma <nome_do_usuario|autor>_ |
-| `%marry` | - | case-se e seja feliz para sempre, mas isso custará cookies <br>_uso: %marry <nome_do_usuario>_ |
+| `%divorce` | `%divorciar`, `%divorcio`, `%divórcio` | divorcie-se da pessoa com quem você é casada <br>_uso: %divorce <nome_do_usuario>_ |
+| `%marriage` | `%casamento`, `%ma`, `%married` | saiba há quanto tempo algum usuário está casado <br>_uso: %ma <nome_do_usuario|autor>_ |
+| `%marry` | `%casar` | case-se e seja feliz para sempre, mas isso custará cookies <br>_uso: %marry <nome_do_usuario>_ |
 
 ## Cookie
 
@@ -30,8 +30,8 @@ Todos os usuários ganham 1 cookie por dia, e existem diversas formas de gastá-
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%cookie` | - | coma um cookie e receba uma frase da sorte <br>_uso: %cookie <quantidade|1>_ |
-| `%cookiecount` | `%cc` | veja quantos cookies alguém já comeu <br>_uso: %cc <nome_do_usuario|autor>_ |
-| `%gift` | `%give` | presenteie alguém com seu cookie diário <br>_uso: %gift <nome_do_usuario>_ |
+| `%cookiecount` | `%cc`, `%cookies` | veja quantos cookies alguém já comeu <br>_uso: %cc <nome_do_usuario|autor>_ |
+| `%gift` | `%give`, `%presente` | presenteie alguém com seu cookie diário <br>_uso: %gift <nome_do_usuario>_ |
 | `%slotmachine` | `%sm` | aposte seu cookie diário para ter a chance de ganhar outros |
 | `%stock` | - | estoque o seu cookie diário, caso não queira usá-lo |
 | `%top` | `%topcookie`, `%topcookies` | veja quais são os maiores comedores ou doadores de cookies <br>_uso: %top <comidos|doados|recebidos>_ |
@@ -42,9 +42,9 @@ Participe de um mini RPG com os outros usuários, escolha sua classe e aumente s
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%enterdungeon` | `%ed` | entre na dungeon, faça sua escolha e adquira experiência |
+| `%enterdungeon` | `%dungeon`, `%ed` | entre na dungeon, faça sua escolha e adquira experiência |
 | `%fastdungeon` | `%fd`, `%fed` | entre na dungeon e adquira experiência sem precisar tomar uma escolha |
-| `%level` | `%lvl` | veja qual o seu level (ou de alguém) e outras estatísticas da dungeon <br>_uso: %level <nome_do_usuario|autor>_ |
+| `%level` | `%lvl`, `%nivel`, `%nível` | veja qual o seu level (ou de alguém) e outras estatísticas da dungeon <br>_uso: %level <nome_do_usuario|autor>_ |
 | `%rank` | `%rankdungeon`, `%topdungeon` | saiba quais são os melhores jogadores da dungeon <br>_uso: %rank <nivel|vitorias>_ |
 
 ## Extras
@@ -80,18 +80,19 @@ Comandos divertidos para interagir com outros usuários
 |---|---|---|
 | `%biceps` | `%braco`, `%braço`, `%bíceps` | descubra o tamanho do bíceps de alguém, de frango a monstro <br>_uso: %biceps <nome_do_usuario|autor>_ |
 | `%boga` | `%toba` | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario|autor>_ |
-| `%fight` | - | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
+| `%fight` | `%briga`, `%luta` | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
 | `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a maior que meu pau <br>_uso: %grelo <nome_do_usuario|autor>_ |
-| `%hug` | - | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
-| `%kiss` | - | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |
-| `%love` | `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
-| `%pat` | - | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
+| `%hate` | `%odio`, `%rivalidade`, `%ódio` | veja quanto de ódio existe entre duas pessoas <br>_uso: %hate <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
+| `%hug` | `%abraco`, `%abraço` | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
+| `%kiss` | `%beijo` | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |
+| `%love` | `%amor`, `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>_ |
+| `%pat` | `%cafune`, `%cafuné` | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
 | `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario|autor>_ |
 | `%rankbiceps` | `%topbiceps` | veja o ranking dos maiores (ou menores) %biceps do bot <br>_uso: %rankbiceps <maiores|menores> <geral>_ |
 | `%rankboga` | `%ranktoba`, `%topboga`, `%toptoba` | veja o ranking das maiores (ou menores) %boga do bot <br>_uso: %rankboga <maiores|menores> <geral>_ |
 | `%rankgrelo` | `%topgrelo` | veja o ranking dos maiores (ou menores) %grelo do bot <br>_uso: %rankgrelo <maiores|menores> <geral>_ |
 | `%rankpenis` | `%toppenis` | veja o ranking dos maiores (ou menores) %penis do bot <br>_uso: %rankpenis <maiores|menores> <geral>_ |
-| `%slap` | - | dê um tapa em alguém do chat <br>_uso: %slap <nome_do_usuario>_ |
+| `%slap` | `%tapa` | dê um tapa em alguém do chat <br>_uso: %slap <nome_do_usuario>_ |
 | `%tinder` | `%crush`, `%match` | deslize no chat e veja com quem você dá match |
 | `%tuck` | - | coloque alguém do chat na cama para dormir <br>_uso: %tuck <nome_do_usuario>_ |
 
@@ -101,9 +102,9 @@ Comandos para jogar no chat com outros usuários
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%hangman` | `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
-| `%longestword` | `%lw` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
-| `%mostword` | `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
+| `%hangman` | `%forca`, `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
+| `%longestword` | `%lw`, `%maiorpalavra` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundas |
+| `%mostword` | `%maispalavras`, `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundas |
 | `%quempokemon` | `%adivinhapokemon`, `%pokequiz`, `%qep`, `%quemeessepokemon` | quem é esse Pokémon? descubra pelas dicas (uma por minuto) e ganhe um cookie |
 
 ## Lançamentos
@@ -129,14 +130,14 @@ Comandos gerais que contém informações básicas sobre o bot
 |---|---|---|
 | `%botinfo` | `%bot`, `%info` | veja as principais informações sobre o bot |
 | `%bug` | - | reporte um bug que está ocorrendo no Bot <br>_uso: %bug <mensagem>_ |
-| `%help` | `%commands` | receba o link da lista de comandos ou veja como utilizar um comando específico <br>_uso: %help <nome_do_comando>_ |
+| `%help` | `%ajuda`, `%comandos`, `%commands` | receba o link da lista de comandos ou veja como utilizar um comando específico <br>_uso: %help <nome_do_comando>_ |
 | `%invite` | - | receba o link para adicionar o bot no seu chat |
 | `%join` | `%connect` | me adicione no seu chat |
 | `%leave` | `%disconnect`, `%part`, `%sair` | me remova do seu chat (só o dono do canal) |
 | `%ping` | `%pong` | verifique se o bot está online |
 | `%rejoin` | `%reconnect` | me reconecte ao seu chat, caso eu tenha sido banido ou algo do tipo |
 | `%site` | `%discord`, `%github`, `%twitter` | receba o link do site do Bot para mais informações |
-| `%suggest` | `%suggestion` | faça uma sugestão de recurso para o bot <br>_uso: %suggest <mensagem>_ |
+| `%suggest` | `%sugerir`, `%sugestao`, `%sugestão`, `%suggestion` | faça uma sugestão de recurso para o bot <br>_uso: %suggest <mensagem>_ |
 | `%uptime` | - | verifique há quanto tempo o bot está online |
 
 ## Perfil
@@ -171,17 +172,17 @@ Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%chance` | `%%` | receba uma probabilidade de 0 a 100 |
-| `%choice` | `%choose`, `%pick` | dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida <br>_uso: %choice <list_de_opcoes>_ |
-| `%coin` | `%cf`, `%coinflip` | jogue uma moeda e veja se deu cara ou coroa |
+| `%choice` | `%choose`, `%escolha`, `%escolher`, `%pick` | dê opções separadas por "ou" (ou vírgulas, ou espaço) e uma delas será escolhida <br>_uso: %choice <list_de_opcoes>_ |
+| `%coin` | `%caraoucoroa`, `%cf`, `%coinflip`, `%moeda` | jogue uma moeda e veja se deu cara ou coroa |
 | `%gato` | `%cat`, `%gatinho`, `%gatos`, `%randomcat` | receba uma foto aleatória de um gatinho |
 | `%jokenpo` | `%jokempo` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra|papel|tesoura>_ |
 | `%killer` | `%dbdkiller` | receba um killer aleatório do Dead by Daylight |
-| `%magicball` | `%8ball` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
+| `%magicball` | `%8ball`, `%bola8` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
 | `%randomcolor` | `%rcg` | gere uma cor hexadecimal aleatória |
 | `%randomjoke` | `%4head`, `%hahaa`, `%joke`, `%piada`, `%piadas` | receba uma piada ou trocadilho |
-| `%randomnumber` | `%rng` | gere um número aleatório dentre o intervalo fornecido <br>_uso: %rng <valor_minimo> <valor_maximo>_ |
+| `%randomnumber` | `%numero`, `%número`, `%rng` | gere um número aleatório dentre o intervalo fornecido <br>_uso: %rng <valor_minimo> <valor_maximo>_ |
 | `%randomsadcat` | `%sadcat`, `%sc` | receba uma foto aleatória de um gatinho triste |
-| `%roll` | `%dice` | role um dado e veja o resultado <br>_uso: %roll <quantidade_de_dados>d<quantidade_de_lados>_ |
+| `%roll` | `%dado`, `%dados`, `%dice` | role um dado e veja o resultado <br>_uso: %roll <quantidade_de_dados>d<quantidade_de_lados>_ |
 
 ## Stalker
 
@@ -190,12 +191,12 @@ Obtenha informações de outros usuários da Twitch
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%accountage` | `%aa`, `%age`, `%create`, `%creation` | saiba há quanto tempo alguém criou sua conta <br>_uso: %age <nome_do_usuario|autor>_ |
-| `%avatar` | `%icon`, `%photo`, `%picture` | receba o link da foto de perfil de alguém <br>_uso: %avatar <nome_do_usuario|autor>_ |
-| `%color` | `%colors`, `%colour` | saiba a cor de alguém <br>_uso: %color <nome_do_usuario|autor>_ |
+| `%avatar` | `%foto`, `%icon`, `%photo`, `%picture` | receba o link da foto de perfil de alguém <br>_uso: %avatar <nome_do_usuario|autor>_ |
+| `%color` | `%colors`, `%colour`, `%cor` | saiba a cor de alguém <br>_uso: %color <nome_do_usuario|autor>_ |
 | `%firstfollow` | `%ff` | saiba qual canal alguém seguiu primeiro e por quem ele foi seguido primeiro <br>_uso: %ff <nome_do_usuario|autor> <nome_do_streamer|canal>_ |
 | `%followage` | `%fa`, `%follow`, `%followed` | saiba há quanto tempo alguém segue um canal <br>_uso: %fa <nome_do_usuario|autor> <nome_do_streamer|canal>_ |
 | `%isafk` | - | verifique se alguém está AFK <br>_uso: %isafk <nome_do_usuario>_ |
-| `%lastseen` | `%ls` | saiba a última vez que alguém foi visto por mim <br>_uso: %ls <nome_do_usuario>_ |
+| `%lastseen` | `%ls`, `%visto` | saiba a última vez que alguém foi visto por mim <br>_uso: %ls <nome_do_usuario>_ |
 | `%live` | `%stream` | veja as informações da live de algum canal <br>_uso: %live <nome_do_streamer|canal>_ |
 
 ## Utilitários
@@ -213,7 +214,7 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%nome` | `%nomes` | veja quantas pessoas no Brasil têm um nome e quando ele bombou (Censo 2010 do IBGE) <br>_uso: %nome <nome>_ |
 | `%pokemon` | `%dex`, `%pokedex`, `%pokédex`, `%pokémon` | veja os dados de um Pokémon pelo nome ou número (sem nada: um aleatório) <br>_uso: %pokemon <nome|número>_ |
 | `%rafk` | `%rart`, `%rbrb`, `%rcode`, `%rfood`, `%rgame`, `%rgn`, `%rread`, `%rshower`, `%rstudy`, `%rwatch`, `%rwork` | digite o comando em até 2 minutos após ter retornado do seu AFK para retomá-lo |
-| `%remind` | `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
+| `%remind` | `%lembrar`, `%lembrete`, `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario> <mensagem>_ |
 | `%topnomes` | `%ranknomes` | veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE) <br>_uso: %topnomes <década> <homens|mulheres>_ |
-| `%translate` | `%t` | saiba a tradução de alguma mensagem <br>_uso: %t <mensagem>_ |
-| `%weather` | `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)_ |
+| `%translate` | `%t`, `%tradutor`, `%traduzir` | saiba a tradução de alguma mensagem <br>_uso: %t <mensagem>_ |
+| `%weather` | `%clima`, `%tempo`, `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)_ |

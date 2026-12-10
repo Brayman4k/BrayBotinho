@@ -98,7 +98,7 @@ class Interact(Cog):
     @helper("desafie alguém para lutar")
     @usage("para usar: %fight <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["luta", "briga"])
     async def fight(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("você nunca conseguiria me derrotar...")
@@ -154,7 +154,7 @@ class Interact(Cog):
     @helper("dê um abraço em alguém do chat")
     @usage("para usar: %hug <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["abraco", "abraço"])
     async def hug(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("🤗")
@@ -165,7 +165,7 @@ class Interact(Cog):
     @helper("dê um beijinho em alguém do chat")
     @usage("para usar: %kiss <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["beijo"])
     async def kiss(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("😳")
@@ -176,7 +176,7 @@ class Interact(Cog):
     @helper("veja quanto de amor existe entre o ship de duas pessoas")
     @usage("para usar: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["ship"])
+    @command(aliases=["ship", "amor"])
     async def love(self, ctx: Context, name1: Username, name2: Username = "") -> None:
         if not name2:
             name1, name2 = ctx.author.name, name1
@@ -187,6 +187,24 @@ class Interact(Cog):
         emojis = ["😭", "😥", "💔", "😢", "😐", "😊", "❤", "💕", "💘", "😍", "PogChamp ❤"]
         emoji = emojis[round(percentage / 10)]
         return await ctx.reply(f"@{name1} & @{name2}: {ship} com {percentage}% de amor {emoji}")
+
+    @helper("veja quanto de ódio existe entre duas pessoas")
+    @usage("para usar: %hate <nome_do_usuario_1> <nome_do_usuario_2|autor>")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["odio", "ódio", "rivalidade"])
+    async def hate(self, ctx: Context, name1: Username, name2: Username = "") -> None:
+        if not name2:
+            name1, name2 = ctx.author.name, name1
+        if name1 == name2:
+            return await ctx.reply("ninguém consegue se odiar tanto assim... né?")
+        if self.bot.nick in (name1, name2):
+            return await ctx.reply("eu não odeio ninguém, sou só um bot 🤖")
+        # a ordem dos nomes não importa: o ódio entre A e B é o mesmo entre B e A
+        pair = ":".join(sorted((name1, name2)))
+        percentage = str_to_int(f"hate:{pair}") % 101
+        emojis = ["😇", "🙂", "😐", "😒", "😤", "😠", "😡", "🤬", "💢", "🔪", "💀"]
+        emoji = emojis[round(percentage / 10)]
+        return await ctx.reply(f"@{name1} & @{name2}: {percentage}% de ódio {emoji}")
 
     @staticmethod
     def ship(name1: str, name2: str) -> tuple[str, int]:
@@ -225,7 +243,7 @@ class Interact(Cog):
     @helper("faça carinho em alguém do chat")
     @usage("para usar: %pat <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["cafune", "cafuné"])
     async def pat(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("😊")
@@ -382,7 +400,7 @@ class Interact(Cog):
     @helper("dê um tapa em alguém do chat")
     @usage("para usar: %slap <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["tapa"])
     async def slap(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("vai bater na mãe 😠")

@@ -40,7 +40,7 @@ class Stalker(Cog):
     @helper("receba o link da foto de perfil de alguém")
     @usage("para usar: %avatar <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["icon", "picture", "photo"])
+    @command(aliases=["icon", "picture", "photo", "foto"])
     async def avatar(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
 
@@ -57,7 +57,7 @@ class Stalker(Cog):
     @helper("saiba a cor de alguém")
     @usage("para usar: %color <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["colour", "colors"])
+    @command(aliases=["colour", "colors", "cor"])
     async def color(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == ctx.author.name:
@@ -152,7 +152,7 @@ class Stalker(Cog):
     @helper("saiba a última vez que alguém foi visto por mim")
     @usage("para usar: %ls <nome_do_usuario>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["ls"])
+    @command(aliases=["ls", "visto"])
     async def lastseen(self, ctx: Context, name: Username) -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:

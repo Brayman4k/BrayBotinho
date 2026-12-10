@@ -37,7 +37,7 @@ class Cookie(Cog):
     @helper("veja quantos cookies alguém já comeu")
     @usage("para usar: %cc <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["cc"])
+    @command(aliases=["cc", "cookies"])
     async def cookiecount(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
@@ -61,7 +61,7 @@ class Cookie(Cog):
     @helper("presenteie alguém com seu cookie diário")
     @usage("para usar: %gift <nome_do_usuario>")
     @cooldown(rate=1, per=30, bucket=Bucket.member)
-    @command(aliases=["give"])
+    @command(aliases=["give", "presente"])
     async def gift(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("eu não quero seu cookie")

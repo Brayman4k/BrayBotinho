@@ -24,7 +24,7 @@ class Dungeon(Cog):
 
     @helper("entre na dungeon, faça sua escolha e adquira experiência")
     @cooldown(rate=2, per=30, bucket=Bucket.member)
-    @command(aliases=["ed"])
+    @command(aliases=["ed", "dungeon"])
     async def enterdungeon(self, ctx: Context, *, content: str = "") -> None:
         if not ctx.user.dungeons:
             check = lambda message: (
@@ -182,7 +182,7 @@ class Dungeon(Cog):
     @helper("veja qual o seu level (ou de alguém) e outras estatísticas da dungeon")
     @usage("para usar: %level <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["lvl"])
+    @command(aliases=["lvl", "nivel", "nível"])
     async def level(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:

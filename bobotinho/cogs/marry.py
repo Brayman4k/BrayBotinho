@@ -17,7 +17,7 @@ class Marry(Cog):
     @helper("divorcie-se da pessoa com quem você é casada")
     @usage("para usar: %divorce <nome_do_usuario>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["divorciar", "divórcio", "divorcio"])
     async def divorce(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("eu nunca estaria casado com você")
@@ -41,7 +41,7 @@ class Marry(Cog):
     @helper("saiba há quanto tempo algum usuário está casado")
     @usage("para usar: %ma <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["ma", "married"])
+    @command(aliases=["ma", "married", "casamento"])
     async def marriage(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
@@ -70,7 +70,7 @@ class Marry(Cog):
     @helper("case-se e seja feliz para sempre, mas isso custará cookies")
     @usage("para usar: %marry <nome_do_usuario>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
-    @command()
+    @command(aliases=["casar"])
     async def marry(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
             return await ctx.reply("não fui programado para fazer parte de um relacionamento")

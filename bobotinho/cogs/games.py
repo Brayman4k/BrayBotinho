@@ -92,7 +92,7 @@ class Game(Cog):
 
     @helper("jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
-    @command(aliases=["hm"])
+    @command(aliases=["hm", "forca"])
     async def hangman(self, ctx: Context) -> None:
         if ctx.channel.name in self.channels_on_game:
             return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")
@@ -142,7 +142,7 @@ class Game(Cog):
 
     @helper("jogo da palavra mais comprida com determinada sílaba, dura 30 segundas")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
-    @command(aliases=["lw"])
+    @command(aliases=["lw", "maiorpalavra"])
     async def longestword(self, ctx: Context) -> None:
         if ctx.channel.name in self.channels_on_game:
             return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")
@@ -174,7 +174,7 @@ class Game(Cog):
 
     @helper("jogo de mais palavras com determinada sílaba, dura 30 segundas")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
-    @command(aliases=["mw"])
+    @command(aliases=["mw", "maispalavras"])
     async def mostword(self, ctx: Context) -> None:
         if ctx.channel.name in self.channels_on_game:
             return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")

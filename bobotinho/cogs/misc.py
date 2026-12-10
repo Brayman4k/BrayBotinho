@@ -59,7 +59,7 @@ class Misc(Cog):
     @helper("receba o link da lista de comandos ou veja como utilizar um comando específico")
     @usage("para usar: %help <nome_do_comando>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["commands"])
+    @command(aliases=["commands", "ajuda", "comandos"])
     async def help(self, ctx: Context, *, content: str = "") -> None:
         content = content.strip().lstrip(ctx.prefix)
         command = self.bot.get_command(content) if content else None
@@ -193,7 +193,7 @@ class Misc(Cog):
     @helper("faça uma sugestão de recurso para o bot")
     @usage("para usar: %suggest <mensagem>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
-    @command(aliases=["suggestion"])
+    @command(aliases=["suggestion", "sugestao", "sugestão", "sugerir"])
     async def suggest(self, ctx: Context, *, content: str) -> None:
         user = await self.bot.fetch_user(ctx.author.name)
         avatar = str(user.profile_image) if user else None
