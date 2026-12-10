@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.32.1 (10/12/2026): cotações com reserva
+
+- A AwesomeAPI passou a recusar pedidos sem chave quando passam de um limite, e o `%dolar`, o `%euro`, o `%libra`, o `%bitcoin`, o `%ethereum` e o `%currency` davam erro. Agora, quando ela recusa, o bot usa a Coinbase (moedas e criptomoedas) e a ExchangeRate-API (moedas), as duas sem chave, e só volta a tentar a AwesomeAPI 10 minutos depois. Cada cotação fica guardada por 1 minuto.
+
 ### v0.32.0 (10/12/2026): selo de Chat Bot
 
 - O bot tenta falar com o token do aplicativo, que dá o **selo de Chat Bot** da Twitch. Ele aparece nos canais onde o bot é moderador (ou onde o streamer autorizou `channel:bot`).
@@ -369,7 +373,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 Sem chave nenhuma (escolhidas na lista [public-apis](https://github.com/public-apis/public-apis)):
 
 - [**Open-Meteo**](https://open-meteo.com/): clima e busca de cidades (`%weather`/`%wt`, `%hora`), gratuito para uso não comercial
-- [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas): cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
+- [**AwesomeAPI**](https://docs.awesomeapi.com.br/api-de-moedas), com [Coinbase](https://docs.cdp.coinbase.com/coinbase-app/docs/api-exchange-rates) e [ExchangeRate-API](https://www.exchangerate-api.com/docs/free) de reserva: cotações (`%dolar`, `%euro`, `%bitcoin`, `%currency`)
 - [**GamerPower**](https://www.gamerpower.com/api-read): jogos de graça (`%jogosgratis`), sem chave
 - [**PokéAPI**](https://pokeapi.co/): Pokémon (`%pokemon`, `%quempokemon`), sem chave
 - [**BrasilAPI**](https://brasilapi.com.br/): feriados nacionais e DDDs (`%feriado`, `%ddd`), sem chave

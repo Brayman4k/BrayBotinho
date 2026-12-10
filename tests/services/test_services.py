@@ -22,6 +22,8 @@ async def test_currency(http):
 
     http.add("economia.awesomeapi.com.br/json/last/USD-BRL", {"USDBRL": {"bid": "5.1234"}})
     http.add("economia.awesomeapi.com.br/json/last/XYZ-BRL", {"status": 404}, status=404)
+    http.add("api.coinbase.com/v2/exchange-rates?currency=XYZ", {"error": "x"}, status=400)
+    http.add("open.er-api.com/v6/latest/XYZ", {"result": "error"}, status=404)
     currency = Currency()
     try:
         assert await currency.rate(base="usd", quote="brl") == 5.1234
@@ -29,6 +31,23 @@ async def test_currency(http):
             await currency.rate(base="xyz", quote="brl")
         with pytest.raises(ValueError):
             await currency.rate(base="u$", quote="brl")
+    finally:
+        await currency.close()
+
+
+async def test_currency_falls_back_when_awesomeapi_refuses(http):
+    from braybotinho.services.currency import Currency
+
+    http.add("economia.awesomeapi.com.br/json/last/EUR-BRL", {"status": 429}, status=429)
+    http.add("api.coinbase.com/v2/exchange-rates?currency=EUR", {"data": {"currency": "EUR", "rates": {"BRL": "6.19"}}})
+    http.add("economia.awesomeapi.com.br/json/last/JPY-BRL", {"status": 429}, status=429)
+    http.add("api.coinbase.com/v2/exchange-rates?currency=JPY", {"error": "x"}, status=400)
+    http.add("open.er-api.com/v6/latest/JPY", {"result": "success", "rates": {"BRL": 0.0353}})
+    currency = Currency()
+    try:
+        assert await currency.rate(base="eur", quote="brl") == 6.19
+        assert currency._awesome_off_until > 0  # pula a AwesomeAPI por 10 minutos
+        assert await currency.rate(base="jpy", quote="brl") == 0.0353
     finally:
         await currency.close()
 
