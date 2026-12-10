@@ -303,5 +303,5 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 }
 .placar__ate, .placar__antigo { white-space: nowrap; }
 /* categorias do jogo grátis, menores, embaixo do nome */
-.placar__jogo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.placar__jogo { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }  /* flex-start: o link fica do tamanho do nome, não da coluna */
 .placar__categorias { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }
