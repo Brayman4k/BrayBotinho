@@ -52,7 +52,7 @@ class Rand(Cog):
 
     @helper("receba uma piada ou trocadilho")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["joke", "4head", "hahaa"])
+    @command(aliases=["joke", "piada", "piadas", "4head", "hahaa"])
     async def randomjoke(self, ctx: Context) -> None:
         joke = random_line_from_txt("bobotinho//data//jokes.txt")
         return await ctx.reply(f"{joke} 4Head")

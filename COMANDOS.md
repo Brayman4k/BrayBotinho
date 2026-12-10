@@ -151,7 +151,7 @@ Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
 | `%killer` | `%dbdkiller` | receba um killer aleatório do Dead by Daylight |
 | `%magicball` | `%8ball` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
 | `%randomcolor` | `%rcg` | gere uma cor hexadecimal aleatória |
-| `%randomjoke` | `%4head`, `%hahaa`, `%joke` | receba uma piada ou trocadilho |
+| `%randomjoke` | `%4head`, `%hahaa`, `%joke`, `%piada`, `%piadas` | receba uma piada ou trocadilho |
 | `%randomnumber` | `%rng` | gere um número aleatório dentre o intervalo fornecido <br>_uso: %rng <valor_minimo> <valor_maximo>_ |
 | `%randomsadcat` | `%sadcat`, `%sc` | receba uma foto aleatória de um gatinho triste |
 | `%roll` | `%dice` | role um dado e veja o resultado <br>_uso: %roll <quantidade_de_dados>d<quantidade_de_lados>_ |

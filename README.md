@@ -17,6 +17,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.11.2 (10/12/2026): %piada
+
+- **`%piada`** e **`%piadas`** viraram atalhos do `%joke`, com uma piada nova na lista. A JokeAPI só tem duas piadas em português, e uma delas já estava na lista, por isso não virou uma API.
+
 ### v0.11.1 (10/12/2026): pokequiz mais longo
 
 - **`%quempokemon`**: agora sai uma dica por minuto. Se ninguém acertar, a resposta sai 3 minutos depois da última dica (5 minutos no total).
