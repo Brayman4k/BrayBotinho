@@ -29,7 +29,7 @@ class Profile(Cog):
         raise NotImplementedError()
 
     @helper("salve um código hexadecimal de cor")
-    @usage("digite o comando e o nome da sua cidade para agilizar a previsão do tempo")
+    @usage("digite o comando e um código de cor hexadecimal (ex: #FF0000)")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["setcolor"])
     async def savecolor(self, ctx: Context, *, content: str = "") -> None:

@@ -17,6 +17,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.5.1 (10/12/2026): correções
+
+- **`%remind ... on/at`** (lembrete com data) não quebra mais, e o horário respeita o fuso. **`%remind ... in`** não come mais letras do começo da mensagem.
+- **Lembretes agendados** atrasados mais de 1 hora (bot fora do ar ou canal desligado) viram lembretes comuns, entregues quando a pessoa falar no chat, em vez de ficarem presos na fila. A mensagem agora mostra quem deixou o lembrete.
+- **`%dolar`, `%currency`, `%wt` e `%remind` com tempo** avisam que ainda não foram configurados quando falta a chave da API, em vez de "ocorreu um erro".
+- Texto de uso do `%setcolor` corrigido.
+
 ### v0.5.0 (09/12/2026): %grelo
 
 - **`%grelo`**: no mesmo estilo do `%penis` e do `%boga`, mostra o tamanho do grelo (1 a 12 cm) com classificação de tímido a "maior que meu pau". Pedido do chat do gatolloxx.

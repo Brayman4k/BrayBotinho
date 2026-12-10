@@ -39,13 +39,15 @@ O que não funciona ou precisa de atenção. Nenhuma funcionalidade foi removida
 
 ## Bugs pequenos
 
-- [ ] `profile.setcolor`: o texto de uso foi copiado do `setcity`.
-- [ ] `tools.remind` com "on"/"at": usa a variável `date` antes de defini-la (`UnboundLocalError`).
-- [ ] `tools.routine_remind`: dá `return` no primeiro lembrete futuro em vez de `continue`/`break` (funciona porque a lista é ordenada, mas é frágil).
-- [ ] `tools.routine_remind`: a regra que descarta lembretes atrasados há mais de 1h calcula `date - now` (sempre negativo), então nunca descarta. Provavelmente era `now - date`.
-- [ ] Lembretes agendados para alguém cujo último canal está offline ficam na fila e são reavaliados a cada 30s, sem limite.
+- [x] `profile.setcolor`: o texto de uso foi copiado do `setcity`. Corrigido.
+- [x] `tools.remind` com "on"/"at": usava a variável `date` antes de defini-la (`UnboundLocalError`). Corrigido; a data do Wit.ai agora é convertida para UTC (antes o fuso era descartado e o lembrete saía 3h depois).
+- [x] `tools.remind`: `lstrip("in ")` tirava letras soltas do começo da mensagem ("in 2h nada" virava "ada"). Trocado por `removeprefix`.
+- [x] `tools.routine_remind`: dava `return` no primeiro lembrete futuro. Agora é `break`.
+- [x] `tools.routine_remind`: a regra dos lembretes atrasados há mais de 1h nunca era aplicada (`date - now`). Agora, em vez de descartar, o lembrete vira um lembrete comum, entregue quando a pessoa falar no chat.
+- [x] `tools.routine_remind`: a mensagem marcava o destinatário duas vezes ("@fulano, @fulano deixou um lembrete"); agora mostra quem deixou. Também não quebra mais se um dos usuários não existir.
+- [x] Lembretes agendados para alguém cujo último canal está offline ficavam na fila para sempre. Depois de 1h de atraso viram lembretes comuns.
 - [x] `bot.global_before_invoke`: `content.replace(...)` descartava o resultado. Corrigido na migração.
 - [x] `rand.jokenpo`: comparava tupla com lista e só respondia no empate; vitória e derrota nunca saíam. Corrigido no teste ao vivo (09/12/2026).
 - [x] `misc.help` / `misc.site`: sem `SITE_URL` mandavam o link quebrado `/docs/help`. Agora o `%help` lista as categorias e `%help <categoria>` lista os comandos.
 - [x] Caractere invisível U+034F (7TV/BTTV para burlar "mensagem repetida") virava argumento (ex.: `%fa` respondia "@͏ é um canal inválido"). Agora é removido junto com U+E0000 e outros de largura zero.
-- [ ] Comandos que dependem de chave (`%dolar`, `%wt`, `%remind ... in`) respondem "ocorreu um erro inesperado" quando a chave não está no `.env`. Melhor avisar "serviço não configurado".
+- [x] Comandos que dependem de chave (`%dolar`, `%currency`, `%wt`, `%remind ... in/on/at`) agora avisam que o comando ainda não foi configurado quando a chave não está no `.env`.

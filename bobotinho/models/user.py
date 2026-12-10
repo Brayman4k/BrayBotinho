@@ -433,10 +433,13 @@ class UserModel(DateTimeMixin):
         self.save()
         return True
 
-    def add_reminder(self, *, user_id: str, message: str) -> bool:
+    def add_reminder(self, *, user_id: str, message: str, created_on: Optional[datetime] = None) -> bool:
         if not self.reminders:
             self.reminders = []
-        self.reminders.append(Reminder(user_id=str(user_id), message=message))
+        reminder = Reminder(user_id=str(user_id), message=message)
+        if created_on:  # ex.: lembrete agendado convertido mantém a data original
+            reminder.created_on = created_on
+        self.reminders.append(reminder)
         self.save()
         return True
 

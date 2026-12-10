@@ -11,9 +11,15 @@ from bobotinho.services.translator import Translator
 from bobotinho.services.weather import Weather
 from bobotinho.services.wit_ai import WitAI
 from bobotinho.utils.convert import json_to_dict
+from datetime import timezone
+
 from bobotinho.utils.time import datetime, timeago, timedelta
 
 AFKs = json_to_dict("bobotinho//data//afk.json")
+NOT_CONFIGURED = "esse comando ainda não foi configurado neste bot (falta a chave da API)"
+# lembretes agendados que atrasaram mais que isso (bot fora do ar, canal desligado...) viram
+# lembretes comuns, entregues na próxima vez que a pessoa falar no chat
+SCHEDULED_LATE_LIMIT = timedelta(hours=1)
 
 
 class Tools(Cog):
@@ -97,6 +103,8 @@ class Tools(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["crypto"])
     async def currency(self, ctx: Context, base: str, amount: int = 1) -> None:
+        if not config.currency_key:
+            return await ctx.reply(NOT_CONFIGURED)
         conversion = await self.currency_api.rate(base=base, quote="BRL")
         total = amount * conversion
         return await ctx.reply(f"{base.upper()} {amount:.2f} = BRL {total:.2f}")
@@ -106,6 +114,8 @@ class Tools(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["euro", "libra", "bitcoin", "ethereum"])
     async def dolar(self, ctx: Context, amount: int = 1) -> None:
+        if not config.currency_key:
+            return await ctx.reply(NOT_CONFIGURED)
         invoke_by = ctx.message.content.partition(" ")[0][len(ctx.prefix):].lower()
         aliases = {"dolar": "USD", "euro": "EUR", "libra": "GBP", "bitcoin": "BTC", "ethereum": "ETH"}
         base = aliases[invoke_by]
@@ -164,28 +174,41 @@ class Tools(Cog):
         mention = "você" if name == ctx.author.name else f"@{name}"
 
         if content.startswith("in "):
+            if not config.witai_duration_key:
+                return await ctx.reply(NOT_CONFIGURED)
             text, seconds = await self.witai_api.get_duration(message=content)
             if not text or not seconds:
                 return await ctx.reply(f"não entendi para daqui quanto tempo eu devo te lembrar (ex: {ctx.prefix}remind me in 2min teste)")
             date = datetime.utcnow() + timedelta(seconds=seconds)
-            if date and date <= datetime.utcnow() + timedelta(seconds=60):
+            if date <= datetime.utcnow() + timedelta(seconds=60):
                 return await ctx.reply("o tempo mínimo para lembretes cronometrados é 1 minuto")
-            if text and date:
-                content = content.lstrip("in ").replace(text, "")
-                delta = timeago(date, reverse=True).humanize(precision=3)
-                ScheduledReminder.add(to_user_id=user.id, from_user_id=ctx.author.id, message=content, remind_at=date)
-                return await ctx.reply(f"{mention} será lembrado disso daqui {delta} ⏲️")
+            # removeprefix, não lstrip: lstrip("in ") tira letras soltas ("in nada" virava "ada")
+            content = content.removeprefix("in ").replace(text, "", 1).strip()
+            delta = timeago(date, reverse=True).humanize(precision=3)
+            ScheduledReminder.add(to_user_id=user.id, from_user_id=ctx.author.id, message=content, remind_at=date)
+            return await ctx.reply(f"{mention} será lembrado disso daqui {delta} ⏲️")
 
         if content.startswith(("on ", "at ")):
+            if not config.witai_datetime_key:
+                return await ctx.reply(NOT_CONFIGURED)
             text, date_string = await self.witai_api.get_datetime(message=content)
-            if date and date <= datetime.utcnow() + timedelta(seconds=60):
+            try:
+                local_date = datetime.fromisoformat(date_string)
+            except (TypeError, ValueError):
+                local_date = None
+            if not text or not local_date:
+                return await ctx.reply(f"não entendi quando eu devo te lembrar (ex: {ctx.prefix}remind me on 25/12 às 10h teste)")
+            # o Wit.ai devolve a data no fuso do app (ex.: -03:00); o banco guarda em UTC
+            if local_date.tzinfo:
+                date = local_date.astimezone(timezone.utc).replace(tzinfo=None)
+            else:
+                date = local_date
+            if date <= datetime.utcnow() + timedelta(seconds=60):
                 return await ctx.reply("o tempo mínimo para lembretes agendados é 1 minuto")
-            date = datetime.fromisoformat(date_string).replace(tzinfo=None)
-            if text and date:
-                content = content.lstrip("at ").lstrip("on ").replace(text, "")
-                ScheduledReminder.add(to_user_id=user.id, from_user_id=ctx.author.id, message=content, remind_at=date)
-                date = date.strftime("%d/%m/%Y, às %H:%M:%S")
-                return await ctx.reply(f"{mention} será lembrado disso em {date} 📅")
+            content = content[3:].replace(text, "", 1).strip()
+            ScheduledReminder.add(to_user_id=user.id, from_user_id=ctx.author.id, message=content, remind_at=date)
+            when = local_date.strftime("%d/%m/%Y, às %H:%M:%S")
+            return await ctx.reply(f"{mention} será lembrado disso em {when} 📅")
 
         if user.reminders and len(user.reminders) > 15:
             return await ctx.reply(f"já existem muitos lembretes pendentes para {mention}")
@@ -215,6 +238,8 @@ class Tools(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["wt"])
     async def weather(self, ctx: Context, *, content: str) -> None:
+        if not config.weather_key:
+            return await ctx.reply(NOT_CONFIGURED)
         if "," not in content:
             content = f"{content}, br"
         try:
@@ -237,27 +262,36 @@ class Tools(Cog):
     @routine(delta=timedelta(seconds=30), wait_first=True)
     async def routine_remind(self) -> None:
         now = datetime.utcnow()
-        for remind in ScheduledReminder.all():
-            user_id_to, user_id_from, content = remind.to_user_id, remind.from_user_id, remind.message
-            date = remind.remind_at
-            if date > now:
-                return None
-            if (date - now).total_seconds() >= 3600:
+        for remind in ScheduledReminder.all():  # ordenados por remind_at
+            if remind.remind_at > now:
+                break  # o resto também é futuro
+            user_to = await self.bot.fetch_user_db(id=remind.to_user_id)
+            if not user_to or (user_to.settings and not user_to.settings.mention):
                 remind.delete()
                 continue
-            user_to = await self.bot.fetch_user_db(id=user_id_to)
-            if user_to.settings and not user_to.settings.mention:
-                remind.delete()
+            channel = self.bot.channels.get(user_to.last_channel)
+            can_send = bool(channel and channel.online and user_to.last_channel in self.bot.joined)
+            if not can_send:
+                # Antes ficava na fila para sempre (canal fora) ou era reavaliado a cada 30s.
+                # Depois do limite, vira um lembrete comum: entregue quando a pessoa falar.
+                if now - remind.remind_at >= SCHEDULED_LATE_LIMIT:
+                    self.to_chat_reminder(user_to, remind)
                 continue
-            if not self.bot.channels.get(user_to.last_channel) or self.bot.channels[user_to.last_channel].offline:
+            if now - remind.remind_at >= SCHEDULED_LATE_LIMIT:
+                # atrasou demais (ex.: bot estava fora do ar): também vira lembrete comum
+                self.to_chat_reminder(user_to, remind)
                 continue
-            user_from = await self.bot.fetch_user_db(id=user_id_from)
-            mention = "você" if user_to.id == user_from.id else f"@{user_to.name}"
+            user_from = await self.bot.fetch_user_db(id=remind.from_user_id)
+            mention = "você" if not user_from or user_to.id == user_from.id else f"@{user_from.name}"
             delta = timeago(remind.created_on).humanize(precision=3, short=True)
-            if user_to.last_channel not in self.bot.joined:
-                continue
-            await self.bot.send_to(user_to.last_channel, f"@{user_to.name}, {mention} deixou um lembrete: {content} (há {delta})")
+            await self.bot.send_to(user_to.last_channel, f"@{user_to.name}, {mention} deixou um lembrete: {remind.message} (há {delta})")
             remind.delete()
+
+    @staticmethod
+    def to_chat_reminder(user_to, remind: ScheduledReminder) -> None:
+        """Troca o lembrete agendado por um comum (entregue quando a pessoa falar no chat)."""
+        user_to.add_reminder(user_id=remind.from_user_id, message=remind.message, created_on=remind.created_on)
+        remind.delete()
 
 
 async def setup(bot: Bobotinho) -> None:

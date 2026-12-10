@@ -105,7 +105,7 @@ Comandos para salvar seus dados ou customizar seu perfil no bot
 | `%mention` | - | permita que utilizem comandos direcionados a você novamente |
 | `%savebadge` | `%setbadge` | defina sua badge de apoiador <br>_digite o comando e um emoji que quiser usar como badge_ |
 | `%savecity` | `%setcity` | defina sua cidade para facilitar a consulta da sua previsão do tempo <br>_digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
-| `%savecolor` | `%setcolor` | salve um código hexadecimal de cor <br>_digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
+| `%savecolor` | `%setcolor` | salve um código hexadecimal de cor <br>_digite o comando e um código de cor hexadecimal (ex: #FF0000)_ |
 | `%unmention` | - | impeça que utilizem comandos direcionados a você |
 
 ## Pets
