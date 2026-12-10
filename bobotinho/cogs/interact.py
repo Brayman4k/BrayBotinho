@@ -9,12 +9,6 @@ from bobotinho.models.user import UserModel
 from bobotinho.utils.rand import random_choice
 
 
-# Valores fixos (easter eggs), por nick em minúsculas
-PENIS_OVERRIDES = {
-    "gatolloxx": 47,
-}
-
-
 class Interact(Cog):
     """Interação
 
@@ -171,7 +165,7 @@ class Interact(Cog):
         name = name or ctx.author.name
         if name == self.bot.nick:
             return await ctx.reply("eu só tenho pen drive")
-        length = PENIS_OVERRIDES.get(name, str_to_int(name) % 28 + 5)
+        length = str_to_int(name) % 28 + 5
         emoji = "🤏" if length <= 13 else "🍌" if length <= 19 else "🍆"
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {length}cm {emoji}")
