@@ -221,3 +221,42 @@ apoio();
   }, { threshold: 0.25 });
   passos.forEach((p) => olho.observe(p));
 })();
+
+// ---------- home: os canais que usam o bot, com foto e seguidores (o servidor atualiza a cada hora) ----------
+(async () => {
+  const secao = document.getElementById("canais");
+  if (!secao) return;
+  try {
+    const r = await fetch("/data/canais.json", { cache: "no-cache" });
+    if (!r.ok) return;
+    const { canais = [] } = await r.json();
+    if (!canais.length) return;
+    const numero = new Intl.NumberFormat("pt-BR");
+    const itens = canais.slice(0, 12).map((c) => { // os 12 maiores
+      const li = document.createElement("li");
+      li.className = "canal";
+      const foto = document.createElement("img");
+      foto.className = "canal__foto";
+      foto.src = c.foto;
+      foto.alt = "";
+      foto.width = foto.height = 56;
+      foto.loading = "lazy";
+      foto.decoding = "async";
+      const texto = document.createElement("div");
+      texto.className = "canal__texto";
+      const nome = document.createElement("a");
+      nome.className = "canal__nome";
+      nome.href = `https://www.twitch.tv/${encodeURIComponent(c.login)}`;
+      nome.rel = "noopener";
+      nome.textContent = c.nome;
+      const seg = document.createElement("p");
+      seg.className = "canal__seguidores";
+      seg.textContent = `${numero.format(c.seguidores)} ${c.seguidores === 1 ? "seguidor" : "seguidores"}`;
+      texto.append(nome, seg);
+      li.append(foto, texto);
+      return li;
+    });
+    document.getElementById("canais-lista").replaceChildren(...itens);
+    secao.hidden = false;
+  } catch {}
+})();

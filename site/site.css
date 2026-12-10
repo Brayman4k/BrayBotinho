@@ -124,7 +124,7 @@ section { scroll-margin-top: var(--space-2xl); }
 
 /* comandos */
 .comandos { padding-block: var(--section-gap-s) var(--section-gap-l); display: grid; gap: var(--space-lg); }
-.comandos__cabeca, .rankings__cabeca { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
+.comandos__cabeca, .rankings__cabeca, .canais__cabeca { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
 .comandos__total, .rankings__hora { color: var(--color-muted); font-weight: 700; font-size: var(--text-sm); }
 .busca__campo { width: 100%; max-width: 32rem; min-height: 52px; padding: 0 var(--space-md); border: 2px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-white); color: var(--color-ink); font-size: var(--text-lg); }
 .busca__campo:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
@@ -399,3 +399,16 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .selecao__conta { margin: 0; font-weight: 700; }
 .selecao__acoes { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .selecionando .loja__item { cursor: pointer; }
+
+/* home: os canais que usam o bot, do que tem mais seguidores para o que tem menos */
+.canais { padding-block: var(--section-gap-s); display: grid; gap: var(--space-xl); }
+.canais[hidden] { display: none; }
+.canais__nota { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.canais__lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-xl); }
+.canal { display: flex; align-items: center; gap: var(--space-sm); min-width: 0; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); background: var(--color-white); border: 2px solid var(--color-card-line); border-radius: var(--radius-pill); }
+.canal__foto { flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--color-slot); box-shadow: 0 0 0 3px var(--color-accent); }
+.canal__texto { display: grid; gap: var(--space-3xs); min-width: 0; }
+.canal__nome { font: 600 var(--text-lg)/1.15 var(--font-display); color: var(--color-ink); text-decoration: none; overflow-wrap: anywhere; min-width: 0; }
+.canal__nome:hover { text-decoration: underline; text-underline-offset: 3px; }
+.canal__nome:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: 6px; }
+.canal__seguidores { margin: 0; color: var(--color-muted); font-size: var(--text-sm); font-weight: 700; }

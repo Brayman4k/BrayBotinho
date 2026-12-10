@@ -62,11 +62,12 @@ def math_expression(text: str) -> str:
 # conversão de tempo feita aqui mesmo, em português: "2 horas para minutos", "90 min em horas", "1h30 em segundos",
 # "2:30:15 para segundos" e "5400 segundos para horas" (que também mostra o tempo por extenso, "1h30min")
 TIME_UNITS = {
+    "d": 86400, "dia": 86400, "dias": 86400, "day": 86400, "days": 86400,
     "h": 3600, "hr": 3600, "hrs": 3600, "hora": 3600, "horas": 3600, "hour": 3600, "hours": 3600,
     "m": 60, "min": 60, "mins": 60, "minuto": 60, "minutos": 60, "minute": 60, "minutes": 60,
     "s": 1, "seg": 1, "segs": 1, "segundo": 1, "segundos": 1, "sec": 1, "second": 1, "seconds": 1,
 }
-TIME_NAMES = {3600: ("hora", "horas"), 60: ("minuto", "minutos"), 1: ("segundo", "segundos")}
+TIME_NAMES = {86400: ("dia", "dias"), 3600: ("hora", "horas"), 60: ("minuto", "minutos"), 1: ("segundo", "segundos")}
 _NUMBER = r"\d+(?:[.,]\d+)?"
 _UNIT = "|".join(sorted(TIME_UNITS, key=len, reverse=True))
 _END = r"(?![a-zà-ú])"  # fim da unidade: "1h30" não tem espaço entre o "h" e o 30
@@ -96,20 +97,24 @@ def time_seconds(amount: str) -> float | None:
         last = TIME_UNITS[pairs[-1][1].lower()]
         if last == 1:
             return None
-        total += float(rest.replace(",", ".")) * (last // 60)
+        total += float(rest.replace(",", ".")) * {86400: 3600, 3600: 60, 60: 1}[last]
     return total
 
 
 def time_spelled(seconds: float) -> str:
-    """5400 -> "1h30min", 3723 -> "1h02min03s", 45 -> "45s"."""
+    """5400 -> "1h30min", 3723 -> "1h02min03s", 45 -> "45s", 93784 -> "1d02h03min04s"."""
     seconds = round(seconds)
-    hours, rest = divmod(seconds, 3600)
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
     minutes, secs = divmod(rest, 60)
-    if hours:
-        return f"{hours}h" + (f"{minutes:02d}min" if minutes or secs else "") + (f"{secs:02d}s" if secs else "")
-    if minutes:
-        return f"{minutes}min" + (f"{secs:02d}s" if secs else "")
-    return f"{secs}s"
+    parts = [(days, "d"), (hours, "h"), (minutes, "min"), (secs, "s")]
+    while parts and not parts[0][0]:
+        parts.pop(0)
+    while len(parts) > 1 and not parts[-1][0]:
+        parts.pop()
+    if not parts:
+        return "0s"
+    return "".join(f"{value}{unit}" if n == 0 else f"{value:02d}{unit}" for n, (value, unit) in enumerate(parts))
 
 
 def convert_time(text: str) -> str | None:
@@ -126,7 +131,7 @@ def convert_time(text: str) -> str | None:
     singular, plural = TIME_NAMES[unit]
     answer = f"{shown} {singular if value == 1 else plural}"
     spelled = time_spelled(seconds)
-    if seconds >= 60 and spelled != f"{shown}{ {3600: 'h', 60: 'min', 1: 's'}[unit] }".replace(" ", ""):
+    if seconds >= 60 and spelled != f"{shown}{ {86400: 'd', 3600: 'h', 60: 'min', 1: 's'}[unit] }".replace(" ", ""):
         answer += f" ({spelled})"
     return answer
 
@@ -464,6 +469,7 @@ class Tools(Cog):
         ("%math 2 horas para minutos", "converte tempo: horas, minutos e segundos, em qualquer direção"),
         ("%math 5400 segundos para horas", "dá 1,5 horas e o tempo por extenso (1h30min)"),
         ("%math 1h30 para minutos", "também entende 1h30min, 2 horas e 15 minutos e 1:30:00"),
+        ("%math 100 horas para dias", "dias também: dá 4,1667 dias (4d04h)"),
     )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["evaluate", "calc", "calcular", "conta"])

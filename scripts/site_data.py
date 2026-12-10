@@ -311,6 +311,52 @@ def lancamentos() -> None:
     asyncio.run(coletar())
 
 
+def canais() -> None:
+    """Os canais que usam o bot, com foto e número de seguidores (da Twitch), do maior para o menor."""
+    import asyncio
+
+    from aiohttp import ClientSession
+
+    from braybotinho.ext.config import config
+    from braybotinho.ext.database import db
+    from braybotinho.services.igdb import IGDB
+
+    linhas = db.fetchall("SELECT id, name FROM channels WHERE online = 1")
+    ids = [r["id"] for r in linhas if str(r["id"]) != str(config.bot_id)]  # sem o canal do próprio bot
+
+    async def buscar() -> list[dict]:
+        async with ClientSession() as session:
+            twitch = IGDB(client_id=config.client_id, secret=config.secret, session=session)  # o mesmo token de aplicativo
+
+            async def helix(caminho: str, params) -> dict:
+                for renovar in (False, True):
+                    headers = {"Client-ID": config.client_id, "Authorization": f"Bearer {await twitch.get_token(renew=renovar)}"}
+                    async with session.get(f"https://api.twitch.tv/helix/{caminho}", params=params, headers=headers) as r:
+                        if r.status == 401 and not renovar:
+                            continue
+                        r.raise_for_status()
+                        return await r.json()
+                return {}
+
+            canais = []
+            for inicio in range(0, len(ids), 100):
+                usuarios = (await helix("users", [("id", i) for i in ids[inicio:inicio + 100]])).get("data", [])
+                for u in usuarios:
+                    seguidores = (await helix("channels/followers", {"broadcaster_id": u["id"], "first": 1})).get("total", 0)
+                    canais.append({
+                        "nome": u["display_name"] or u["login"],
+                        "login": u["login"],
+                        "foto": (u.get("profile_image_url") or "").replace("300x300", "70x70"),
+                        "seguidores": seguidores,
+                    })
+            return canais
+
+    canais = asyncio.run(buscar())
+    canais.sort(key=lambda c: (-c["seguidores"], c["login"]))
+    write("canais.json", {"atualizado": datetime.now(timezone.utc).isoformat(timespec="seconds"), "canais": canais})
+    print(f"canais: ok ({len(canais)})")
+
+
 def fortnite() -> None:
     """A loja do Fortnite de hoje, para a página /fortnite (roda junto das listas de lançamentos)."""
     import asyncio
@@ -334,4 +380,4 @@ def fortnite() -> None:
 
 
 if __name__ == "__main__":
-    {"comandos": comandos, "rankings": rankings, "apoio": apoio, "lancamentos": lancamentos, "fortnite": fortnite}[sys.argv[1]]()
+    {"comandos": comandos, "rankings": rankings, "apoio": apoio, "lancamentos": lancamentos, "fortnite": fortnite, "canais": canais}[sys.argv[1]]()

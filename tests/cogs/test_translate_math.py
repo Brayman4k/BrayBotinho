@@ -80,6 +80,10 @@ async def test_help_shows_examples_and_link(bot, monkeypatch):
     ("2 horas e 15 minutos pra segundos", "8.100 segundos (2h15min)"),
     ("1:02:03 para segundos", "3.723 segundos (1h02min03s)"),
     ("45 segundos para minutos", "0,75 minutos"),
+    ("100 horas para dias", "4,1667 dias (4d04h)"),
+    ("2 dias para horas", "48 horas (2d)"),
+    ("1 dia e 2 horas para minutos", "1.560 minutos (1d02h)"),
+    ("1000000 segundos para dias", "11,5741 dias (11d13h46min40s)"),
 ])
 async def test_math_converts_time_without_the_api(bot, monkeypatch, typed, reply):
     from braybotinho.services.math import Math
