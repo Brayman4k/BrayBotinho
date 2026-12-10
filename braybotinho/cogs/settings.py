@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Cog, Context, command, helper, usage
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Cog, Context, command, helper, usage
 
 
 class Settings(Cog):
@@ -10,7 +10,7 @@ class Settings(Cog):
     Comandos para os moderadores do canal controlarem o bot
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
 
     @Cog.guard()
@@ -55,5 +55,5 @@ class Settings(Cog):
             return await ctx.reply("você me desligou 💤")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Settings(bot))

@@ -2,16 +2,16 @@
 import asyncio
 from collections import Counter
 
-from bobotinho import config, logger
-from bobotinho.bot import Bobotinho
-from bobotinho.models.user import UserModel
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.services.dicio import Dicio
-from bobotinho.services.genius import Genius
-from bobotinho.services.pokeapi import PokeAPI, normalize_name
-from bobotinho.services.spotify import Spotify
-from bobotinho.utils.convert import str_to_ascii
-from bobotinho.utils.rand import random_choice, random_number, random_line_from_txt, random_sort
+from braybotinho import config, logger
+from braybotinho.bot import BrayBotinho
+from braybotinho.models.user import UserModel
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.services.dicio import Dicio
+from braybotinho.services.genius import Genius
+from braybotinho.services.pokeapi import PokeAPI, normalize_name
+from braybotinho.services.spotify import Spotify
+from braybotinho.utils.convert import str_to_ascii
+from braybotinho.utils.rand import random_choice, random_number, random_line_from_txt, random_sort
 
 
 class Game(Cog):
@@ -20,7 +20,7 @@ class Game(Cog):
     Comandos para jogar no chat com outros usuários
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.channels_on_game = []
         self.dicio_api = Dicio()
@@ -97,7 +97,7 @@ class Game(Cog):
         if ctx.channel.name in self.channels_on_game:
             return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")
 
-        word = random_line_from_txt("bobotinho//data//words.txt")
+        word = random_line_from_txt("braybotinho//data//words.txt")
         hidden_word = "".join([x if x in " -" else "_" for x in word])
         wrongs = {}  # {letter: user, ...}
         corrects = {}  # {letter: user, ...}
@@ -147,7 +147,7 @@ class Game(Cog):
         if ctx.channel.name in self.channels_on_game:
             return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")
 
-        syllable = random_line_from_txt("bobotinho//data//syllables.txt")
+        syllable = random_line_from_txt("braybotinho//data//syllables.txt")
         corrects = {}  # {word: user, ...}
 
         try:
@@ -179,7 +179,7 @@ class Game(Cog):
         if ctx.channel.name in self.channels_on_game:
             return await ctx.reply("um jogo já está em andamento nesse canal, aguarde ele finalizar")
 
-        syllable = random_line_from_txt("bobotinho//data//syllables.txt")
+        syllable = random_line_from_txt("braybotinho//data//syllables.txt")
         corrects = {}  # {word: user, ...}
 
         try:
@@ -306,5 +306,5 @@ class Game(Cog):
     #         self.channels_on_game.remove(ctx.channel.name)
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Game(bot))

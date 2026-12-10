@@ -2,7 +2,7 @@
 from unittest.mock import patch
 
 import pytest
-from bobotinho.services.currency import Currency
+from braybotinho.services.currency import Currency
 
 
 async def test_currency(mock_response):

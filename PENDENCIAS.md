@@ -35,10 +35,10 @@ Implementados na v0.6.0 (10/12/2026).
 - [ ] **Selo "Chat Bot"**: as mensagens saem com o token de usuário do bot (`Context.send/reply` em `ext/commands.py`), que só exige `user:write:chat`. Com o token do app o bot ganharia o selo, mas cada streamer teria que autorizar `channel:bot` ou dar moderador.
 - [ ] **Escala de canais**: cada canal é uma inscrição EventSub no websocket do bot. A Twitch limita as inscrições por websocket; para centenas de canais, migrar para *conduits* (`AutoBot` da TwitchIO 3).
 - [ ] **Testes (`tests/`) desatualizados**: já estavam fora de sincronia com o código antes da migração (`MockBot` sem `listeners`, testes de Dashbot com outra assinatura) e fazem *mock* de internals da TwitchIO 2 e do aiohttp antigo. Precisam ser reescritos.
-- [x] **DynamoDB + Redis → SQLite**: tudo fica em `db/bobotinho.db` (tabelas separadas para cookies, dungeons, pets, lembretes, casamentos etc.). Os lembretes agendados saíram do Redis para a tabela `scheduled_reminders`. O código antigo está guardado em `legado/dynamodb-redis/`.
+- [x] **DynamoDB + Redis → SQLite**: tudo fica em `db/braybotinho.db` (tabelas separadas para cookies, dungeons, pets, lembretes, casamentos etc.). Os lembretes agendados saíram do Redis para a tabela `scheduled_reminders`. O código antigo está guardado em `legado/dynamodb-redis/`.
 - [x] **Backup do banco**: `scripts/backup.py` + rclone para o Google Drive, agendado pelo cron (passo a passo no README). Falta configurar no servidor quando ele existir.
 - [ ] Os dados antigos (cookies, levels, pets, casamentos) não estão acessíveis. O bot novo começa do zero.
-- [ ] O nome "Bobotinho" ainda aparece no código, no README e nos links. Trocar quando o nome novo for escolhido.
+- [x] O nome "Bobotinho" foi trocado por BrayBotinho no código (v0.20.0). Ele continua só nos créditos ao bot original e em `legado/`.
 
 ## Bugs pequenos
 

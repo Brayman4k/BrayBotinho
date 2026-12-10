@@ -2,7 +2,7 @@
 from unittest.mock import patch
 
 import pytest
-from bobotinho.services.color import Color
+from braybotinho.services.color import Color
 
 
 async def test_color(mock_response):

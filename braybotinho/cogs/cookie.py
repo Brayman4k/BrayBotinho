@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 import asyncio
 
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.cogs.interact import with_badge
-from bobotinho.models.user import UserModel
-from bobotinho.utils.rand import random_line_from_txt, random_choices
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.cogs.interact import with_badge
+from braybotinho.models.user import UserModel
+from braybotinho.utils.rand import random_line_from_txt, random_choices
 
 
 class Cookie(Cog):
@@ -13,7 +13,7 @@ class Cookie(Cog):
 
     Todos os usuários ganham 1 cookie por dia, e existem diversas formas de gastá-lo"""
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
 
     @helper("coma um cookie e receba uma frase da sorte")
@@ -30,7 +30,7 @@ class Cookie(Cog):
         if amount > 1:
             return await ctx.reply(f"você não tem {amount} cookies estocados para comer")
         if ctx.user.update_cookie(daily=True, eat=1) or ctx.user.update_cookie(eat=1):
-            cookie = random_line_from_txt("bobotinho//data//cookies.txt")
+            cookie = random_line_from_txt("braybotinho//data//cookies.txt")
             return await ctx.reply(f"{cookie} 🥠")
         return await ctx.reply("você já usou seu cookie diário, pegue outro na próxima fornada amanhã! ⌛")
 
@@ -132,5 +132,5 @@ class Cookie(Cog):
         return await ctx.reply(f"{title}: {entries} 🥠")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Cookie(bot))

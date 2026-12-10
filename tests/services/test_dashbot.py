@@ -2,7 +2,7 @@
 from unittest.mock import patch
 
 import pytest
-from bobotinho.services.dashbot import Dashbot
+from braybotinho.services.dashbot import Dashbot
 
 
 async def test_dashbot_received(mock_response):

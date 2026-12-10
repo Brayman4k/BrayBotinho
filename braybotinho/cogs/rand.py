@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.services.cataas import Cataas
-from bobotinho.utils.rand import random_choice, random_line_from_txt, random_number
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.services.cataas import Cataas
+from braybotinho.utils.rand import random_choice, random_line_from_txt, random_number
 
 
 class Rand(Cog):
@@ -11,7 +11,7 @@ class Rand(Cog):
     Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.cataas_api = Cataas()
 
@@ -39,8 +39,8 @@ class Rand(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["dbdkiller"])  # %dbd fica reservado para outro comando
     async def killer(self, ctx: Context) -> None:
-        # lista em bobotinho/data/killers.txt ("título|nome"), atualizada até The Terrifier (patch 10.3, nov/2026)
-        title, _, name = random_line_from_txt("bobotinho//data//killers.txt").partition("|")
+        # lista em braybotinho/data/killers.txt ("título|nome"), atualizada até The Terrifier (patch 10.3, nov/2026)
+        title, _, name = random_line_from_txt("braybotinho//data//killers.txt").partition("|")
         killer = f"{title} ({name})" if name else title
         return await ctx.reply(f"seu killer é {killer} 🔪")
 
@@ -59,7 +59,7 @@ class Rand(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["joke", "piada", "piadas", "4head", "hahaa"])
     async def randomjoke(self, ctx: Context) -> None:
-        joke = random_line_from_txt("bobotinho//data//jokes.txt")
+        joke = random_line_from_txt("braybotinho//data//jokes.txt")
         return await ctx.reply(f"{joke} 4Head")
 
     @helper("tente vencer no pedra, papel e tesoura")
@@ -146,7 +146,7 @@ class Rand(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["sadcat", "sc"])
     async def randomsadcat(self, ctx: Context) -> None:
-        sadcat = random_line_from_txt("bobotinho//data//sadcats.txt")
+        sadcat = random_line_from_txt("braybotinho//data//sadcats.txt")
         return await ctx.reply(f"https://i.imgur.com/{sadcat} 😿")
 
     @helper("receba uma foto aleatória de um gatinho")
@@ -187,5 +187,5 @@ class Rand(Cog):
         return await ctx.reply(f"você rolou {total} 🎲")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Rand(bot))

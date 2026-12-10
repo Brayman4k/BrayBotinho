@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.utils.convert import json_to_dict
-from bobotinho.utils.rand import random_sort
-from bobotinho.utils.time import datetime
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.utils.convert import json_to_dict
+from braybotinho.utils.rand import random_sort
+from braybotinho.utils.time import datetime
 
-PETS = json_to_dict("bobotinho//data//pets.json")
+PETS = json_to_dict("braybotinho//data//pets.json")
 
 
 class Pet(Cog):
@@ -14,7 +14,7 @@ class Pet(Cog):
     Use cookies para adquirir pets das mais diferentes espécies
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
 
     @staticmethod
@@ -184,5 +184,5 @@ class Pet(Cog):
         return await ctx.reply(f"pets disponíveis (adquira com {ctx.prefix}petbuy): {pets}")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Pet(bot))

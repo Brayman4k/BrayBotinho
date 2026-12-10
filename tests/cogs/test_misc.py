@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from bobotinho.cogs.misc import Misc
+from braybotinho.cogs.misc import Misc
 
 
 @pytest.fixture

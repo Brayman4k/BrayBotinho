@@ -2,7 +2,7 @@
 from unittest.mock import patch
 
 import pytest
-from bobotinho.services.discord import Discord
+from braybotinho.services.discord import Discord
 
 
 async def test_discord_webhook(mock_response):

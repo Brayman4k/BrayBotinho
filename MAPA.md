@@ -1,13 +1,13 @@
-# Mapa do código: Bobotinho (branch `2`)
+# Mapa do código: BrayBotinho
 
 Último commit: 28/10/2022. São cerca de 2.700 linhas de Python e 7.000 linhas de dados (textos e JSON).
 
 ## Arquitetura
 
 ```
-python -m bobotinho
+python -m braybotinho
   └─ __main__.py      cria o bot, carrega todos os cogs/*.py e inicia o loop
-     └─ bot.py        classe Bobotinho(twitchio.Bot): eventos, checks, erros, rotina de reconexão
+     └─ bot.py        classe BrayBotinho(twitchio.Bot): eventos, checks, erros, rotina de reconexão
         ├─ ext/       config (env vars), wrappers do TwitchIO, cache em memória, banco SQLite (`ext/database.py`), logger
         ├─ models/    ChannelModel, UserModel e ScheduledReminder, sobre SQLite
         ├─ services/  clientes HTTP de APIs externas

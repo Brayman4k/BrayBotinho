@@ -2,14 +2,14 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.services.anilist import GENRES, STATUS, AniList, season_of
-from bobotinho.services.gamerpower import PLATFORMS, GamerPower
-from bobotinho.services.igdb import IGDB
-from bobotinho.services.mcu import MCU
-from bobotinho.services.tmdb import TMDB
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.services.anilist import GENRES, STATUS, AniList, season_of
+from braybotinho.services.gamerpower import PLATFORMS, GamerPower
+from braybotinho.services.igdb import IGDB
+from braybotinho.services.mcu import MCU
+from braybotinho.services.tmdb import TMDB
 
 NOT_CONFIGURED = "esse comando ainda não foi configurado neste bot (falta a chave da API)"
 
@@ -42,7 +42,7 @@ class Releases(Cog):
     Lançamentos e os mais bem avaliados de jogos, filmes e animes
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.igdb_api = IGDB(client_id=config.client_id, secret=config.secret)
         self.tmdb_api = TMDB(key=config.tmdb_key)
@@ -292,5 +292,5 @@ class Releases(Cog):
         return await ctx.reply(reply)
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Releases(bot))

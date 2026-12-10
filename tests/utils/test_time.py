@@ -1,4 +1,4 @@
-from bobotinho.utils.time import datetime, timeago
+from braybotinho.utils.time import datetime, timeago
 
 
 def test_timeago_with_minimum_short() -> None:

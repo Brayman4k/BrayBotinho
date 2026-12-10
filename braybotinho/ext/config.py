@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.19.0")
+    version = (os.environ.get("VERSION") or "0.20.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -24,7 +24,7 @@ class Config:
     oauth_port = int((os.environ.get("OAUTH_PORT") or "4343"))
     oauth_domain = (os.environ.get("OAUTH_DOMAIN") or "")  # ex.: bot.meusite.com (produção, com HTTPS)
 
-    cogs_path = (os.environ.get("COGS_PATH") or "bobotinho/cogs")
+    cogs_path = (os.environ.get("COGS_PATH") or "braybotinho/cogs")
     cogs = [
         module[:-3]
         for module in os.listdir(cogs_path)
@@ -32,7 +32,7 @@ class Config:
     ]
 
     # Banco SQLite: um arquivo local. Use ":memory:" para testes.
-    database_path = (os.environ.get("DATABASE_PATH") or "db/bobotinho.db")
+    database_path = (os.environ.get("DATABASE_PATH") or "db/braybotinho.db")
     # fuso usado para ler as datas do %remind ("amanhã às 10h")
     timezone = (os.environ.get("BOT_TIMEZONE") or "America/Sao_Paulo")
 

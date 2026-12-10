@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 import asyncio
 
-from bobotinho import logger
-from bobotinho.bot import Bobotinho
+from braybotinho import logger
+from braybotinho.bot import BrayBotinho
 
 
 async def main() -> None:
-    async with Bobotinho() as bot:
+    async with BrayBotinho() as bot:
         await bot.start()
 
 

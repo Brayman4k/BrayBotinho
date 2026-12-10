@@ -3,19 +3,19 @@ import re
 import unicodedata
 from zoneinfo import ZoneInfo
 
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.services.brasilapi import BrasilAPI
-from bobotinho.services.deezer import Deezer
-from bobotinho.services.dicionario_aberto import DicionarioAberto
-from bobotinho.services.mcstatus import MinecraftStatus
-from bobotinho.services.steam import Steam
-from bobotinho.services.footballdata import FootballData, find_team, team_name
-from bobotinho.services.sportsdb import SportsDB
-from bobotinho.services.wikipedia import Wikipedia
-from bobotinho.utils.moon import moon
-from bobotinho.utils.time import datetime
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.services.brasilapi import BrasilAPI
+from braybotinho.services.deezer import Deezer
+from braybotinho.services.dicionario_aberto import DicionarioAberto
+from braybotinho.services.mcstatus import MinecraftStatus
+from braybotinho.services.steam import Steam
+from braybotinho.services.footballdata import FootballData, find_team, team_name
+from braybotinho.services.sportsdb import SportsDB
+from braybotinho.services.wikipedia import Wikipedia
+from braybotinho.utils.moon import moon
+from braybotinho.utils.time import datetime
 
 FORM = {"W": "✅", "D": "➖", "L": "❌"}
 NO_CONTACT = "esse comando ainda não foi configurado neste bot (falta o BOT_CONTACT no .env)"
@@ -40,7 +40,7 @@ class Extras(Cog):
     Futebol, música, Wikipédia, dicionário, DDD, lua, Steam e Minecraft
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.sportsdb_api = SportsDB()
         self.deezer_api = Deezer()
@@ -435,5 +435,5 @@ def pretty_city(name: str) -> str:
     return " ".join(word if i and word in LOWERCASE else word.capitalize() for i, word in enumerate(words))
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Extras(bot))

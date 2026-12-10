@@ -2,13 +2,13 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.services.loterias import GAMES, Loterias
-from bobotinho.services.memegen import POPULAR, Memegen
-from bobotinho.services.open_meteo import OpenMeteo
-from bobotinho.services.paises import Paises, flag
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.services.loterias import GAMES, Loterias
+from braybotinho.services.memegen import POPULAR, Memegen
+from braybotinho.services.open_meteo import OpenMeteo
+from braybotinho.services.paises import Paises, flag
 
 WEEKDAYS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
 
@@ -41,7 +41,7 @@ class World(Cog):
     Loterias, países, a hora pelo mundo e memes
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.loterias_api = Loterias()
         self.paises_api = Paises()
@@ -180,5 +180,5 @@ class World(Cog):
         return await ctx.reply(f"🖼️ {self.memegen_api.url(template_id, lines)}")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(World(bot))

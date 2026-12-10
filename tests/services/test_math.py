@@ -2,7 +2,7 @@
 from unittest.mock import patch
 
 import pytest
-from bobotinho.services.math import Math
+from braybotinho.services.math import Math
 
 
 async def test_math(mock_response):

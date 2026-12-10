@@ -5,12 +5,12 @@ import random
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.utils.convert import str_to_int
-from bobotinho.models.user import UserModel
-from bobotinho.utils.rand import random_choice
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.utils.convert import str_to_int
+from braybotinho.models.user import UserModel
+from braybotinho.utils.rand import random_choice
 
 
 # %boga: (diâmetro máximo em cm, classificação)
@@ -105,7 +105,7 @@ class Interact(Cog):
     Comandos divertidos para interagir com outros usuários
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.fights = {}
 
@@ -434,5 +434,5 @@ class Interact(Cog):
         return await ctx.reply(f"você colocou @{name} na cama 🙂👉🛏")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Interact(bot))

@@ -4,8 +4,8 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.config import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.config import config
 
 HEADER = "---\nid: {cog_id}\ntitle: {cog_name}\n---\n\n{cog_description}"
 COMMAND = "\n\n### `%{command_name}`"
@@ -14,7 +14,7 @@ DESCRIPTION = "\n{command_description}"
 USAGE = "\n```\n{command_usage}\n```"
 
 if __name__ == "__main__":
-    bot = Bobotinho(
+    bot = BrayBotinho(
         token=config.token,
         prefix=config.prefix,
         case_insensitive=True,

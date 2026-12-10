@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from bobotinho.cogs.rand import Rand
+from braybotinho.cogs.rand import Rand
 
 
 @pytest.fixture

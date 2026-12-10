@@ -3,14 +3,14 @@ import asyncio
 import random
 from collections import Counter
 
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, helper, usage
-from bobotinho.ext.database import db, to_db_datetime
-from bobotinho.services.hpapi import HOUSES, HPAPI, describe_character, simplify
-from bobotinho.services.swapi import SWAPI
-from bobotinho.utils.convert import str_to_int
-from bobotinho.utils.rand import random_line_from_txt
-from bobotinho.utils.time import datetime
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, helper, usage
+from braybotinho.ext.database import db, to_db_datetime
+from braybotinho.services.hpapi import HOUSES, HPAPI, describe_character, simplify
+from braybotinho.services.swapi import SWAPI
+from braybotinho.utils.convert import str_to_int
+from braybotinho.utils.rand import random_line_from_txt
+from braybotinho.utils.time import datetime
 
 G, S, R, H = "Gryffindor", "Slytherin", "Ravenclaw", "Hufflepuff"
 # perguntas do %chapeu: (pergunta, {casa: resposta}); 4 são sorteadas e as respostas embaralhadas
@@ -98,7 +98,7 @@ class Fandom(Cog):
     Harry Potter e Star Wars: personagens, feitiços, o Chapéu Seletor e sabres de luz
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.hp_api = HPAPI()
         self.sw_api = SWAPI()
@@ -127,7 +127,7 @@ class Fandom(Cog):
     async def feitico(self, ctx: Context, *, name: str = "") -> None:
         if name.strip():
             query = simplify(name)
-            with open("bobotinho/data/feiticos.txt", encoding="utf-8") as file:
+            with open("braybotinho/data/feiticos.txt", encoding="utf-8") as file:
                 spells = [line.strip().split("|", 1) for line in file if "|" in line]
             found = next((s for s in spells if simplify(s[0]) == query), None) or next(
                 (s for s in spells if query in simplify(s[0])), None
@@ -136,7 +136,7 @@ class Fandom(Cog):
                 return await ctx.reply("não conheço esse feitiço")
             spell, description = found
         else:
-            spell, description = random_line_from_txt("bobotinho//data//feiticos.txt").split("|", 1)
+            spell, description = random_line_from_txt("braybotinho//data//feiticos.txt").split("|", 1)
         return await ctx.reply(f"🪄 {spell}: {description}")
 
     async def ask(self, ctx: Context, number: int, question: str, answers: dict) -> str:
@@ -235,5 +235,5 @@ class Fandom(Cog):
         return await ctx.reply(f"{whose} é {color} {emoji}: {comment}")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Fandom(bot))

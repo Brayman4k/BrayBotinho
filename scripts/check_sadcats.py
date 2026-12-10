@@ -15,7 +15,7 @@ from pathlib import Path
 
 import aiohttp
 
-LIST = Path(__file__).resolve().parent.parent / "bobotinho" / "data" / "sadcats.txt"
+LIST = Path(__file__).resolve().parent.parent / "braybotinho" / "data" / "sadcats.txt"
 
 
 async def check(session: aiohttp.ClientSession, sem: asyncio.Semaphore, name: str) -> str:

@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 import asyncio
 
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.ext.pyramid import Pyramid
-from bobotinho.models.channel import ChannelModel
-from bobotinho.services.discord import Discord
-from bobotinho.utils.time import datetime, timeago
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.pyramid import Pyramid
+from braybotinho.models.channel import ChannelModel
+from braybotinho.services.discord import Discord
+from braybotinho.utils.time import datetime, timeago
 
 
 class Misc(Cog):
@@ -16,7 +16,7 @@ class Misc(Cog):
     Comandos gerais que contém informações básicas sobre o bot
     """
 
-    def __init__(self, bot: Bobotinho, *, session=None) -> None:
+    def __init__(self, bot: BrayBotinho, *, session=None) -> None:
         self.bot = bot
         self.bot.listeners.insert(0, self.listener)
         self.start_time = datetime.utcnow()
@@ -209,5 +209,5 @@ class Misc(Cog):
         return await ctx.reply(f"eu estou ligado há {delta}")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Misc(bot))

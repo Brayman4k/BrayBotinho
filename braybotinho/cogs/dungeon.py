@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
 import asyncio
 
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.cogs.interact import with_badge
-from bobotinho.models.user import UserModel
-from bobotinho.utils.convert import json_to_dict
-from bobotinho.utils.rand import random_choice, random_choices, random_number
-from bobotinho.utils.time import timeago, timedelta
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.cogs.interact import with_badge
+from braybotinho.models.user import UserModel
+from braybotinho.utils.convert import json_to_dict
+from braybotinho.utils.rand import random_choice, random_choices, random_number
+from braybotinho.utils.time import timeago, timedelta
 
-CLASSES = json_to_dict("bobotinho//data//classes.json")
-DUNGEONS = json_to_dict("bobotinho//data//dungeons.json")
+CLASSES = json_to_dict("braybotinho//data//classes.json")
+DUNGEONS = json_to_dict("braybotinho//data//dungeons.json")
 
 
 class Dungeon(Cog):
@@ -19,7 +19,7 @@ class Dungeon(Cog):
     Participe de um mini RPG com os outros usuários, escolha sua classe e aumente seu nível
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
 
     @helper("entre na dungeon, faça sua escolha e adquira experiência")
@@ -230,5 +230,5 @@ class Dungeon(Cog):
         return await ctx.reply(f"{title}: {' | '.join(entries)} ♦")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Dungeon(bot))

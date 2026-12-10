@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from bobotinho.cogs.interact import Interact
+from braybotinho.cogs.interact import Interact
 
 
 @pytest.fixture

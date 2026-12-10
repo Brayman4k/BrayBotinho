@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from bobotinho.ext.database import db, from_db_datetime as from_dt, to_db_datetime as to_dt
-from bobotinho.models.mixins import utcnow
+from braybotinho.ext.database import db, from_db_datetime as from_dt, to_db_datetime as to_dt
+from braybotinho.models.mixins import utcnow
 
 
 @dataclass(eq=False)

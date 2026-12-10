@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
-from bobotinho.ext.database import db, from_db_datetime as from_dt, to_db_datetime as to_dt
-from bobotinho.models.mixins import DateTimeMixin, utcnow
-from bobotinho.models.user import DoesNotExist
+from braybotinho.ext.database import db, from_db_datetime as from_dt, to_db_datetime as to_dt
+from braybotinho.models.mixins import DateTimeMixin, utcnow
+from braybotinho.models.user import DoesNotExist
 
 
 @dataclass(eq=False)

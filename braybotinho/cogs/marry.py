@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.utils.time import timeago
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.utils.time import timeago
 
 
 class Marry(Cog):
@@ -10,7 +10,7 @@ class Marry(Cog):
     Use cookies para se casar com alguém (não, não há poligamia... por enquanto)
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.proposals = {}
 
@@ -121,5 +121,5 @@ class Marry(Cog):
             self.proposals.pop(name)
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Marry(bot))

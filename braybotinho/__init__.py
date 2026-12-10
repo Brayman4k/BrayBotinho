@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-from bobotinho.ext.config import config
-from bobotinho.ext.logger import logger
-from bobotinho.services.bugsnag import bugsnag_handler
+from braybotinho.ext.config import config
+from braybotinho.ext.logger import logger
+from braybotinho.services.bugsnag import bugsnag_handler
 
-__title__ = "bobotinho"
+__title__ = "braybotinho"
 __author__ = "Leandro César"
 __license__ = "GNU"
-__copyright__ = "Copyright 2020 bobotinho"
+__copyright__ = "Copyright 2020 bobotinho (original), 2026 braybotinho"
 __version__ = config.version
 
 __all__ = ("config", "logger")

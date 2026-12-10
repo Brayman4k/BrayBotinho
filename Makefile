@@ -1,7 +1,7 @@
 VENV = venv
 PYTHON = $(VENV)/bin/python3
 PIP = $(VENV)/bin/pip
-PROJECT = bobotinho
+PROJECT = braybotinho
 .DEFAULT_GOAL = help
 
 $(VENV)/bin/activate: requirements.txt requirements-dev.txt

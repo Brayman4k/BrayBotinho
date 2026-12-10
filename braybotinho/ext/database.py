@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
-from bobotinho.ext.config import config
+from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
@@ -178,6 +178,20 @@ def from_db_datetime(value: Optional[str]) -> Optional[datetime]:
     return datetime.fromisoformat(value)
 
 
+
+LEGACY_NAME = "bobotinho.db"  # nome do arquivo antes da troca de nome do bot (v0.20.0)
+
+
+def move_legacy_database(path: Path) -> None:
+    """Se o banco novo ainda não existe mas o antigo (db/bobotinho.db) sim, renomeia o antigo e os arquivos do WAL."""
+    legacy = path.with_name(LEGACY_NAME)
+    if path.exists() or not legacy.exists() or path.name == LEGACY_NAME:
+        return
+    for suffix in ("", "-wal", "-shm"):
+        old = legacy.with_name(LEGACY_NAME + suffix)
+        if old.exists():
+            old.rename(path.with_name(path.name + suffix))
+
 class Database:
     def __init__(self, path: str) -> None:
         self.path = path
@@ -195,6 +209,7 @@ class Database:
     def _connect(self) -> sqlite3.Connection:
         if self.path != ":memory:":
             Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+            move_legacy_database(Path(self.path))
         conn = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")

@@ -2,7 +2,7 @@
 from unittest.mock import patch
 
 import pytest
-from bobotinho.services.weather import Weather
+from braybotinho.services.weather import Weather
 
 
 async def test_weather(mock_response):

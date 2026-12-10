@@ -17,6 +17,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.20.0 (10/12/2026): o código agora se chama BrayBotinho
+
+- O pacote Python passou de `bobotinho` para **`braybotinho`**, e a classe do bot de `Bobotinho` para **`BrayBotinho`**. Para rodar: `python -m braybotinho`.
+- O banco padrão passou a ser `db/braybotinho.db`. Quem já tinha o `db/bobotinho.db` não precisa fazer nada: o bot renomeia o arquivo sozinho na primeira vez que abrir.
+- Os backups passam a se chamar `braybotinho-AAAAMMDD-HHMMSS.db.gz`, e as cópias antigas (`bobotinho-...`) continuam entrando na limpeza automática.
+- O nome Bobotinho continua nos créditos ao bot original e no código antigo guardado em `legado/`.
+
 ### v0.19.0 (10/12/2026): memes
 
 - **`%meme <modelo> <texto de cima> | <texto de baixo>`** (`%memes`): gera a imagem de um meme e manda o link. Aceita os modelos do Memegen e apelidos em português, como `namorado`, `pombo`, `cerebro` e `tudobem`.
@@ -149,7 +156,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 ### v0.7.0 (10/12/2026): badge nos rankings e %killer
 
 - A badge do **`%setbadge`** agora aparece na frente do nome em todos os rankings (`%rankpenis`, `%rankboga`, `%rankgrelo`, `%top` e `%rank`).
-- **`%killer`** (`%dbdkiller`): sorteia um dos 45 killers do Dead by Daylight, com o nome do personagem quando o jogo tem um. Lista em `bobotinho/data/killers.txt`, atualizada até The Terrifier (patch 10.3, novembro de 2026).
+- **`%killer`** (`%dbdkiller`): sorteia um dos 45 killers do Dead by Daylight, com o nome do personagem quando o jogo tem um. Lista em `braybotinho/data/killers.txt`, atualizada até The Terrifier (patch 10.3, novembro de 2026).
 
 ### v0.6.0 (10/12/2026): comandos que estavam desativados
 
@@ -197,7 +204,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 - **TwitchIO 2.4 → 3.3.** O bot lê o chat pelo EventSub (websocket) e responde pela API da Twitch, em vez do IRC antigo.
 - **Login oficial da Twitch (OAuth).** No primeiro start o bot mostra um link para autorizar a conta dele; o token fica salvo e é renovado sozinho.
-- **DynamoDB + Redis → SQLite.** Todos os dados ficam num único arquivo (`db/bobotinho.db`), sem custo e sem serviço externo. O código antigo está guardado em [`legado/dynamodb-redis/`](legado/dynamodb-redis/README.md).
+- **DynamoDB + Redis → SQLite.** Todos os dados ficam num único arquivo (`db/braybotinho.db`), sem custo e sem serviço externo. O código antigo está guardado em [`legado/dynamodb-redis/`](legado/dynamodb-redis/README.md).
 - **Backup diário** do banco para o Google Drive (`scripts/backup.py` + rclone).
 - **Fila de envio por canal**, para não estourar o limite de mensagens da Twitch.
 - **`%followage`** adaptado à API de seguidores de 2023 (o bot precisa ser moderador do canal para conferir).
@@ -289,7 +296,7 @@ DEV_NICK=seu-nick
 
 ## 💾 Backup do banco (Google Drive)
 
-O banco é um único arquivo SQLite (`db/bobotinho.db`). O script `scripts/backup.py` faz uma cópia consistente (mesmo com o bot rodando), confere a integridade, compacta, guarda as últimas 7 cópias em `db/backups/` e, se `BACKUP_REMOTE` estiver preenchido, envia para o Google Drive pelo [rclone](https://rclone.org). Só usa a biblioteca padrão do Python, então roda direto no servidor (fora do Docker).
+O banco é um único arquivo SQLite (`db/braybotinho.db`). O script `scripts/backup.py` faz uma cópia consistente (mesmo com o bot rodando), confere a integridade, compacta, guarda as últimas 7 cópias em `db/backups/` e, se `BACKUP_REMOTE` estiver preenchido, envia para o Google Drive pelo [rclone](https://rclone.org). Só usa a biblioteca padrão do Python, então roda direto no servidor (fora do Docker).
 
 1. Instale o rclone no servidor: `sudo -v ; curl https://rclone.org/install.sh | sudo bash`
 2. Crie o acesso ao Drive com `rclone config`:
@@ -297,8 +304,8 @@ O banco é um único arquivo SQLite (`db/bobotinho.db`). O script `scripts/backu
    - `client_id`/`client_secret` em branco;
    - scope `drive.file` (o rclone só enxerga os arquivos que ele mesmo criou, não o resto do seu Drive);
    - em "Use web browser to automatically authenticate?" responda `n` (servidor sem navegador). Ele mostra um comando `rclone authorize "drive" "..."`: rode esse comando **no seu PC** (com o rclone instalado), faça login na conta Google e cole no servidor o token que aparecer.
-3. No `.env`: `BACKUP_REMOTE=gdrive:bobotinho-backups`
-4. Teste: `python3 scripts/backup.py` e confira a pasta `bobotinho-backups` no Drive.
+3. No `.env`: `BACKUP_REMOTE=gdrive:braybotinho-backups`
+4. Teste: `python3 scripts/backup.py` e confira a pasta `braybotinho-backups` no Drive.
 5. Agende uma vez por dia (4h da manhã) com `crontab -e`:
 
 ```
@@ -307,11 +314,10 @@ O banco é um único arquivo SQLite (`db/bobotinho.db`). O script `scripts/backu
 
 No Drive ficam as cópias dos últimos 30 dias (`BACKUP_REMOTE_KEEP_DAYS`).
 
-**Restaurar:** pare o bot, baixe a cópia (`rclone copy gdrive:bobotinho-backups/bobotinho-AAAAMMDD-HHMMSS.db.gz db/backups/`), apague `db/bobotinho.db-wal` e `db/bobotinho.db-shm` se existirem e rode `gunzip -c db/backups/bobotinho-AAAAMMDD-HHMMSS.db.gz > db/bobotinho.db`.
+**Restaurar:** pare o bot, baixe a cópia (`rclone copy gdrive:braybotinho-backups/braybotinho-AAAAMMDD-HHMMSS.db.gz db/backups/`), apague `db/braybotinho.db-wal` e `db/braybotinho.db-shm` se existirem e rode `gunzip -c db/backups/braybotinho-AAAAMMDD-HHMMSS.db.gz > db/braybotinho.db`.
 
 ## ▶️ Como rodar
 
-> O pacote Python ainda se chama `bobotinho` internamente; a troca de nome no código está em andamento.
 
 ### 🏠 Opção 1: com `make`
 

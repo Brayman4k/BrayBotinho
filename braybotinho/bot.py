@@ -9,25 +9,25 @@ from twitchio.ext.commands import CommandErrorPayload
 
 import re
 
-from bobotinho import logger
-from bobotinho.ext.commands import (
+from braybotinho import logger
+from braybotinho.ext.commands import (
     Bot,
     Context,
     Message,
     User,
     routine,
 )
-from bobotinho.ext.config import config
-from bobotinho.ext.exceptions import (
+from braybotinho.ext.config import config
+from braybotinho.ext.exceptions import (
     CheckFailure,
     CommandInvokeError,
     CommandNotFound,
     CommandOnCooldown,
     InvalidArgument,
 )
-from bobotinho.ext.database import db
-from bobotinho.models.channel import ChannelModel
-from bobotinho.models.user import UserModel
+from braybotinho.ext.database import db
+from braybotinho.models.channel import ChannelModel
+from braybotinho.models.user import UserModel
 
 # Permissões pedidas para a conta do bot no OAuth da Twitch
 BOT_SCOPES = " ".join([
@@ -44,7 +44,7 @@ DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
 RECENT_CHATTERS_MAX = 500  # por canal
 
 
-class Bobotinho(Bot):
+class BrayBotinho(Bot):
     listeners: list[Callable[[Context], Coroutine[Any, Any, bool]]] = []
 
     def __init__(self, **kwargs: Any) -> None:

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from bobotinho.services.color import Color
-from bobotinho.utils.convert import json_to_dict
-from bobotinho.utils.time import timeago
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.services.color import Color
+from braybotinho.utils.convert import json_to_dict
+from braybotinho.utils.time import timeago
 
-AFKs = json_to_dict("bobotinho//data//afk.json")
+AFKs = json_to_dict("braybotinho//data//afk.json")
 
 
 class Stalker(Cog):
@@ -14,7 +14,7 @@ class Stalker(Cog):
     Obtenha informações de outros usuários da Twitch
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.color_api = Color()
 
@@ -195,5 +195,5 @@ class Stalker(Cog):
         return await ctx.reply(f"{mention} está streamando {stream.game_name} para {stream.viewer_count} viewers: {stream.title} (há {delta})")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Stalker(bot))

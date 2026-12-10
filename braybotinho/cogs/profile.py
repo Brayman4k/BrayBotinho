@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-from bobotinho.bot import Bobotinho
+from braybotinho.bot import BrayBotinho
 import re
 
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
 
 CLEAR_WORDS = ("remover", "limpar", "apagar", "nenhuma", "nenhum")
 HEX_COLOR = re.compile(r"#?([0-9a-fA-F]{6})")
@@ -14,7 +14,7 @@ class Profile(Cog):
     Comandos para salvar seus dados ou customizar seu perfil no bot
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
 
     @helper("defina sua badge de apoiador")
@@ -90,5 +90,5 @@ class Profile(Cog):
         return await ctx.reply(f"não será mais possível usar comandos direcionados a você")
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Profile(bot))

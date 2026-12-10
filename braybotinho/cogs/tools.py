@@ -1,28 +1,28 @@
 # -*- coding: utf-8 -*-
 import re
 
-from bobotinho import config
-from bobotinho.bot import Bobotinho
-from bobotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, routine, usage
-from bobotinho.models.reminder import ScheduledReminder
-from bobotinho.services.brasilapi import BrasilAPI
-from bobotinho.services.currency import Currency
-from bobotinho.services.ibge import DECADES, IBGE, plain
-from bobotinho.services.jolpica import Jolpica, race_name, session_start
-from bobotinho.services.math import Math
-from bobotinho.services.open_meteo import OpenMeteo
-from bobotinho.services.pokeapi import PokeAPI
-from bobotinho.services.translator import Translator
-from bobotinho.services.weather import Weather
-from bobotinho.services.wit_ai import WitAI
-from bobotinho.utils.convert import json_to_dict
-from bobotinho.utils.when import parse_datetime, parse_duration
+from braybotinho import config
+from braybotinho.bot import BrayBotinho
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, routine, usage
+from braybotinho.models.reminder import ScheduledReminder
+from braybotinho.services.brasilapi import BrasilAPI
+from braybotinho.services.currency import Currency
+from braybotinho.services.ibge import DECADES, IBGE, plain
+from braybotinho.services.jolpica import Jolpica, race_name, session_start
+from braybotinho.services.math import Math
+from braybotinho.services.open_meteo import OpenMeteo
+from braybotinho.services.pokeapi import PokeAPI
+from braybotinho.services.translator import Translator
+from braybotinho.services.weather import Weather
+from braybotinho.services.wit_ai import WitAI
+from braybotinho.utils.convert import json_to_dict
+from braybotinho.utils.when import parse_datetime, parse_duration
 from datetime import timezone
 from zoneinfo import ZoneInfo
 
-from bobotinho.utils.time import datetime, timeago, timedelta
+from braybotinho.utils.time import datetime, timeago, timedelta
 
-AFKs = json_to_dict("bobotinho//data//afk.json")
+AFKs = json_to_dict("braybotinho//data//afk.json")
 # lembretes agendados que atrasaram mais que isso (bot fora do ar, canal desligado...) viram
 # lembretes comuns, entregues na próxima vez que a pessoa falar no chat
 SCHEDULED_LATE_LIMIT = timedelta(hours=1)
@@ -35,7 +35,7 @@ class Tools(Cog):
     Comandos úteis com ferramentas para facilitar e agilizar sua vida
     """
 
-    def __init__(self, bot: Bobotinho) -> None:
+    def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.returned_afk: dict[str, dict] = {}
         self.bot.listeners.insert(1, self.listener_afk)
@@ -498,5 +498,5 @@ class Tools(Cog):
         remind.delete()
 
 
-async def setup(bot: Bobotinho) -> None:
+async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Tools(bot))

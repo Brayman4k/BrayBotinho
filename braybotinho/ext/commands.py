@@ -16,7 +16,7 @@ from twitchio.ext.commands import Component as Cog
 from twitchio.ext.commands import Context as TwitchioContext
 from twitchio.ext.routines import routine
 
-from bobotinho.models.user import UserModel
+from braybotinho.models.user import UserModel
 
 __all__ = (
     "Bot",
@@ -167,7 +167,7 @@ class Context(TwitchioContext):
     # A TwitchIO envia com o token do app, o que exige que cada streamer autorize `channel:bot`
     # ou dê moderador ao bot. Enviando com o token de usuário do bot basta `user:write:chat`,
     # como era no IRC: o bot fala em qualquer canal em que entrar.
-    # O envio passa pela fila do bot (`Bobotinho.send_chat`), que espaça as mensagens por canal.
+    # O envio passa pela fila do bot (`BrayBotinho.send_chat`), que espaça as mensagens por canal.
     async def send(self, content: str, *, me: bool = False) -> Any:
         new = (f"/me {content}" if me else content).strip()
         return await self.bot.send_chat(self.channel, new)

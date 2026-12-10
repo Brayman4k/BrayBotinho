@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import pytest
 
-from bobotinho.ext.pyramid import Pyramid
+from braybotinho.ext.pyramid import Pyramid
 
 
 @pytest.fixture
