@@ -72,7 +72,7 @@ async function comandos() {
       const b = pagina_toda ? el("a", "chip", cat.nome) : el("button", "chip", cat.nome);
       if (pagina_toda) {
         b.href = "#" + sem_acento(cat.nome).replace(/\W+/g, "-");
-        b.addEventListener("click", () => { busca.value = ""; desenhar(); });
+        b.addEventListener("click", () => { busca.value = ""; desenhar(); marcar(b); });
       } else {
         b.type = "button";
         b.dataset.cat = cat.nome;
@@ -81,9 +81,24 @@ async function comandos() {
       return b;
     }));
   }
+  // na página de comandos, a categoria escolhida fica marcada (também ao chegar com #categoria no link)
+  function marcar(escolhido) {
+    if (chips) for (const c of chips.children) c.toggleAttribute("aria-current", c === escolhido);
+    if (escolhido) escolhido.setAttribute("aria-current", "true");
+  }
+  // na página inicial, "Ver todos os comandos" leva direto para a categoria aberta
+  const ver_todos = $("#ver-todos");
+  const atualizar_link = () => { if (ver_todos) ver_todos.href = "/comandos#" + sem_acento(atual).replace(/\W+/g, "-"); };
+  if (chips && !pagina_toda) chips.addEventListener("click", atualizar_link);
+  atualizar_link();
+
   busca.disabled = false;
-  busca.addEventListener("input", desenhar);
+  busca.addEventListener("input", () => { desenhar(); if (pagina_toda && busca.value.trim()) marcar(null); });
   desenhar();
+  if (pagina_toda && location.hash) {
+    const alvo = chips && [...chips.children].find((c) => c.getAttribute("href") === location.hash);
+    if (alvo) { marcar(alvo); document.querySelector(location.hash)?.scrollIntoView(); }
+  }
 }
 
 // ---------- rankings ----------

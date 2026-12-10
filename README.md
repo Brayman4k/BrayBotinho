@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.25.1 (10/12/2026): site mais fácil de usar
+
+- **"Colocar no meu canal"** abre uma janelinha com o passo a passo e um botão que copia o `%join` e abre o chat do bot: é só colar e apertar Enter. (A Twitch não deixa abrir o chat com a mensagem já escrita.)
+- Na página de comandos, a categoria escolhida fica marcada, e o "Ver todos os comandos" da página inicial já abre na categoria que estava aberta.
+- A barra de busca e categorias não fica mais presa no topo ao rolar a página.
+
 ### v0.25.0 (10/12/2026): rankings completos no site
 
 - **Os rankings mandam o link do ranking completo**: `%top`, `%rank`, `%rankpenis`, `%rankboga`, `%rankgrelo`, `%rankbiceps` e `%casas` continuam mostrando o top 5 no chat e, com `SITE_URL` no `.env`, terminam com o link da página do ranking no site (com o canal e a ordem certos).
