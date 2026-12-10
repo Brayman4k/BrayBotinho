@@ -20,7 +20,7 @@ BOGA_RANKS = [
 ]
 
 # parâmetros aceitos pelos rankings
-RANKING_SMALLEST = ("menores", "menor", "min", "inverso", "invertido")
+RANKING_SMALLEST = ("menores", "menor", "min", "inverso", "invertido", "reverso")
 RANKING_LARGEST = ("maiores", "maior", "max")
 
 

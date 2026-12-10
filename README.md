@@ -19,7 +19,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ### v0.4.0 (09/12/2026): rankings
 
-- **`%rankpenis`** (`%toppenis`) e **`%rankboga`** (`%topboga`): ranking do maior para o menor entre quem já usou o próprio comando: `%penis` entra no `%rankpenis` e `%boga` entra no `%rankboga` (quem só foi marcado por outra pessoa não entra; quem usou `%unmention` fica de fora). Sem emoji no ranking, porque a Twitch trocava o 🍆 por `:eggplant:`. Com `menores` a ordem inverte: `%rankpenis menores` e `%rankboga menores`. Por enquanto mostram o top 5 no chat; quando `SITE_URL` estiver configurado, mostram o top 3 e o link do ranking completo no site (`/ranking/penis` e `/ranking/boga`). Os nomes aparecem sem `@` para não notificar ninguém. Uso limitado a uma vez a cada 30 segundos por canal.
+- **`%rankpenis`** (`%toppenis`) e **`%rankboga`** (`%topboga`): ranking do maior para o menor entre quem já usou o próprio comando: `%penis` entra no `%rankpenis` e `%boga` entra no `%rankboga` (quem só foi marcado por outra pessoa não entra; quem usou `%unmention` fica de fora). Sem emoji no ranking, porque a Twitch trocava o 🍆 por `:eggplant:`. Com `menores` (ou `reverso`) a ordem inverte: `%rankpenis menores` e `%rankboga reverso`. Por enquanto mostram o top 5 no chat; quando `SITE_URL` estiver configurado, mostram o top 3 e o link do ranking completo no site (`/ranking/penis` e `/ranking/boga`). Os nomes aparecem sem `@` para não notificar ninguém. Uso limitado a uma vez a cada 30 segundos por canal.
 
 ### v0.3.0 (09/12/2026): o bot sabe ir embora
 
