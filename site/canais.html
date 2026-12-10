@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canais que usam o BrayBotinho</title>
+<meta name="description" content="Todos os canais da Twitch que usam o BrayBotinho, com busca, foto e número de seguidores.">
+<meta property="og:title" content="BrayBotinho">
+<meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
+<meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.mode=t}catch(e){}</script>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<header class="topo">
+  <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
+  <nav class="barra" aria-label="Principal">
+    <div class="container barra__dentro">
+      <a class="marca" href="/" aria-label="BrayBotinho, voltar ao início"><img src="/img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <ul class="barra__links">
+        <li><a href="/comandos">Comandos</a></li>
+        <li><a href="/ranking/cookies">Rankings</a></li>
+        <li><a href="/lancamentos/jogos">Lançamentos</a></li>
+        <li><a href="/fortnite">Fortnite</a></li>
+        <li><a href="/gratis">Jogos grátis</a></li>
+        <li><a href="/#apoiar">Apoiar</a></li>
+      </ul>
+      <button class="tema" id="tema" type="button" aria-label="Mudar o tema" title="Mudar o tema">
+        <svg class="tema__lua" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="tema__sol" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener"><span>Adicionar<span class="so-largo"> ao meu canal</span></span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="pagina container" aria-labelledby="pagina-titulo">
+  <div class="pagina__cabeca">
+    <h1 id="pagina-titulo">Canais com o BrayBotinho</h1>
+    <p class="lead">Todos os canais da Twitch que usam o bot. Quer o seu aqui? Digite <code>%join</code> no chat do braybotinho.</p>
+  </div>
+  <div class="busca">
+    <label class="visually-hidden" for="canais-busca">Buscar canal</label>
+    <input class="busca__campo" id="canais-busca" type="search" name="busca" placeholder="Buscar canal" autocomplete="off">
+  </div>
+  <p class="loja__total" id="canais-total" aria-live="polite">Carregando…</p>
+  <ol class="canais__lista" id="canais-lista"></ol>
+  <noscript><p class="aviso">Ative o JavaScript para ver a lista de canais.</p></noscript>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p class="rodape__marca">Bray<span>Botinho</span></p>
+    <ul class="rodape__links">
+      <li><a href="https://www.twitch.tv/braybotinho" target="_blank" rel="noopener">twitch.tv/braybotinho</a></li>
+      <li><a href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código no GitHub</a></li>
+      <li><a href="https://www.twitch.tv/brayman4k" target="_blank" rel="noopener">Feito por Brayman4k</a></li>
+    </ul>
+    <p class="rodape__legal">Continuação do Bobotinho. Não é afiliado à Twitch.</p>
+  </div>
+</footer>
+
+<script src="/canais.js" defer></script>
+<script src="/join.js" defer></script>
+<script src="/tema.js" defer></script>
+</body>
+</html>

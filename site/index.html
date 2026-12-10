@@ -87,11 +87,9 @@
   </section>
 
   <section class="canais container" id="canais" aria-labelledby="canais-titulo" hidden>
-    <div class="canais__cabeca">
-      <h2 id="canais-titulo">Já está nestes canais</h2>
-      <p class="canais__nota" id="canais-nota">Do maior para o menor, pelo número de seguidores na Twitch.</p>
-    </div>
-    <ol class="canais__lista" id="canais-lista"></ol>
+    <h2 id="canais-titulo">Já está nestes canais</h2>
+    <ol class="canais__lista" id="canais-lista" data-limite="12"></ol>
+    <p><a class="btn btn--fantasma" href="/canais">Ver todos os canais</a></p>
   </section>
 
   <section class="comandos container" id="comandos" aria-labelledby="comandos-titulo">
@@ -201,6 +199,7 @@
 </footer>
 
 <script src="/app.js" defer></script>
+<script src="/canais.js" defer></script>
 <script src="/join.js" defer></script>
 <script src="/tema.js" defer></script>
 </body>
