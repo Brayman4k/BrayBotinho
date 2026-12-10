@@ -11,11 +11,11 @@ from bobotinho.utils.rand import random_choice
 
 # %boga: (diâmetro máximo em cm, classificação)
 BOGA_RANKS = [
-    (3, "apertadinho 🔒"),
-    (7, "justinho 🤏"),
-    (12, "experiente 😳"),
-    (18, "folgado 🍩"),
-    (25, "arrombado 🕳️"),
+    (2, "apertadinho 🔒"),
+    (5, "justinho 🤏"),
+    (8, "experiente 😳"),
+    (11, "folgado 🍩"),
+    (13, "arrombado 🕳️"),
 ]
 
 
@@ -194,7 +194,7 @@ class Interact(Cog):
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         # Como no %penis: o valor sai do nome, então é sempre o mesmo para a mesma pessoa
         # (o prefixo faz o resultado não acompanhar o do %penis)
-        diameter = str_to_int(f"boga:{name}") % 25 + 1
+        diameter = str_to_int(f"boga:{name}") % 13 + 1
         rank = next(rank for limit, rank in BOGA_RANKS if diameter <= limit)
         mention = "você" if name == ctx.author.name else f"@{name}"
         return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
