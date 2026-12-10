@@ -31,7 +31,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ### v0.32.1 (10/12/2026): cotações com reserva
 
-- A AwesomeAPI passou a recusar pedidos sem chave quando passam de um limite, e o `%dolar`, o `%euro`, o `%libra`, o `%bitcoin`, o `%ethereum` e o `%currency` davam erro. Agora, quando ela recusa, o bot usa a Coinbase (moedas e criptomoedas) e a ExchangeRate-API (moedas), as duas sem chave, e só volta a tentar a AwesomeAPI 10 minutos depois. Cada cotação fica guardada por 1 minuto.
+- A AwesomeAPI passou a recusar pedidos sem chave quando passam de um limite, e o `%dolar`, o `%euro`, o `%libra`, o `%bitcoin`, o `%ethereum` e o `%currency` davam erro. Agora, quando ela recusa, o bot usa a Coinbase (moedas e criptomoedas) e a ExchangeRate-API (moedas), as duas sem chave, e só volta a tentar a AwesomeAPI 10 minutos depois. Cada cotação fica guardada por 4 horas, já que o comando é pouco usado.
 
 ### v0.32.0 (10/12/2026): selo de Chat Bot
 

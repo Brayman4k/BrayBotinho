@@ -4,7 +4,7 @@
 Substituiu a CoinAPI, cujo plano gratuito ficou muito limitado (o código antigo está em
 legado/coinapi/). Aceita moedas comuns (USD, EUR, GBP, JPY...) e criptomoedas (BTC, ETH...).
 A AwesomeAPI passou a limitar o uso sem chave (429): quando ela recusa, o bot pula ela por
-10 minutos e usa as reservas. Cada cotação fica guardada 1 minuto, para não gastar a cota à toa.
+10 minutos e usa as reservas. Cada cotação fica guardada 4 horas, para não gastar a cota à toa.
 """
 import time
 from string import ascii_uppercase
@@ -15,7 +15,7 @@ from aiohttp import ClientSession, ClientTimeout
 
 __all__ = ("Currency",)
 
-CACHE_SECONDS = 60
+CACHE_SECONDS = 4 * 60 * 60  # o comando é pouco usado: a cotação fica guardada 4 horas
 AWESOME_PAUSE = 600  # depois de um 429 da AwesomeAPI, quanto tempo usar só as reservas
 
 
