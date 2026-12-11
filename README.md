@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.36.1 (11/12/2026): aviso nos jogos
+
+- Os jogos (`%quempokemon`, `%forca` e os outros da categoria Jogos) continuam começando só pelo streamer e pelos moderadores, mas agora o bot **avisa** quem tentou sem permissão, em vez de ficar calado (no máximo um aviso a cada 30 segundos por pessoa).
+- O dono do bot (`DEV_NICK`) pode começar jogos em qualquer canal.
+
 ### v0.36.0 (10/12/2026): painel do streamer, %topbits, %topsubgifts e aura acumulada
 
 - **Painel do streamer** (`/painel` no site): o streamer entra com a conta da Twitch e, sem comandos, liga ou pausa o bot no canal e desliga os comandos que não quer (o mesmo do `%stop`, `%start`, `%disable` e `%enable`), além de ver os rankings de bits e de subs de presente. **Não é preciso entrar para usar o bot**: o painel só adiciona funções. A Twitch pede só para ver o ranking de bits e as assinaturas do canal; "Desconectar a conta" apaga e revoga a autorização. O painel roda dentro do bot (só em `127.0.0.1`, atrás do Caddy) e liga com `PAINEL_SECRET` e `SITE_URL` no `.env`; o endereço `SITE_URL/painel/callback` precisa estar cadastrado no app do dev.twitch.tv.

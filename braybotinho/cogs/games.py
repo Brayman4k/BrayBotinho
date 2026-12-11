@@ -13,6 +13,8 @@ from braybotinho.services.spotify import Spotify
 from braybotinho.utils.convert import str_to_ascii
 from braybotinho.utils.rand import random_choice, random_number, random_line_from_txt, random_sort
 
+GAME_DENIED_WARN_EVERY = 30  # segundos entre avisos de "só mods podem começar jogos" para a mesma pessoa
+
 
 class Game(Cog):
     """Jogos
@@ -23,6 +25,7 @@ class Game(Cog):
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.channels_on_game = []
+        self._denied_warned: dict[tuple[str, str], float] = {}
         self.dicio_api = Dicio()
         self.genius_api = Genius(key=config.genius_key)
         self.spotify_api = Spotify(client=config.spotify_client, secret=config.spotify_secret)
@@ -36,7 +39,17 @@ class Game(Cog):
 
     @Cog.guard()
     async def cog_guard(self, ctx: Context) -> bool:
-        return ctx.author.is_mod or ctx.author.is_broadcaster
+        """Jogos só começam pelo streamer, pelos moderadores ou pelo dono do bot (em qualquer canal)."""
+        author = ctx.author
+        if author.is_mod or author.is_broadcaster or author.name == config.dev or (config.dev_id and str(author.id) == config.dev_id):
+            return True
+        # avisa em vez de ficar calado, mas no máximo uma vez a cada 30s por pessoa, para não virar spam
+        now = asyncio.get_running_loop().time()
+        key = (ctx.channel.name, str(author.id))
+        if now - self._denied_warned.get(key, -GAME_DENIED_WARN_EVERY) >= GAME_DENIED_WARN_EVERY:
+            self._denied_warned[key] = now
+            await ctx.reply("só o streamer ou os moderadores podem começar jogos nesse canal")
+        return False
 
     @staticmethod
     def pokemon_hints(poke: dict) -> list[str]:

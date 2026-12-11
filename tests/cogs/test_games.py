@@ -64,3 +64,28 @@ async def test_valid_words_in_parallel(bot, http):
     games = bot.get_command("mostword").component
     words = {"casa": "u1", "casaco": "u2", "xcasax": "u1", "casal": "u1"}
     assert await games.valid_words(words) == {"casa": "u1", "casaco": "u2", "casal": "u1"}
+
+
+async def test_games_guard_warns_and_lets_admin_in(bot):
+    """Jogos: streamer, mods e o dono do bot começam; os outros recebem um aviso (no máximo um a cada 30s)."""
+    from tests.conftest import Ctx
+    from braybotinho.ext.config import config
+
+    cog = bot.get_command("quempokemon").component
+    guard = type(cog).cog_guard
+
+    def ctx(name, *, mod=False, broadcaster=False):
+        c = Ctx(bot, author=name, author_id=f"id-{name}", channel="outro")
+        c.author.is_mod, c.author.is_broadcaster = mod, broadcaster
+        return c
+
+    assert await guard(cog, ctx("mod", mod=True)) is True
+    assert await guard(cog, ctx("dono", broadcaster=True)) is True
+    admin = ctx(config.dev)
+    assert await guard(cog, admin) is True and admin.replies == []
+
+    first = ctx("espectador")
+    assert await guard(cog, first) is False
+    assert first.replies == ["só o streamer ou os moderadores podem começar jogos nesse canal"]
+    again = ctx("espectador")
+    assert await guard(cog, again) is False and again.replies == []  # sem spam do aviso
