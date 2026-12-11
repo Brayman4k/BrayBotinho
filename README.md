@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.37.0 (11/12/2026): perguntas com IA
+
+- **`%pergunta`** (`%duvida`, `%pesquisa`, `%p`, `%?`): responde perguntas simples em até duas frases, em português. Usa a API gratuita da **Groq** (`GROQ_KEY`, modelo `llama-3.1-8b-instant`) e, quando ela bate no limite do plano grátis, a do **Google Gemini** (`GEMINI_KEY`, modelo `gemini-3.5-flash-lite`); os modelos podem ser trocados com `GROQ_MODEL` e `GEMINI_MODEL`. Sem nenhuma chave, o comando avisa que está desligado.
+- A IA não tem acesso à internet: para notícias e dados em tempo real ela diz que não sabe. Ela é instruída a recusar temas ofensivos ou contra as regras da Twitch, e um filtro de termos barra perguntas e respostas ofensivas antes de irem ao chat.
+- Tempo de espera de 20 segundos por pessoa; o streamer pode desligar com `%disable pergunta` ou pelo painel.
+
 ### v0.36.1 (11/12/2026): aviso nos jogos
 
 - Os jogos (`%quempokemon`, `%forca` e os outros da categoria Jogos) continuam começando só pelo streamer e pelos moderadores, mas agora o bot **avisa** quem tentou sem permissão, em vez de ficar calado (no máximo um aviso a cada 30 segundos por pessoa).

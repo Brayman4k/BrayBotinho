@@ -6,6 +6,7 @@ from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, routine, usage
 from braybotinho.models.reminder import ScheduledReminder
+from braybotinho.services.ai import AIUnavailable, AskAI, blocked
 from braybotinho.services.brasilapi import BrasilAPI
 from braybotinho.services.currency import Currency
 from braybotinho.services.ibge import DECADES, IBGE, plain
@@ -164,6 +165,10 @@ class Tools(Cog):
         self.f1_api = Jolpica()
         self.ibge_api = IBGE()
         self.witai_api = WitAI(key_duration=config.witai_duration_key, key_datetime=config.witai_datetime_key)
+        self.ai_api = AskAI(
+            groq_key=config.groq_key, groq_model=config.groq_model,
+            gemini_key=config.gemini_key, gemini_model=config.gemini_model,
+        )
 
     async def component_load(self) -> None:
         self.routine_remind.start()
@@ -180,6 +185,7 @@ class Tools(Cog):
         await self.weather_api.close()
         await self.open_meteo_api.close()
         await self.witai_api.close()
+        await self.ai_api.close()
         self.routine_remind.cancel()
 
     async def listener_afk(self, ctx: Context) -> bool:
@@ -233,6 +239,31 @@ class Tools(Cog):
         if weekday in ("sábado", "domingo"):
             return ", cai no fim de semana 😔"
         return ""
+
+    @helper("faça uma pergunta simples e a IA do bot responde em poucas palavras")
+    @usage("para usar: %pergunta <sua pergunta>")
+    @examples(
+        ("%pergunta qual a capital da Austrália?", "conhecimentos gerais"),
+        ("%p quantos ossos tem o corpo humano?", "atalho curto"),
+        ("%? o que é um buraco negro?", "outro atalho"),
+    )
+    @cooldown(rate=1, per=20, bucket=Bucket.member)
+    @command(aliases=["duvida", "dúvida", "pesquisa", "p", "?"])
+    async def pergunta(self, ctx: Context, *, question: str = "") -> None:
+        question = question.strip()
+        if not question:
+            return await ctx.reply(f"para usar: {ctx.prefix}pergunta <sua pergunta>, ex.: {ctx.prefix}pergunta qual a capital da Austrália?")
+        if not self.ai_api.configured:
+            return await ctx.reply("as perguntas com IA ainda não foram ligadas neste bot")
+        if blocked(question):
+            return await ctx.reply("prefiro não responder essa 🤐")
+        try:
+            answer = await self.ai_api.ask(question, today=datetime.now(ZoneInfo(config.timezone)).date())
+        except AIUnavailable:
+            return await ctx.reply("a IA está descansando agora (limite gratuito atingido), tente de novo daqui a pouco 😴")
+        if not answer or blocked(answer):
+            return await ctx.reply("prefiro não responder essa 🤐")
+        return await ctx.reply(answer)
 
     @helper("veja quanto falta para o próximo feriado nacional")
     @cooldown(rate=1, per=10, bucket=Bucket.channel)

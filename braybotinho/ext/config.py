@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.36.1")
+    version = (os.environ.get("VERSION") or "0.37.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -54,6 +54,11 @@ class Config:
     weather_key = (os.environ.get("WEATHER_KEY") or "")
     tmdb_key = (os.environ.get("TMDB_KEY") or "")
     football_data_key = (os.environ.get("FOOTBALL_DATA_KEY") or "")
+    # %pergunta: IA gratuita da Groq (principal) e do Google Gemini (reserva)
+    groq_key = (os.environ.get("GROQ_KEY") or "")
+    groq_model = (os.environ.get("GROQ_MODEL") or "")
+    gemini_key = (os.environ.get("GEMINI_KEY") or "")
+    gemini_model = (os.environ.get("GEMINI_MODEL") or "")
     # %apoiar: chave Pix (de preferência a aleatória, para não expor e-mail, CPF ou telefone) e/ou link de doação
     support_pix = (os.environ.get("SUPPORT_PIX") or "").strip()
     support_url = (os.environ.get("SUPPORT_URL") or "").strip()
