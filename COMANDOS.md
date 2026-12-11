@@ -178,7 +178,7 @@ Comandos gerais que contém informações básicas sobre o bot
 | `%leave` | `%disconnect`, `%part`, `%sair` | me remova do seu chat (só o dono do canal) |
 | `%ping` | `%pong` | verifique se o bot está online |
 | `%rejoin` | `%reconnect` | me reconecte ao seu chat, caso eu tenha sido banido ou algo do tipo |
-| `%site` | `%discord`, `%github`, `%twitter` | receba o link do site do Bot para mais informações |
+| `%site` | `%github`, `%twitter` | receba o link do site do Bot para mais informações |
 | `%suggest` | `%sugerir`, `%sugestao`, `%sugestão`, `%suggestion` | faça uma sugestão de recurso para o bot <br>_uso: %suggest <mensagem>_ |
 | `%uptime` | - | verifique há quanto tempo o bot está online |
 

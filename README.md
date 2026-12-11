@@ -31,9 +31,9 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ### v0.39.0 (11/12/2026): comandos personalizados
 
-- Cada canal pode ter até 100 **comandos personalizados** (`%loja`, `%redes`, `%regras`…) com a resposta que quiser. Eles são criados no painel do site, que mostra uma prévia da resposta, ou pelos mods no chat com **`%addcmd <nome> <resposta>`**, **`%editcmd`** e **`%delcmd`**.
+- Cada canal pode ter até 100 **comandos personalizados** (`%loja`, `%discord`, `%regras`…) com a resposta que quiser. Eles são criados no painel do site, que mostra uma prévia da resposta, ou pelos mods no chat com **`%addcmd <nome> <resposta>`**, **`%editcmd`** e **`%delcmd`**.
 - Variáveis na resposta: `{usuario}` (quem usou), `{alvo}` (quem foi marcado, ou quem usou), `{texto}` (o que veio depois do comando), `{contador}` (quantas vezes já foi usado), `{canal}` e `{aleatorio}` (1 a 100, ou `{aleatorio:1-6}`).
-- Cada comando tem tempo de espera próprio (5 segundos por padrão) e pode ficar só para o streamer e os mods; quem não pode usar ou está na espera fica sem resposta. Os comandos do bot têm prioridade: não dá para criar um com o nome de um que já existe.
+- Cada comando tem tempo de espera próprio (5 segundos por padrão) e pode ficar só para o streamer e os mods; quem não pode usar ou está na espera fica sem resposta. Os comandos do bot têm prioridade: não dá para criar um com o nome de um que já existe. O `%discord` deixou de ser atalho do `%site` para ficar livre para os canais.
 
 ### v0.38.1 (11/12/2026): lista de comandos do painel redesenhada
 

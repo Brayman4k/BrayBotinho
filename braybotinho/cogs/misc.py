@@ -226,7 +226,7 @@ class Misc(Cog):
 
     @helper("receba o link do site do Bot para mais informações")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["discord", "github", "twitter"])
+    @command(aliases=["github", "twitter"])
     async def site(self, ctx: Context) -> None:
         if not config.site_url:
             return await ctx.reply("ainda não tenho site")
