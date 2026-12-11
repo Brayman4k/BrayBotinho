@@ -63,12 +63,42 @@ async function iniciar() {
   }
   if (eu.dono) {
     $("#bloco-sugestoes").hidden = false;
+    document.querySelector('[data-precisa="dono"]').hidden = false;
     carregar_sugestoes(false);
   }
+  atualizar_menu();
   periodos();
   carregar_bits("all");
   carregar_presentes();
 }
+
+// ---------- menu lateral: uma seção por vez, guardada no endereço (#comandos, #rankings...) ----------
+function disponivel(vista) {
+  const link = document.querySelector(`.painel__menu a[data-vista="${vista}"]`);
+  return Boolean(link) && !link.closest("li").hidden;
+}
+function mostrar_vista(rolar) {
+  let vista = location.hash.slice(1);
+  if (!disponivel(vista)) vista = "canal";
+  for (const v of document.querySelectorAll(".painel__vista")) v.hidden = v.dataset.vista !== vista;
+  for (const a of document.querySelectorAll(".painel__menu a")) {
+    if (a.dataset.vista === vista) {
+      a.setAttribute("aria-current", "page");
+      const faixa = a.closest(".painel__menu-lista");  // no celular o menu é uma faixa que rola para o lado
+      if (faixa.scrollWidth > faixa.clientWidth) faixa.scrollLeft = a.offsetLeft - faixa.offsetLeft - 16;
+    }
+    else a.removeAttribute("aria-current");
+  }
+  if (rolar) {
+    const topo = $("#painel").getBoundingClientRect().top;
+    if (topo < 0) window.scrollBy({ top: topo - 16 });
+  }
+}
+function atualizar_menu() {
+  for (const li of document.querySelectorAll('.painel__menu [data-precisa="canal"]')) li.hidden = !eu.canal;
+  mostrar_vista(false);
+}
+window.addEventListener("hashchange", () => mostrar_vista(true));
 
 function mostrar_canal() {
   const c = eu.canal;
@@ -89,6 +119,11 @@ function mostrar_canal() {
   variaveis();
   desenhar_personalizados();
   $("#bloco-personalizados").hidden = false;
+  automaticas = c.automaticas;
+  intervalos();
+  desenhar_automaticas();
+  $("#bloco-automaticas").hidden = false;
+  atualizar_menu();
 }
 
 // ---------- colocar o bot no canal ----------
@@ -572,6 +607,141 @@ $("#pers-form").addEventListener("submit", async (e) => {
     desenhar_personalizados();
     limpar_form();
     status.textContent = novo ? `Pronto! Digite %${d.comando.nome} no seu chat para testar.` : `O %${d.comando.nome} foi atualizado.`;
+  } catch {
+    status.textContent = "Não consegui salvar agora. Tente de novo.";
+  } finally {
+    b.disabled = false;
+  }
+});
+
+// ---------- mensagens automáticas ----------
+let automaticas = [];
+let editando_auto = null;  // id da mensagem em edição
+
+function minutos(n) {
+  return n % 60 === 0 && n >= 60 ? `${n / 60} ${n === 60 ? "hora" : "horas"}` : `${n} minutos`;
+}
+function intervalos() {
+  $("#auto-intervalo").replaceChildren(...eu.canal.intervalos.map((n) => {
+    const o = el("option", null, minutos(n));
+    o.value = String(n);
+    o.selected = n === 15;
+    return o;
+  }));
+}
+
+function desenhar_automaticas() {
+  const lista = $("#automaticas-lista");
+  if (!automaticas.length) {
+    lista.replaceChildren(el("li", "placar__vazio", "Nenhuma mensagem automática ainda. Crie a primeira abaixo."));
+    return;
+  }
+  lista.replaceChildren(...automaticas.map((a) => {
+    const li = el("li", "pers__item");
+    if (!a.ativa) li.classList.add("cmd--desligado");
+    const texto = el("div", "pers__texto");
+    const regra = [`a cada ${minutos(a.intervalo)}`];
+    if (a.linhas) regra.push(`depois de ${a.linhas} ${a.linhas === 1 ? "mensagem" : "mensagens"} no chat`);
+    regra.push(a.so_ao_vivo ? "só com a live no ar" : "mesmo com a live fora do ar");
+    texto.append(el("span", "pers__resposta", a.mensagem), el("span", "cmd__ajuda", regra.join(", ")));
+    const acoes = el("div", "cmd__acoes");
+    const editar = el("button", "cmd__link", "Editar");
+    editar.type = "button";
+    editar.setAttribute("aria-label", `Editar a mensagem: ${a.mensagem.slice(0, 40)}`);
+    editar.addEventListener("click", () => editar_automatica(a));
+    const apagar = el("button", "cmd__link", "Apagar");
+    apagar.type = "button";
+    apagar.setAttribute("aria-label", `Apagar a mensagem: ${a.mensagem.slice(0, 40)}`);
+    apagar.addEventListener("click", async () => {
+      if (!confirm("Apagar essa mensagem automática? Não dá para desfazer.")) return;
+      try {
+        await enviar("/painel/api/automatica/apagar", { id: a.id });
+        automaticas = automaticas.filter((o) => o.id !== a.id);
+        if (editando_auto === a.id) limpar_auto();
+        desenhar_automaticas();
+        erro("");
+      } catch {
+        erro("Não consegui apagar agora. Tente de novo.");
+      }
+    });
+    const sw = interruptor(a.ativa, `Mensagem automática: ${a.mensagem.slice(0, 40)}`, false);
+    sw.addEventListener("click", async () => {
+      sw.disabled = true;
+      try {
+        const d = await enviar("/painel/api/automatica", { ...a, ativa: !a.ativa });
+        automaticas = automaticas.map((o) => (o.id === a.id ? d.automatica : o));
+        erro("");
+      } catch {
+        erro("Não consegui mudar essa mensagem agora. Tente de novo.");
+      }
+      desenhar_automaticas();
+    });
+    acoes.append(editar, apagar, sw);
+    li.append(texto, acoes);
+    return li;
+  }));
+}
+
+function editar_automatica(a) {
+  editando_auto = a.id;
+  $("#auto-form-titulo").textContent = "Editando a mensagem";
+  $("#auto-mensagem").value = a.mensagem;
+  $("#auto-intervalo").value = String(a.intervalo);
+  $("#auto-linhas").value = String(a.linhas);
+  $("#auto-vivo").checked = a.so_ao_vivo;
+  $("#auto-salvar").textContent = "Salvar mudanças";
+  $("#auto-cancelar").hidden = false;
+  $("#auto-status").textContent = "";
+  $("#auto-form").scrollIntoView({ block: "start" });
+  $("#auto-mensagem").focus();
+}
+function limpar_auto() {
+  editando_auto = null;
+  $("#auto-form").reset();
+  $("#auto-intervalo").value = "15";
+  $("#auto-form-titulo").textContent = "Nova mensagem";
+  $("#auto-salvar").textContent = "Criar mensagem";
+  $("#auto-cancelar").hidden = true;
+}
+$("#auto-cancelar").addEventListener("click", () => {
+  limpar_auto();
+  $("#auto-status").textContent = "";
+});
+
+$("#auto-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = $("#auto-status");
+  const mensagem = $("#auto-mensagem").value.trim();
+  const linhas = Number($("#auto-linhas").value || 0);
+  if (!mensagem) {
+    status.textContent = "Escreva a mensagem.";
+    $("#auto-mensagem").focus();
+    return;
+  }
+  if (!Number.isInteger(linhas) || linhas < 0 || linhas > 100) {
+    status.textContent = "As mensagens no chat vão de 0 a 100.";
+    $("#auto-linhas").focus();
+    return;
+  }
+  const atual = automaticas.find((o) => o.id === editando_auto);
+  const b = $("#auto-salvar");
+  b.disabled = true;
+  try {
+    const r = await fetch("/painel/api/automatica", {
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ id: editando_auto, mensagem, intervalo: Number($("#auto-intervalo").value), linhas,
+        so_ao_vivo: $("#auto-vivo").checked, ativa: atual ? atual.ativa : true }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      status.textContent = d.motivo ? d.motivo.charAt(0).toUpperCase() + d.motivo.slice(1) + "." : "Não consegui salvar agora. Tente de novo.";
+      return;
+    }
+    const nova = !editando_auto;
+    automaticas = [...automaticas.filter((o) => o.id !== d.automatica.id), d.automatica].sort((x, y) => x.id - y.id);
+    desenhar_automaticas();
+    limpar_auto();
+    status.textContent = nova ? `Pronto! A primeira sai daqui a ${minutos(d.automatica.intervalo)}, se o chat estiver movimentado.` : "Mensagem atualizada.";
   } catch {
     status.textContent = "Não consegui salvar agora. Tente de novo.";
   } finally {

@@ -21,6 +21,8 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - POST /painel/api/limite      {"comando": str, "espera": int, "maximo": int}: tempo de espera e usos por dia
 - POST /painel/api/personalizado  {"nome", "resposta", "espera", "so_mods", "novo": bool}: cria ou muda um comando personalizado
 - POST /painel/api/personalizado/apagar  {"nome": str}
+- POST /painel/api/automatica  {"id"?, "mensagem", "intervalo", "linhas", "so_ao_vivo", "ativa"}: cria ou muda uma mensagem automática
+- POST /painel/api/automatica/apagar  {"id": int}
 - GET  /painel/api/sugestoes   ?todas=1: sugestões e bugs enviados no chat (só o dono do bot)
 - POST /painel/api/sugestao    {"id": int, "lida": bool}: marca uma sugestão como lida (só o dono do bot)
 """
@@ -41,6 +43,7 @@ from braybotinho.cogs.canal import PAINEL_SCOPES, BITS_PERIOD_NAMES, NotAuthoriz
 from braybotinho.cogs.extras import parse_mc_server
 from braybotinho.ext.usage import usage
 from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
+from braybotinho.models.timer import INTERVALS, MAX_LINES, MAX_MESSAGE as TIMER_MAX_MESSAGE, MAX_PER_CHANNEL as TIMER_MAX, timers
 from braybotinho.models.suggestion import list_suggestions, mark_suggestion
 
 SESSION_COOKIE = "painel"
@@ -93,6 +96,8 @@ class Painel:
             web.post("/painel/api/limite", self.limite),
             web.post("/painel/api/personalizado", self.personalizado),
             web.post("/painel/api/personalizado/apagar", self.apagar_personalizado),
+            web.post("/painel/api/automatica", self.automatica),
+            web.post("/painel/api/automatica/apagar", self.apagar_automatica),
             web.get("/painel/api/sugestoes", self.sugestoes),
             web.post("/painel/api/sugestao", self.sugestao),
         ])
@@ -185,6 +190,9 @@ class Painel:
             "variaveis": VARIABLES,
             "max_personalizados": MAX_PER_CHANNEL,
             "max_resposta": MAX_RESPONSE,
+            "automaticas": [t.as_dict() for t in timers.of(channel.id)],
+            "intervalos": list(INTERVALS),
+            "max_automaticas": TIMER_MAX,
             "comandos": comandos,
         }
 
@@ -391,6 +399,40 @@ class Painel:
         channel, body = await self.channel_for_change(request)
         name = valid_name(str(body.get("nome", "")))
         if not name or not await asyncio.to_thread(custom_commands.delete, channel.id, name):
+            raise web.HTTPNotFound()
+        return web.json_response({"ok": True})
+
+    async def automatica(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        message = str(body.get("mensagem", "")).strip()
+        try:
+            interval, lines = int(body.get("intervalo", 15)), int(body.get("linhas", 5))
+            id = int(body["id"]) if body.get("id") not in (None, "") else None
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest()
+        if not message:
+            return web.json_response({"ok": False, "motivo": "escreva a mensagem"}, status=400)
+        if len(message) > TIMER_MAX_MESSAGE:
+            return web.json_response({"ok": False, "motivo": f"a mensagem pode ter até {TIMER_MAX_MESSAGE} caracteres"}, status=400)
+        if interval not in INTERVALS or not 0 <= lines <= MAX_LINES:
+            raise web.HTTPBadRequest()
+        if id is not None and not timers.get(channel.id, id):
+            raise web.HTTPNotFound()
+        if id is None and len(await asyncio.to_thread(timers.of, channel.id)) >= TIMER_MAX:
+            return web.json_response({"ok": False, "motivo": f"o canal já tem {TIMER_MAX} mensagens automáticas, o máximo"}, status=400)
+        timer = await asyncio.to_thread(
+            timers.save, channel.id, message, interval=interval, min_lines=lines,
+            live_only=bool(body.get("so_ao_vivo", True)), enabled=bool(body.get("ativa", True)), id=id,
+        )
+        return web.json_response({"ok": True, "automatica": timer.as_dict()})
+
+    async def apagar_automatica(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        try:
+            id = int(body.get("id"))
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest()
+        if not await asyncio.to_thread(timers.delete, channel.id, id):
             raise web.HTTPNotFound()
         return web.json_response({"ok": True})
 

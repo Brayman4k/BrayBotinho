@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -224,6 +224,20 @@ CREATE TABLE IF NOT EXISTS custom_commands (
     updated_on  TEXT NOT NULL,
     PRIMARY KEY (channel_id, name)
 );
+
+-- mensagens automáticas de cada canal (v0.40.0): o bot manda a mensagem a cada tantos minutos
+CREATE TABLE IF NOT EXISTS timers (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id  TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    message     TEXT NOT NULL,
+    interval    INTEGER NOT NULL DEFAULT 15,
+    min_lines   INTEGER NOT NULL DEFAULT 5,
+    live_only   INTEGER NOT NULL DEFAULT 1,
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS timers_channel ON timers (channel_id);
 
 -- sugestões do %suggest e bugs do %bug (antes iam só para um webhook do Discord); kind: "sugestao" ou "bug"
 CREATE TABLE IF NOT EXISTS suggestions (

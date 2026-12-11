@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.40.0 (11/12/2026): mensagens automáticas e menu no painel
+
+- **Mensagens automáticas:** até 10 por canal, criadas no painel. O bot manda cada uma a cada 5 minutos a 2 horas, mas só se o chat teve um mínimo de mensagens desde a última vez (5 por padrão) e, se o streamer quiser, só com a live no ar. Sai no máximo uma por canal por vez, e nada sai com o bot pausado. Cada mensagem tem um interruptor para pausar sem apagar e aceita `{canal}` e `{aleatorio}`.
+- **Menu no painel:** as partes do painel (Canal, Comandos, Personalizados, Mensagens automáticas, Rankings e, para o dono, Sugestões e bugs) viraram páginas separadas num menu lateral, que acompanha a rolagem. No celular, o menu vira uma faixa de abas no topo. O endereço guarda a página aberta (por exemplo, `/painel#comandos`).
+
 ### v0.39.0 (11/12/2026): comandos personalizados
 
 - Cada canal pode ter até 100 **comandos personalizados** (`%loja`, `%discord`, `%regras`…) com a resposta que quiser. Eles são criados no painel do site, que mostra uma prévia da resposta, ou pelos mods no chat com **`%addcmd <nome> <resposta>`**, **`%editcmd`** e **`%delcmd`**.

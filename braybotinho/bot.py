@@ -28,7 +28,8 @@ from braybotinho.ext.exceptions import (
 from braybotinho.ext.database import db
 from braybotinho.ext.usage import usage
 from braybotinho.models.channel import ChannelModel
-from braybotinho.models.custom_command import MAX_PER_CHANNEL, MAX_RESPONSE, custom_commands, render, valid_name
+from braybotinho.models.custom_command import MAX_PER_CHANNEL, MAX_RESPONSE, CustomCommand, custom_commands, render, valid_name
+from braybotinho.models.timer import Timer, timers
 from braybotinho.models.user import UserModel, flush_activity, needs_listeners, record_activity
 
 # Permissões pedidas para a conta do bot no OAuth da Twitch
@@ -49,6 +50,8 @@ ACTIVITY_FLUSH_SECONDS = 5  # de quanto em quanto tempo a atividade do chat é g
 MIN_FOLLOWERS = 50  # o bot só entra em canais com pelo menos isso de seguidores
 # categorias que o painel não deixa desligar inteiras (a ajuda, o %join/%part e os comandos de administração)
 FIXED_CATEGORIES = ("Settings", "Misc")
+TIMERS_TICK = 60  # de quanto em quanto tempo o bot vê se alguma mensagem automática deve sair (segundos)
+LIVE_CHECK_EVERY = 120  # de quanto em quanto tempo pergunta à Twitch quais canais estão ao vivo (segundos)
 
 
 class BrayBotinho(Bot):
@@ -86,6 +89,12 @@ class BrayBotinho(Bot):
         self._last_use: dict[tuple[str, str], float] = {}
         self._daily_warned: dict[tuple[str, str], str] = {}  # (canal, comando) -> dia do aviso
         self._cooldown_warned: dict[tuple[str, str], float] = {}  # (canal, comando) -> até quando não avisar de novo
+        # mensagens automáticas: mensagens no chat por canal, quando cada uma saiu e quem está ao vivo
+        self._chat_lines: dict[str, int] = {}
+        self._timer_state: dict[int, tuple[float, int]] = {}  # id -> (quando saiu, mensagens no chat naquela hora)
+        self._live: set[str] = set()
+        self._live_checked = float("-inf")
+        self._timers_started = False
 
     # ------------------------------------------------------------------ #
     # Utilidades usadas pelos cogs
@@ -381,6 +390,9 @@ class BrayBotinho(Bot):
         if not self._check_channels_started:
             self.check_channels.start()
             self._check_channels_started = True
+        if not self._timers_started:
+            self.send_timers.start()
+            self._timers_started = True
 
     def _log_oauth_instructions(self) -> None:
         base = f"https://{config.oauth_domain}" if config.oauth_domain else f"http://{config.oauth_host}:{config.oauth_port}"
@@ -413,6 +425,9 @@ class BrayBotinho(Bot):
         if self._check_channels_started:
             self.check_channels.cancel()
             self._check_channels_started = False
+        if self._timers_started:
+            self.send_timers.cancel()
+            self._timers_started = False
         if self._flush_activity_started:
             self.flush_activity_routine.cancel()
             self._flush_activity_started = False
@@ -469,6 +484,8 @@ class BrayBotinho(Bot):
             return None
         message = Message(payload)
         self.remember_chatter(payload)
+        broadcaster_id = str(payload.broadcaster.id)
+        self._chat_lines[broadcaster_id] = self._chat_lines.get(broadcaster_id, 0) + 1
         if not self.is_online(message):
             return None
         # Remove os caracteres invisíveis que clientes de chat usam para burlar "mensagem repetida"
@@ -532,6 +549,58 @@ class BrayBotinho(Bot):
             await asyncio.to_thread(usage.flush)
         except Exception as error:
             logger.error(f"não deu para gravar a atividade do chat: {error}")
+
+    def due_timers(self, now: float) -> list[tuple[Timer, ChannelModel]]:
+        """As mensagens automáticas que devem sair agora (no máximo uma por canal por vez).
+
+        A primeira vez que o bot vê uma mensagem, só marca a hora: ela sai depois de um intervalo inteiro."""
+        by_id = {str(channel.id): channel for channel in self.channels.values()}
+        due, used = [], set()
+        for timer in timers.active():
+            channel = by_id.get(timer.channel_id)
+            if not channel or not channel.online or channel.name not in self.joined:
+                continue
+            lines = self._chat_lines.get(timer.channel_id, 0)
+            state = self._timer_state.get(timer.id)
+            if state is None:
+                self._timer_state[timer.id] = (now, lines)
+                continue
+            last, lines_then = state
+            if now - last < timer.interval * 60 or lines - lines_then < timer.min_lines:
+                continue
+            if timer.live_only and timer.channel_id not in self._live:
+                continue
+            if timer.channel_id in used:
+                continue
+            used.add(timer.channel_id)
+            self._timer_state[timer.id] = (now, lines)
+            due.append((timer, channel))
+        return due
+
+    async def refresh_live(self, now: float) -> None:
+        wanted = sorted({t.channel_id for t in timers.active() if t.live_only})
+        if not wanted or now - self._live_checked < LIVE_CHECK_EVERY:
+            return
+        live = set()
+        for start in range(0, len(wanted), 100):
+            async for stream in self.fetch_streams(user_ids=wanted[start:start + 100], type="live", first=100):
+                live.add(str(stream.user.id))
+        self._live, self._live_checked = live, now
+
+    @routine(delta=timedelta(seconds=TIMERS_TICK), wait_first=True)
+    async def send_timers(self) -> None:
+        now = asyncio.get_running_loop().time()
+        try:
+            await asyncio.to_thread(timers.active)  # a primeira leitura do banco fica fora do loop
+            await self.refresh_live(now)
+        except Exception as error:
+            logger.warning(f"mensagens automáticas: não deu para ver quem está ao vivo ({error})")
+        for timer, channel in self.due_timers(now):
+            content = render(CustomCommand(timer.channel_id, "", timer.message), user=channel.name, channel=channel.name)
+            try:
+                await self.send_to(channel.name, content)
+            except Exception as error:
+                logger.warning(f"mensagem automática {timer.id} não saiu em {channel.name}: {error}")
 
     @routine(delta=timedelta(seconds=30), wait_first=True)
     async def check_channels(self) -> None:
