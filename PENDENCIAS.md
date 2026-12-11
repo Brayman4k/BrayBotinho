@@ -2,6 +2,15 @@
 
 O que não funciona ou precisa de atenção. Nenhuma funcionalidade foi removida: tudo continua no código, só está anotado aqui.
 
+## Melhorias planejadas
+
+Ideias aprovadas, ainda não começadas. Cada uma sai como uma versão própria, sem tirar nada do que já existe.
+
+- [ ] **Bot em outras línguas, por canal**: a língua fica guardada em `channels` e o bot responde nela naquele canal. Envolve um catálogo de traduções no lugar das cerca de 540 respostas fixas das cogs, aliases nos nomes dos comandos (`%pergunta` também como `%ask`, por exemplo) e o `%pergunta` respondendo na língua do canal. Os comandos que só fazem sentido no Brasil (IBGE, loterias, feriados, Dicio, forca) ficam em português ou escondidos. Começar pelo inglês nos comandos mais usados.
+- [ ] **Seletor de língua no painel do streamer**: o streamer escolhe a língua do canal em `/painel`, sem comando.
+- [ ] **Site em outras línguas**: um seletor de língua no site (português e inglês, para começar), lembrado no navegador. As páginas, a lista de comandos e os rankings seguem a língua escolhida.
+- [ ] **Domínio braybotinho.com**: ainda não está registrado (consulta de 11/12/2026). Depois de registrado, apontar para o servidor; quem chegar por ele cai no site em inglês por padrão (por exemplo, redirecionando para `braybotinho.com.br/?lang=en`, ou servindo o site direto em inglês). Depende do site em outras línguas.
+
 ## Comandos sem implementação (respondiam "temporariamente desativado")
 
 Implementados na v0.6.0 (10/12/2026).
