@@ -50,7 +50,7 @@ async def test_answers_with_groq(bot, http):
     replies = await run(bot, "pergunta", question="qual a capital da Austrália?")
     assert replies == ["A capital da Austrália é Canberra."]
     call = http.calls[-1]
-    assert call.json["model"] == "llama-3.1-8b-instant"
+    assert call.json["model"] == "openai/gpt-oss-120b" and call.json["reasoning_effort"] == "low"
     assert call.json["messages"][-1]["content"] == "qual a capital da Austrália?"
     assert "português" in call.json["messages"][0]["content"]
 
@@ -60,8 +60,8 @@ async def test_falls_back_to_gemini_on_rate_limit(bot, http):
     http.add(GROQ, {"error": "limite"}, status=429)
     http.add(GEMINI, answer("Canberra."))
     assert await run(bot, "pergunta", question="capital da Austrália?") == ["Canberra."]
-    groq = tools.ai_api.providers[0]
-    assert groq.name == "groq" and groq.paused_until > 0
+    assert [p.model for p in tools.ai_api.providers] == ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    assert all(p.paused_until > 0 for p in tools.ai_api.providers[:2])  # os dois modelos da Groq descansam
     # enquanto a Groq descansa, nem é chamada
     calls = len(http.calls)
     assert await run(bot, "pergunta", question="de novo?") == ["Canberra."]

@@ -2,8 +2,9 @@
 """Perguntas simples respondidas por IA, para o %pergunta.
 
 Usa a API gratuita da Groq (GROQ_KEY) e, de reserva, a do Google Gemini (GEMINI_KEY); as duas falam o
-formato de chat da OpenAI. Quando uma bate no limite do plano gratuito (429), fica de lado por um tempo
-e a outra responde. Sem nenhuma chave, o comando avisa que está desligado.
+formato de chat da OpenAI. Na Groq o limite grátis é por modelo (1.000 perguntas por dia cada), então
+GROQ_MODEL aceita uma lista separada por vírgulas e cada modelo vira um fornecedor. Quando um bate no
+limite (429), fica de lado por um tempo e o próximo responde. Sem nenhuma chave, o comando avisa que está desligado.
 """
 import asyncio
 import re
@@ -66,6 +67,12 @@ class AIUnavailable(Exception):
         self.configured = configured
 
 
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+GROQ_MODELS = "openai/gpt-oss-120b,qwen/qwen3.8-27b"
+GEMINI_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+
+
 @dataclass
 class Provider:
     name: str
@@ -80,13 +87,14 @@ class AskAI:
                  session: ClientSession = None) -> None:
         self.session = session or ClientSession(timeout=ClientTimeout(total=15))
         self.providers = [
-            Provider(name, url, key, model)
-            for name, url, key, model in (
-                ("groq", "https://api.groq.com/openai/v1/chat/completions", groq_key, groq_model or "llama-3.1-8b-instant"),
-                ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-                 gemini_key, gemini_model or "gemini-3.5-flash-lite"),
+            Provider(name, url, key, model.strip())
+            for name, url, key, models in (
+                ("groq", GROQ_URL, groq_key, groq_model or GROQ_MODELS),
+                ("gemini", GEMINI_URL, gemini_key, gemini_model or GEMINI_MODELS),
             )
             if key
+            for model in models.split(",")
+            if model.strip()
         ]
 
     @property
@@ -111,7 +119,10 @@ class AskAI:
         raise AIUnavailable(configured=self.configured)
 
     async def _ask(self, provider: Provider, messages: list[dict]) -> str:
-        payload = {"model": provider.model, "messages": messages, "max_tokens": 160, "temperature": 0.4}
+        # os modelos da Groq "pensam" antes de responder; esforço baixo deixa a resposta rápida e barata
+        payload = {"model": provider.model, "messages": messages, "max_tokens": 400, "temperature": 0.4}
+        if provider.name == "groq":
+            payload["reasoning_effort"] = "low"
         headers = {"Authorization": f"Bearer {provider.key}"}
         try:
             async with self.session.post(provider.url, json=payload, headers=headers) as response:
