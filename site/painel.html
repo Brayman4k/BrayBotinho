@@ -102,21 +102,20 @@
       </form>
     </section>
 
-    <section class="painel__bloco diecut" id="bloco-categorias" aria-labelledby="categorias-titulo" hidden>
-      <h2 id="categorias-titulo">Categorias</h2>
-      <p>Desligue uma categoria inteira de uma vez. Os comandos dela somem do seu chat até você ligar de novo.</p>
-      <div class="chips painel__categorias" id="categorias-lista"></div>
-    </section>
-
     <section class="painel__bloco diecut" id="bloco-comandos" aria-labelledby="comandos-titulo" hidden>
       <h2 id="comandos-titulo">Comandos</h2>
-      <p>Desligue os comandos que você não quer no seu chat, o mesmo que <code>%disable</code> e <code>%enable</code>. Em “Limites”, escolha um tempo de espera entre um uso e outro e quantas vezes o comando pode ser usado por dia no seu canal. O streamer e os mods não têm limite.</p>
-      <div class="busca">
+      <p>Ligue e desligue categorias inteiras ou comandos um por um. Em “Limites”, escolha um tempo de espera e quantos usos por dia o comando tem no seu canal; o streamer e os mods não têm limite.</p>
+      <div class="cmds__barra">
         <label class="visually-hidden" for="comandos-busca">Buscar comando</label>
         <input class="busca__campo" id="comandos-busca" type="search" placeholder="Buscar comando" autocomplete="off">
+        <div class="chips" role="group" aria-label="Mostrar">
+          <button class="chip" type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+          <button class="chip" type="button" data-filtro="desligados" aria-pressed="false">Desligados</button>
+          <button class="chip" type="button" data-filtro="limites" aria-pressed="false">Com limite</button>
+        </div>
       </div>
-      <p class="loja__total" id="comandos-total" aria-live="polite"></p>
-      <ul class="painel__comandos" id="comandos-lista"></ul>
+      <p class="aviso" id="comandos-total" aria-live="polite"></p>
+      <div class="cmds" id="comandos-grupos"></div>
     </section>
 
     <section class="painel__bloco diecut" id="bloco-sugestoes" aria-labelledby="sugestoes-titulo" hidden>

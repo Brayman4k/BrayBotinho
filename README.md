@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.38.1 (11/12/2026): lista de comandos do painel redesenhada
+
+- A lista de comandos do painel agora é dividida por categoria: cada uma abre e fecha, mostra quantos comandos tem e quantos estão desligados, e tem o interruptor da categoria inteira no cabeçalho (o bloco separado de categorias saiu).
+- Interruptores no lugar dos botões “Ligado/Desligado”, o limite de cada comando aparece como etiqueta, e filtros para ver só os desligados ou só os que têm limite. A busca abre as categorias com resultados.
+- No celular, os blocos do painel não passam mais da largura da tela.
+
 ### v0.38.0 (11/12/2026): painel com categorias, limites e sugestões
 
 - **Colocar o bot pelo painel:** quem entrou no painel com a Twitch adiciona o bot ao próprio canal com um botão, sem digitar `%join` (a regra dos 50 seguidores continua valendo).

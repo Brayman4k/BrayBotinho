@@ -33,6 +33,8 @@ let categorias_desligadas = new Set();
 let limites = {};
 let usos = {};
 let aberto = null;  // comando com os limites abertos
+let filtro = "todos";
+const grupos_abertos = new Set();
 
 async function iniciar() {
   const motivo = new URLSearchParams(location.search).get("erro");
@@ -81,8 +83,6 @@ function mostrar_canal() {
   $("#mc-servidor").value = c.minecraft.replace(/ bedrock$/, "");
   $("#mc-bedrock").checked = c.minecraft.endsWith(" bedrock");
   $("#bloco-canal").hidden = false;
-  desenhar_categorias();
-  $("#bloco-categorias").hidden = false;
   $("#bloco-comandos").hidden = false;
   desenhar_comandos();
 }
@@ -158,30 +158,6 @@ $("#mc-form").addEventListener("submit", (e) => {
   salvar_mc(servidor, $("#mc-bedrock").checked);
 });
 $("#mc-remover").addEventListener("click", () => salvar_mc("", false));
-
-// ---------- categorias ----------
-function desenhar_categorias() {
-  $("#categorias-lista").replaceChildren(...eu.canal.categorias.map((k) => {
-    const b = el("button", "chip", k.nome);
-    b.type = "button";
-    const ativa = !categorias_desligadas.has(k.id);
-    b.setAttribute("aria-pressed", String(ativa));
-    b.setAttribute("aria-label", `${k.nome}: ${k.fixa ? "sempre ligada" : ativa ? "ligada (clique para desligar)" : "desligada (clique para ligar)"}`);
-    b.disabled = k.fixa;
-    b.addEventListener("click", async () => {
-      b.disabled = true;
-      try {
-        categorias_desligadas = new Set((await enviar("/painel/api/categoria", { categoria: k.id, ativa: !ativa })).desligadas);
-        erro("");
-      } catch {
-        erro("Não consegui mudar essa categoria agora. Tente de novo.");
-      }
-      desenhar_categorias();
-      desenhar_comandos();
-    });
-    return b;
-  }));
-}
 
 // ---------- bot ligado / pausado ----------
 function mostrar_ligado(ligado) {
@@ -263,56 +239,130 @@ function form_limite(c) {
   return f;
 }
 
+function interruptor(ligado, rotulo, desabilitado) {
+  const b = el("button", "interruptor");
+  b.type = "button";
+  b.setAttribute("role", "switch");
+  b.setAttribute("aria-checked", String(ligado));
+  b.setAttribute("aria-label", rotulo);
+  b.disabled = desabilitado;
+  return b;
+}
+
+function linha_comando(c, categoria_ligada) {
+  const li = el("li", "cmd");
+  const pela_categoria = !categoria_ligada;
+  const ativo = !desativados.has(c.nome) && categoria_ligada;
+  if (!ativo) li.classList.add("cmd--desligado");
+  const texto = el("div", "cmd__texto");
+  const nome = el("span", "cmd__nome", `%${c.nome}`);
+  texto.append(nome, el("span", "cmd__ajuda", c.ajuda || c.categoria));
+  const limite = resumo_limite(c.nome);
+  if (limite) texto.append(el("span", "cmd__limite", `Limite: ${limite}`));
+  const acoes = el("div", "cmd__acoes");
+  if (!c.fixo) {
+    const l = el("button", "cmd__link", aberto === c.nome ? "Fechar" : "Limites");
+    l.type = "button";
+    l.setAttribute("aria-expanded", String(aberto === c.nome));
+    l.setAttribute("aria-label", `Limites do %${c.nome}`);
+    l.addEventListener("click", () => {
+      aberto = aberto === c.nome ? null : c.nome;
+      desenhar_comandos();
+      if (aberto) document.querySelector(`[data-limite="${CSS.escape(c.nome)}"] input`)?.focus();
+    });
+    acoes.append(l);
+  }
+  const rotulo = c.fixo ? `%${c.nome}: sempre ligado` : pela_categoria ? `%${c.nome}: desligado pela categoria` : `%${c.nome}`;
+  const sw = interruptor(ativo, rotulo, c.fixo || pela_categoria);
+  sw.addEventListener("click", async () => {
+    sw.disabled = true;
+    try {
+      desativados = new Set((await enviar("/painel/api/comando", { comando: c.nome, ativo: !ativo })).desativados);
+      erro("");
+    } catch {
+      erro("Não consegui mudar esse comando agora. Tente de novo.");
+    }
+    desenhar_comandos();
+  });
+  acoes.append(sw);
+  li.append(texto, acoes);
+  if (aberto === c.nome) {
+    const f = form_limite(c);
+    f.dataset.limite = c.nome;
+    li.append(f);
+  }
+  return li;
+}
+
 function desenhar_comandos() {
   const termo = sem_acento($("#comandos-busca").value.trim());
-  const todos = eu.canal.comandos;
-  const achados = termo ? todos.filter((c) => sem_acento(`${c.nome} ${c.categoria} ${c.ajuda}`).includes(termo)) : todos;
-  $("#comandos-total").textContent = `${achados.length} ${achados.length === 1 ? "comando" : "comandos"}, ${desativados.size} ${desativados.size === 1 ? "desligado" : "desligados"}`;
-  $("#comandos-lista").replaceChildren(...achados.map((c) => {
-    const li = el("li", "painel__comando");
-    const texto = el("div", "painel__comando-texto");
-    const limite = resumo_limite(c.nome);
-    texto.append(el("span", "painel__comando-nome", `%${c.nome}`), el("span", "painel__comando-ajuda", limite ? `Limite: ${limite}` : c.ajuda || c.categoria));
-    const botoes = el("div", "painel__comando-botoes");
-    const b = el("button", "chip");
-    b.type = "button";
-    const pela_categoria = categorias_desligadas.has(c.grupo);
-    const ativo = !desativados.has(c.nome) && !pela_categoria;
-    b.setAttribute("aria-pressed", String(ativo));
-    b.setAttribute("aria-label", `%${c.nome}: ${pela_categoria ? "desligado pela categoria" : ativo ? "ligado (clique para desligar)" : "desligado (clique para ligar)"}`);
-    b.textContent = c.fixo ? "Sempre ligado" : pela_categoria ? "Categoria desligada" : ativo ? "Ligado" : "Desligado";
-    b.disabled = c.fixo || pela_categoria;
-    b.addEventListener("click", async () => {
-      b.disabled = true;
+  const filtrando = Boolean(termo) || filtro !== "todos";
+  const comandos = eu.canal.comandos.filter((c) => {
+    if (termo && !sem_acento(`${c.nome} ${c.categoria} ${c.ajuda}`).includes(termo)) return false;
+    if (filtro === "desligados") return desativados.has(c.nome) || categorias_desligadas.has(c.grupo);
+    if (filtro === "limites") return Boolean(limites[c.nome]);
+    return true;
+  });
+  const total_desligados = eu.canal.comandos.filter((c) => desativados.has(c.nome) || categorias_desligadas.has(c.grupo)).length;
+  $("#comandos-total").textContent = filtrando
+    ? `${comandos.length} ${comandos.length === 1 ? "comando encontrado" : "comandos encontrados"}`
+    : `${eu.canal.comandos.length} comandos em ${eu.canal.categorias.length} categorias, ${total_desligados} ${total_desligados === 1 ? "desligado" : "desligados"}`;
+
+  // as categorias fixas (administração e miscelânea) vão para o fim
+  const categorias = [...eu.canal.categorias].sort((a, b) => Number(a.fixa) - Number(b.fixa) || a.nome.localeCompare(b.nome, "pt-BR"));
+  const grupos = categorias.map((k) => {
+    const lista = comandos.filter((c) => c.grupo === k.id);
+    if (filtrando && !lista.length) return null;
+    const ligada = !categorias_desligadas.has(k.id);
+    const desligados = lista.filter((c) => !ligada || desativados.has(c.nome)).length;
+    const aberta = filtrando || grupos_abertos.has(k.id);
+    const grupo = el("section", "cmds__grupo");
+    if (!ligada) grupo.classList.add("cmds__grupo--desligado");
+    const cabeca = el("div", "cmds__cabeca");
+    const abrir = el("button", "cmds__abrir");
+    abrir.type = "button";
+    abrir.setAttribute("aria-expanded", String(aberta));
+    abrir.id = `grupo-${k.id}`;
+    const resumo = !ligada ? "categoria desligada" : desligados ? `${lista.length} comandos, ${desligados} ${desligados === 1 ? "desligado" : "desligados"}` : `${lista.length} ${lista.length === 1 ? "comando" : "comandos"}`;
+    abrir.append(el("span", "cmds__seta"), el("span", "cmds__nome", k.nome), el("span", "cmds__resumo", resumo));
+    abrir.addEventListener("click", () => {
+      if (filtrando) return;
+      grupos_abertos.has(k.id) ? grupos_abertos.delete(k.id) : grupos_abertos.add(k.id);
+      desenhar_comandos();
+      document.getElementById(`grupo-${k.id}`)?.focus();
+    });
+    const sw = interruptor(ligada, k.fixa ? `Categoria ${k.nome}: sempre ligada` : `Categoria ${k.nome}`, k.fixa);
+    sw.addEventListener("click", async () => {
+      sw.disabled = true;
       try {
-        desativados = new Set((await enviar("/painel/api/comando", { comando: c.nome, ativo: !ativo })).desativados);
+        categorias_desligadas = new Set((await enviar("/painel/api/categoria", { categoria: k.id, ativa: !ligada })).desligadas);
         erro("");
       } catch {
-        erro("Não consegui mudar esse comando agora. Tente de novo.");
+        erro("Não consegui mudar essa categoria agora. Tente de novo.");
       }
       desenhar_comandos();
     });
-    botoes.append(b);
-    li.append(texto, botoes);
-    if (!c.fixo) {
-      const l = el("button", "chip", "Limites");
-      l.type = "button";
-      l.setAttribute("aria-expanded", String(aberto === c.nome));
-      l.setAttribute("aria-label", `Limites do %${c.nome}`);
-      l.addEventListener("click", () => {
-        aberto = aberto === c.nome ? null : c.nome;
-        desenhar_comandos();
-        if (aberto) document.querySelector(`[data-limite="${CSS.escape(c.nome)}"] input`)?.focus();
-      });
-      botoes.append(l);
-      if (aberto === c.nome) {
-        const f = form_limite(c);
-        f.dataset.limite = c.nome;
-        li.append(f);
-      }
+    cabeca.append(abrir, sw);
+    grupo.append(cabeca);
+    if (aberta) {
+      const ul = el("ul", "cmds__lista");
+      ul.append(...lista.map((c) => linha_comando(c, ligada)));
+      grupo.append(ul);
     }
-    return li;
-  }));
+    return grupo;
+  }).filter(Boolean);
+  if (!grupos.length) {
+    $("#comandos-grupos").replaceChildren(el("p", "aviso", filtro === "limites" ? "Nenhum comando com limite ainda." : filtro === "desligados" ? "Nenhum comando desligado." : "Nenhum comando com esse nome."));
+    return;
+  }
+  $("#comandos-grupos").replaceChildren(...grupos);
+}
+for (const b of document.querySelectorAll("[data-filtro]")) {
+  b.addEventListener("click", () => {
+    filtro = b.dataset.filtro;
+    for (const o of document.querySelectorAll("[data-filtro]")) o.setAttribute("aria-pressed", String(o === b));
+    desenhar_comandos();
+  });
 }
 $("#comandos-busca").addEventListener("input", desenhar_comandos);
 
