@@ -28,6 +28,7 @@ from braybotinho.ext.exceptions import (
 from braybotinho.ext.database import db
 from braybotinho.ext.usage import usage
 from braybotinho.models.channel import ChannelModel
+from braybotinho.models.custom_command import MAX_PER_CHANNEL, MAX_RESPONSE, custom_commands, render, valid_name
 from braybotinho.models.user import UserModel, flush_activity, needs_listeners, record_activity
 
 # Permissões pedidas para a conta do bot no OAuth da Twitch
@@ -282,6 +283,59 @@ class BrayBotinho(Bot):
         self._last_use[(channel.id, ctx.command.name)] = asyncio.get_running_loop().time()
         usage.record(channel.id, ctx.command.name)
 
+    def is_channel_mod(self, ctx: Context) -> bool:
+        author = ctx.author
+        return bool(getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False) or author.name == config.dev)
+
+    def custom_command_problem(self, channel_id: str, name: str, response: str, *, new: bool) -> Optional[str]:
+        """O que impede salvar o comando personalizado (None se estiver tudo certo)."""
+        if not valid_name(name):
+            return "o nome pode ter só letras sem acento, números e _ (até 25)"
+        if self.get_command(name):
+            return f"já existe um comando do bot chamado {config.prefix}{name}"
+        if not response.strip():
+            return "falta a resposta do comando"
+        if len(response) > MAX_RESPONSE:
+            return f"a resposta pode ter até {MAX_RESPONSE} caracteres"
+        existing = custom_commands.get(channel_id, name)
+        if new and existing:
+            return f"o {config.prefix}{name} já existe, use {config.prefix}editcmd para mudar"
+        if not new and not existing:
+            return f"o {config.prefix}{name} não existe, use {config.prefix}addcmd para criar"
+        if new and len(custom_commands.all(channel_id)) >= MAX_PER_CHANNEL:
+            return f"o canal já tem {MAX_PER_CHANNEL} comandos personalizados, o máximo"
+        return None
+
+    async def run_custom_command(self, ctx: Context) -> bool:
+        """Responde se a mensagem for um comando personalizado do canal. Os comandos do bot têm prioridade.
+
+        Quem não pode usar (comando só para mods) ou está no tempo de espera fica sem resposta, como nos outros bots."""
+        text = ctx.message.content or ""
+        if not text.startswith(config.prefix):
+            return False
+        parts = text[len(config.prefix):].split(maxsplit=1)
+        if not parts:
+            return False
+        name = parts[0].lower()
+        channel = self.channels.get(ctx.channel.name)
+        if not channel or self.get_command(name):
+            return False
+        command = await asyncio.to_thread(custom_commands.get, channel.id, name)
+        if not command:
+            return False
+        is_mod = self.is_channel_mod(ctx)
+        if command.mod_only and not is_mod:
+            return True
+        key = (channel.id, f"+{name}")
+        now = asyncio.get_running_loop().time()
+        if not is_mod and command.cooldown and now - self._last_use.get(key, -command.cooldown) < command.cooldown:
+            return True
+        self._last_use[key] = now
+        await asyncio.to_thread(custom_commands.count_use, command)
+        usage.record(channel.id, name)
+        await ctx.send(render(command, user=ctx.author.name, channel=channel.name, text=parts[1] if len(parts) > 1 else ""))
+        return True
+
     async def add_channel(self, user_id: str, name: str) -> Optional[ChannelModel]:
         """Cadastra o canal e entra no chat (o mesmo do %join). Devolve None se a Twitch não deixou entrar."""
         channel = await asyncio.to_thread(ChannelModel.create, id=str(user_id), name=name, online=True)
@@ -422,7 +476,8 @@ class BrayBotinho(Bot):
         payload.text = INVISIBLE.sub("", payload.text or "").strip()
         ctx = self.get_context(payload)
         try:
-            await self.invoke(ctx)
+            if not await self.run_custom_command(ctx):
+                await self.invoke(ctx)
         except Exception as error:
             logger.error(error, extra={"ctx": dict(ctx)}, exc_info=error)
             return None

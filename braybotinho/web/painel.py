@@ -19,6 +19,8 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - POST /painel/api/jogos       {"todos": bool}: qualquer pessoa pode começar jogos, ou só o streamer e os mods
 - POST /painel/api/minecraft   {"servidor": str, "bedrock": bool}: o mesmo do %setmc (servidor vazio apaga)
 - POST /painel/api/limite      {"comando": str, "espera": int, "maximo": int}: tempo de espera e usos por dia
+- POST /painel/api/personalizado  {"nome", "resposta", "espera", "so_mods", "novo": bool}: cria ou muda um comando personalizado
+- POST /painel/api/personalizado/apagar  {"nome": str}
 - GET  /painel/api/sugestoes   ?todas=1: sugestões e bugs enviados no chat (só o dono do bot)
 - POST /painel/api/sugestao    {"id": int, "lida": bool}: marca uma sugestão como lida (só o dono do bot)
 """
@@ -38,6 +40,7 @@ from braybotinho.bot import FIXED_CATEGORIES, MIN_FOLLOWERS
 from braybotinho.cogs.canal import PAINEL_SCOPES, BITS_PERIOD_NAMES, NotAuthorized, top_bits, top_gifters
 from braybotinho.cogs.extras import parse_mc_server
 from braybotinho.ext.usage import usage
+from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
 from braybotinho.models.suggestion import list_suggestions, mark_suggestion
 
 SESSION_COOKIE = "painel"
@@ -88,6 +91,8 @@ class Painel:
             web.post("/painel/api/jogos", self.jogos),
             web.post("/painel/api/minecraft", self.minecraft),
             web.post("/painel/api/limite", self.limite),
+            web.post("/painel/api/personalizado", self.personalizado),
+            web.post("/painel/api/personalizado/apagar", self.apagar_personalizado),
             web.get("/painel/api/sugestoes", self.sugestoes),
             web.post("/painel/api/sugestao", self.sugestao),
         ])
@@ -176,6 +181,10 @@ class Painel:
             "minecraft": channel.mc_server or "",
             "limites": {cmd: {"espera": lim.get("cooldown", 0), "maximo": lim.get("daily_max", 0)} for cmd, lim in channel.limits.items()},
             "usos_hoje": usage.today_counts(channel.id),
+            "personalizados": [c.as_dict() for c in custom_commands.all(channel.id)],
+            "variaveis": VARIABLES,
+            "max_personalizados": MAX_PER_CHANNEL,
+            "max_resposta": MAX_RESPONSE,
             "comandos": comandos,
         }
 
@@ -358,6 +367,32 @@ class Painel:
         await asyncio.to_thread(channel.set_limit, command.name, cooldown=cooldown, daily_max=daily)
         limit = channel.limits.get(command.name, {})
         return web.json_response({"comando": command.name, "espera": limit.get("cooldown", 0), "maximo": limit.get("daily_max", 0)})
+
+    async def personalizado(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        name = valid_name(str(body.get("nome", ""))) or str(body.get("nome", ""))
+        response = str(body.get("resposta", "")).strip()
+        try:
+            cooldown = int(body.get("espera") if body.get("espera") not in (None, "") else 5)
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest()
+        if not 0 <= cooldown <= CUSTOM_MAX_COOLDOWN:
+            return web.json_response({"ok": False, "motivo": f"a espera vai de 0 a {CUSTOM_MAX_COOLDOWN} segundos"}, status=400)
+        problem = await asyncio.to_thread(self.bot.custom_command_problem, channel.id, name, response, new=bool(body.get("novo")))
+        if problem:
+            return web.json_response({"ok": False, "motivo": problem}, status=400)
+        command = await asyncio.to_thread(
+            custom_commands.save, channel.id, name, response, cooldown=cooldown, mod_only=bool(body.get("so_mods")),
+            created_by=self.session(request)["login"],
+        )
+        return web.json_response({"ok": True, "comando": command.as_dict()})
+
+    async def apagar_personalizado(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        name = valid_name(str(body.get("nome", "")))
+        if not name or not await asyncio.to_thread(custom_commands.delete, channel.id, name):
+            raise web.HTTPNotFound()
+        return web.json_response({"ok": True})
 
     async def sugestoes(self, request: web.Request) -> web.Response:
         data = self.session(request)

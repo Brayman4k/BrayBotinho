@@ -8,7 +8,10 @@ Comandos para os moderadores do canal controlarem o bot
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
+| `%addcmd` | `%addcom`, `%criarcmd` | crie um comando personalizado no canal (também dá pelo painel do site) <br>_uso: %addcmd <nome> <resposta>, com {usuario}, {alvo}, {texto}, {contador}, {canal} ou {aleatorio} na resposta_ <br>exemplos: `%addcmd loja a loja do canal é loja.exemplo.com` (cria o %loja); `%addcmd abraco {usuario} abraçou {alvo} 🤗` (usa variáveis) |
+| `%delcmd` | `%apagarcmd`, `%delcom` | apague um comando personalizado do canal <br>_uso: %delcmd <nome>_ |
 | `%disable` | - | desative um comando <br>_uso: %disable <nome_do_comando>_ |
+| `%editcmd` | `%editcom` | mude a resposta de um comando personalizado do canal <br>_uso: %editcmd <nome> <nova resposta>_ |
 | `%enable` | - | ative um comando <br>_uso: %enable <nome_do_comando>_ |
 | `%start` | - | despause o bot |
 | `%stop` | - | pause o bot |

@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -210,6 +210,20 @@ CREATE TABLE IF NOT EXISTS command_usage (
     PRIMARY KEY (channel_id, command, day)
 );
 CREATE INDEX IF NOT EXISTS command_usage_day ON command_usage (day);
+
+-- comandos personalizados de cada canal (v0.39.0), criados no painel ou com %addcmd
+CREATE TABLE IF NOT EXISTS custom_commands (
+    channel_id  TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    response    TEXT NOT NULL,
+    cooldown    INTEGER NOT NULL DEFAULT 5,
+    mod_only    INTEGER NOT NULL DEFAULT 0,
+    uses        INTEGER NOT NULL DEFAULT 0,
+    created_by  TEXT NOT NULL DEFAULT '',
+    created_on  TEXT NOT NULL,
+    updated_on  TEXT NOT NULL,
+    PRIMARY KEY (channel_id, name)
+);
 
 -- sugestões do %suggest e bugs do %bug (antes iam só para um webhook do Discord); kind: "sugestao" ou "bug"
 CREATE TABLE IF NOT EXISTS suggestions (

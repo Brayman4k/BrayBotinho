@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
+import asyncio
+
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Cog, Context, command, helper, usage
+from braybotinho.ext.commands import Cog, Context, command, examples, helper, usage
+from braybotinho.models.custom_command import custom_commands, valid_name
 
 
 class Settings(Cog):
@@ -53,6 +56,49 @@ class Settings(Cog):
     async def stop(self, ctx: Context) -> None:
         if self.bot.channels[ctx.channel.name].stop():
             return await ctx.reply("você me desligou 💤")
+
+
+    @helper("crie um comando personalizado no canal (também dá pelo painel do site)")
+    @usage("para usar: %addcmd <nome> <resposta>, com {usuario}, {alvo}, {texto}, {contador}, {canal} ou {aleatorio} na resposta")
+    @examples(("%addcmd loja a loja do canal é loja.exemplo.com", "cria o %loja"),
+              ("%addcmd abraco {usuario} abraçou {alvo} 🤗", "usa variáveis"))
+    @command(aliases=["addcom", "criarcmd"])
+    async def addcmd(self, ctx: Context, name: str = "", *, response: str = "") -> None:
+        await self._save_custom(ctx, name, response, new=True)
+
+    @helper("mude a resposta de um comando personalizado do canal")
+    @usage("para usar: %editcmd <nome> <nova resposta>")
+    @command(aliases=["editcom"])
+    async def editcmd(self, ctx: Context, name: str = "", *, response: str = "") -> None:
+        await self._save_custom(ctx, name, response, new=False)
+
+    @helper("apague um comando personalizado do canal")
+    @usage("para usar: %delcmd <nome>")
+    @command(aliases=["delcom", "apagarcmd"])
+    async def delcmd(self, ctx: Context, name: str = "") -> None:
+        name = valid_name(name)
+        if not name:
+            return await ctx.reply(self.delcmd.usage)
+        channel = self.bot.channels[ctx.channel.name]
+        if await asyncio.to_thread(custom_commands.delete, channel.id, name):
+            return await ctx.reply(f"o {ctx.prefix}{name} foi apagado")
+        return await ctx.reply(f"o {ctx.prefix}{name} não existe")
+
+    async def _save_custom(self, ctx: Context, name: str, response: str, *, new: bool) -> None:
+        if not name or not response.strip():
+            return await ctx.reply((self.addcmd if new else self.editcmd).usage)
+        channel = self.bot.channels[ctx.channel.name]
+        clean = valid_name(name) or name
+        problem = await asyncio.to_thread(self.bot.custom_command_problem, channel.id, clean, response.strip(), new=new)
+        if problem:
+            return await ctx.reply(problem)
+        existing = custom_commands.get(channel.id, clean)
+        await asyncio.to_thread(
+            custom_commands.save, channel.id, clean, response.strip(),
+            cooldown=existing.cooldown if existing else 5, mod_only=existing.mod_only if existing else False,
+            created_by=ctx.author.name,
+        )
+        return await ctx.reply(f"o {ctx.prefix}{clean} foi {'criado' if new else 'atualizado'} ✅")
 
 
 async def setup(bot: BrayBotinho) -> None:

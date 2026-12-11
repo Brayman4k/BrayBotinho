@@ -85,6 +85,10 @@ function mostrar_canal() {
   $("#bloco-canal").hidden = false;
   $("#bloco-comandos").hidden = false;
   desenhar_comandos();
+  personalizados = c.personalizados;
+  variaveis();
+  desenhar_personalizados();
+  $("#bloco-personalizados").hidden = false;
 }
 
 // ---------- colocar o bot no canal ----------
@@ -420,6 +424,160 @@ async function carregar_presentes() {
     vazio(lista, "A Twitch não respondeu agora. Tente de novo daqui a pouco.");
   }
 }
+
+// ---------- comandos personalizados ----------
+let personalizados = [];
+let editando = null;  // nome do comando em edição
+
+function exemplo(resposta) {
+  // prévia com o seu nome, alguém marcado e o contador seguinte
+  const atual = personalizados.find((p) => p.nome === editando);
+  return resposta.replace(/\{(usuario|alvo|texto|contador|canal|aleatorio)(?::(\d+)-(\d+))?\}/gi, (_, k, a, b) => {
+    k = k.toLowerCase();
+    if (k === "usuario") return eu.login;
+    if (k === "alvo") return "alguem_do_chat";
+    if (k === "texto") return "@alguem_do_chat olá";
+    if (k === "contador") return String((atual ? atual.usos : 0) + 1);
+    if (k === "canal") return eu.canal.nome;
+    return a ? String(Math.min(+a, +b)) : "42";
+  });
+}
+
+function variaveis() {
+  $("#pers-variaveis").replaceChildren(...Object.entries(eu.canal.variaveis).map(([nome, ajuda]) => {
+    const b = el("button", "chip", `{${nome}}`);
+    b.type = "button";
+    b.title = ajuda;
+    b.setAttribute("aria-label", `Inserir {${nome}}: ${ajuda}`);
+    b.addEventListener("click", () => {
+      const t = $("#pers-resposta");
+      const inicio = t.selectionStart ?? t.value.length;
+      const fim = t.selectionEnd ?? t.value.length;
+      const v = `{${nome}}`;
+      t.value = t.value.slice(0, inicio) + v + t.value.slice(fim);
+      t.focus();
+      t.setSelectionRange(inicio + v.length, inicio + v.length);
+      previa();
+    });
+    return b;
+  }));
+}
+
+function previa() {
+  const r = $("#pers-resposta").value.trim();
+  $("#pers-previa").textContent = r ? `No chat: ${exemplo(r)}` : "";
+}
+$("#pers-resposta").addEventListener("input", previa);
+
+function desenhar_personalizados() {
+  const lista = $("#personalizados-lista");
+  if (!personalizados.length) {
+    lista.replaceChildren(el("li", "placar__vazio", "Nenhum comando personalizado ainda. Crie o primeiro abaixo."));
+    return;
+  }
+  lista.replaceChildren(...personalizados.map((p) => {
+    const li = el("li", "pers__item");
+    const texto = el("div", "pers__texto");
+    texto.append(el("span", "cmd__nome", `%${p.nome}`), el("span", "pers__resposta", p.resposta));
+    const info = [];
+    info.push(p.espera ? `espera de ${p.espera}s` : "sem espera");
+    if (p.so_mods) info.push("só mods");
+    info.push(`usado ${vezes(p.usos)}`);
+    texto.append(el("span", "cmd__ajuda", info.join(", ")));
+    const acoes = el("div", "cmd__acoes");
+    const editar = el("button", "cmd__link", "Editar");
+    editar.type = "button";
+    editar.setAttribute("aria-label", `Editar o %${p.nome}`);
+    editar.addEventListener("click", () => editar_personalizado(p));
+    const apagar = el("button", "cmd__link", "Apagar");
+    apagar.type = "button";
+    apagar.setAttribute("aria-label", `Apagar o %${p.nome}`);
+    apagar.addEventListener("click", async () => {
+      if (!confirm(`Apagar o %${p.nome}? Não dá para desfazer.`)) return;
+      try {
+        await enviar("/painel/api/personalizado/apagar", { nome: p.nome });
+        personalizados = personalizados.filter((o) => o.nome !== p.nome);
+        if (editando === p.nome) limpar_form();
+        desenhar_personalizados();
+        erro("");
+      } catch {
+        erro("Não consegui apagar agora. Tente de novo.");
+      }
+    });
+    acoes.append(editar, apagar);
+    li.append(texto, acoes);
+    return li;
+  }));
+}
+
+function editar_personalizado(p) {
+  editando = p.nome;
+  $("#pers-form-titulo").textContent = `Editando o %${p.nome}`;
+  $("#pers-nome").value = p.nome;
+  $("#pers-nome").readOnly = true;
+  $("#pers-resposta").value = p.resposta;
+  $("#pers-espera").value = String(p.espera);
+  $("#pers-mods").checked = p.so_mods;
+  $("#pers-salvar").textContent = "Salvar mudanças";
+  $("#pers-cancelar").hidden = false;
+  $("#pers-status").textContent = "";
+  previa();
+  $("#pers-form").scrollIntoView({ block: "start" });
+  $("#pers-resposta").focus();
+}
+
+function limpar_form() {
+  editando = null;
+  $("#pers-form").reset();
+  $("#pers-nome").readOnly = false;
+  $("#pers-form-titulo").textContent = "Novo comando";
+  $("#pers-salvar").textContent = "Criar comando";
+  $("#pers-cancelar").hidden = true;
+  previa();
+}
+$("#pers-cancelar").addEventListener("click", () => {
+  limpar_form();
+  $("#pers-status").textContent = "";
+});
+
+$("#pers-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const status = $("#pers-status");
+  const nome = $("#pers-nome").value.trim().toLowerCase().replace(/^[%!]/, "");
+  const resposta = $("#pers-resposta").value.trim();
+  if (!/^[a-z0-9_]{1,25}$/.test(nome)) {
+    status.textContent = "O nome pode ter só letras sem acento, números e _ (até 25).";
+    $("#pers-nome").focus();
+    return;
+  }
+  if (!resposta) {
+    status.textContent = "Escreva a resposta do comando.";
+    $("#pers-resposta").focus();
+    return;
+  }
+  const b = $("#pers-salvar");
+  b.disabled = true;
+  try {
+    const r = await fetch("/painel/api/personalizado", {
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ nome, resposta, espera: $("#pers-espera").value, so_mods: $("#pers-mods").checked, novo: !editando }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      status.textContent = d.motivo ? d.motivo.charAt(0).toUpperCase() + d.motivo.slice(1) + "." : "Não consegui salvar agora. Tente de novo.";
+      return;
+    }
+    const novo = !editando;
+    personalizados = [...personalizados.filter((o) => o.nome !== d.comando.nome), d.comando].sort((a, b) => a.nome.localeCompare(b.nome));
+    desenhar_personalizados();
+    limpar_form();
+    status.textContent = novo ? `Pronto! Digite %${d.comando.nome} no seu chat para testar.` : `O %${d.comando.nome} foi atualizado.`;
+  } catch {
+    status.textContent = "Não consegui salvar agora. Tente de novo.";
+  } finally {
+    b.disabled = false;
+  }
+});
 
 // ---------- sugestões (só o dono do bot) ----------
 const quando = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });

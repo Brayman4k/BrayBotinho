@@ -102,6 +102,37 @@
       </form>
     </section>
 
+    <section class="painel__bloco diecut" id="bloco-personalizados" aria-labelledby="personalizados-titulo" hidden>
+      <h2 id="personalizados-titulo">Comandos personalizados</h2>
+      <p>Crie comandos com a resposta que quiser, como <code>%loja</code>, <code>%redes</code> ou <code>%regras</code>. Os mods também podem criar no chat com <code>%addcmd</code>.</p>
+      <ul class="pers" id="personalizados-lista"></ul>
+      <form class="painel__grupo pers__form" id="pers-form" novalidate>
+        <h3 id="pers-form-titulo">Novo comando</h3>
+        <div class="pers__campos">
+          <label class="pers__campo pers__campo--nome">Nome
+            <span class="pers__nome"><span aria-hidden="true">%</span><input id="pers-nome" name="nome" type="text" maxlength="25" autocomplete="off" spellcheck="false" placeholder="loja" required></span>
+          </label>
+          <label class="pers__campo pers__campo--espera">Espera (segundos)
+            <input id="pers-espera" name="espera" type="number" min="0" max="3600" inputmode="numeric" value="5">
+          </label>
+        </div>
+        <label class="pers__campo">Resposta
+          <textarea id="pers-resposta" name="resposta" rows="3" maxlength="400" placeholder="a loja do canal é loja.exemplo.com" required></textarea>
+        </label>
+        <div class="pers__variaveis">
+          <span class="aviso" id="pers-variaveis-titulo">Inserir na resposta:</span>
+          <div class="chips" id="pers-variaveis" role="group" aria-labelledby="pers-variaveis-titulo"></div>
+        </div>
+        <p class="pers__previa" id="pers-previa" aria-live="polite"></p>
+        <label class="painel__marcar"><input type="checkbox" id="pers-mods"> Só o streamer e os mods podem usar</label>
+        <div class="painel__acoes">
+          <button class="btn btn--curto" type="submit" id="pers-salvar">Criar comando</button>
+          <button class="btn btn--fantasma btn--curto" type="button" id="pers-cancelar" hidden>Cancelar</button>
+        </div>
+        <p class="aviso" id="pers-status" role="status"></p>
+      </form>
+    </section>
+
     <section class="painel__bloco diecut" id="bloco-comandos" aria-labelledby="comandos-titulo" hidden>
       <h2 id="comandos-titulo">Comandos</h2>
       <p>Ligue e desligue categorias inteiras ou comandos um por um. Em “Limites”, escolha um tempo de espera e quantos usos por dia o comando tem no seu canal; o streamer e os mods não têm limite.</p>
