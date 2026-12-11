@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 import asyncio
 
-from braybotinho import config
-from braybotinho.bot import BrayBotinho
+from braybotinho import config, logger
+from braybotinho.bot import MIN_FOLLOWERS, BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
 from braybotinho.ext.pyramid import Pyramid
-from braybotinho.models.channel import ChannelModel
+from braybotinho.models.suggestion import add_suggestion
 from braybotinho.services.discord import Discord
 from braybotinho.utils.time import datetime, timeago
 
@@ -50,12 +50,29 @@ class Misc(Cog):
     @usage("para usar: %bug <mensagem>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
     @command()
-    async def bug(self, ctx: Context, *, content: str) -> None:
-        user = await self.bot.fetch_user(ctx.author.name)
-        avatar = str(user.profile_image) if user else None
-        if await self.discord.webhook(name=ctx.author.name, content=content, avatar=avatar):
+    async def bug(self, ctx: Context, *, content: str = "") -> None:
+        if not content.strip():
+            return await ctx.reply(f"para usar: {ctx.prefix}bug <o que aconteceu>")
+        if await self.save_feedback(ctx, "bug", content):
             return await ctx.reply("seu bug foi reportado 🐛")
         return await ctx.reply("houve um erro pra registrar seu bug, tente mais tarde")
+
+    async def save_feedback(self, ctx: Context, kind: str, content: str) -> bool:
+        """Guarda a sugestão ou o bug no banco (o dono vê no painel) e avisa no Discord, se houver webhook."""
+        try:
+            await asyncio.to_thread(
+                add_suggestion, user_id=str(ctx.author.id), name=ctx.author.name, channel=ctx.channel.name,
+                content=content, kind=kind,
+            )
+        except Exception as error:
+            logger.error(f"não deu para guardar {kind}: {error}")
+            return False
+        if self.discord.url:
+            try:
+                await self.discord.webhook(name=ctx.author.name, content=f"[{kind} em {ctx.channel.name}] {content.strip()}")
+            except Exception as error:
+                logger.warning(f"{kind} guardado, mas o webhook do Discord falhou: {error}")
+        return True
 
     @helper("receba o link da lista de comandos ou veja como utilizar um comando específico")
     @usage("para usar: %help <nome_do_comando>")
@@ -118,16 +135,13 @@ class Misc(Cog):
         else:
             twitch_user = await ctx.author.user()
             # A Twitch removeu a lista pública de seguidores em 2023; o total continua público
-            followers = await twitch_user.fetch_followers(first=1, token_for=self.bot.bot_id)
-            if followers.total < 50:
-                return await ctx.reply("infelizmente, só posso me conectar em canais com mais de 50 seguidores")
+            if await self.bot.follower_total(twitch_user.id) < MIN_FOLLOWERS:
+                return await ctx.reply(f"infelizmente, só posso me conectar em canais com mais de {MIN_FOLLOWERS} seguidores")
         if twitch_user.name in self.bot.joined:
             if ctx.author.name == config.dev:
                 return await ctx.reply(f"eu já estou conectado no chat de @{twitch_user.name}")
             return await ctx.reply("eu já estou conectado no seu chat")
-        channel = ChannelModel.create(id=twitch_user.id, name=twitch_user.name, online=True)
-        self.bot.channels[twitch_user.name] = channel
-        if not await self.bot.join_channel(channel):
+        if not await self.bot.add_channel(twitch_user.id, twitch_user.name):
             return await ctx.reply("não consegui entrar no chat, tente de novo mais tarde")
         await self.discord.webhook(name=twitch_user.name, content="Adicionou o BrayBotinho", avatar=str(twitch_user.profile_image))
         if ctx.author.name == config.dev:
@@ -222,12 +236,12 @@ class Misc(Cog):
     @usage("para usar: %suggest <mensagem>")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
     @command(aliases=["suggestion", "sugestao", "sugestão", "sugerir"])
-    async def suggest(self, ctx: Context, *, content: str) -> None:
-        user = await self.bot.fetch_user(ctx.author.name)
-        avatar = str(user.profile_image) if user else None
-        if await self.discord.webhook(name=ctx.author.name, content=content, avatar=avatar):
-            return await ctx.reply("sua sugestão foi anotada 💡")
-        return await ctx.reply("houve um erro pra registrar sua sugestão, tente mais tarde")
+    async def suggest(self, ctx: Context, *, content: str = "") -> None:
+        if not content.strip():
+            return await ctx.reply(f"para usar: {ctx.prefix}suggest <sua sugestão>")
+        if not await self.save_feedback(ctx, "sugestao", content):
+            return await ctx.reply("houve um erro pra registrar sua sugestão, tente mais tarde")
+        return await ctx.reply("sua sugestão foi anotada 💡")
 
     @helper("verifique há quanto tempo o bot está online")
     @cooldown(rate=3, per=10, bucket=Bucket.member)

@@ -63,6 +63,15 @@ def chart_key(option: str) -> str:
     return CHART_ALIASES.get(key, key)
 
 
+def parse_mc_server(host: str, edition: str = "") -> str | None:
+    """Endereço do servidor como fica salvo no canal ("mc.hypixel.net" ou "play.x.net bedrock"); None se for inválido."""
+    host = host.strip().lower()
+    if not re.fullmatch(r"[a-z0-9.-]+(:\d{1,5})?", host) or len(host) > 80:
+        return None
+    bedrock = edition.strip().lower() in ("bedrock", "be", "pe")
+    return f"{host} bedrock" if bedrock else host
+
+
 class Extras(Cog):
     """Extras
 
@@ -212,10 +221,10 @@ class Extras(Cog):
             channel.mc_server = None
             channel.save()
             return await ctx.reply("o servidor de Minecraft do canal foi removido")
-        if not re.fullmatch(r"[a-z0-9.-]+(:\d{1,5})?", host) or len(host) > 80:
+        server = parse_mc_server(host, edition)
+        if not server:
             return await ctx.reply(f"esse endereço não parece de um servidor, ex: {ctx.prefix}setmc mc.hypixel.net")
-        bedrock = edition.lower() in ("bedrock", "be", "pe")
-        channel.mc_server = f"{host} bedrock" if bedrock else host
+        channel.mc_server = server
         channel.save()
         return await ctx.reply(f"servidor salvo: {channel.mc_server}! Agora qualquer um pode digitar {ctx.prefix}mc para ver se está online ⛏️")
 

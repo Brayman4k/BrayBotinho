@@ -29,6 +29,16 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.38.0 (11/12/2026): painel com categorias, limites e sugestões
+
+- **Colocar o bot pelo painel:** quem entrou no painel com a Twitch adiciona o bot ao próprio canal com um botão, sem digitar `%join` (a regra dos 50 seguidores continua valendo).
+- **Categorias:** o streamer liga e desliga uma categoria inteira de comandos (Jogos, Zoeira, Futebol…) de uma vez. Administração e Miscelânea ficam sempre ligadas.
+- **Quem pode começar jogos:** só o streamer e os mods (o padrão) ou qualquer pessoa.
+- **Servidor de Minecraft** salvo pelo painel, o mesmo do `%setmc`.
+- **Limites por comando:** tempo de espera entre um uso e outro no canal e máximo de usos por dia (zera à meia-noite, horário de Brasília). Quem bate no limite recebe um aviso uma vez; o streamer e os mods não têm limite.
+- **Uso dos comandos:** o bot passa a contar quantas vezes cada comando foi usado por dia em cada canal (é a base do limite diário e das futuras estatísticas do painel).
+- **Sugestões e bugs:** o `%suggest` e o `%bug` agora guardam a mensagem no banco, e o dono do bot vê tudo no painel. Antes elas dependiam de um webhook do Discord que não estava configurado, e se perdiam. O webhook (`DISCORD_WEBHOOK_URL`) continua opcional, como aviso extra.
+
 ### v0.37.0 (11/12/2026): perguntas com IA
 
 - **`%pergunta`** (`%duvida`, `%pesquisa`, `%p`, `%?`): responde perguntas simples em até duas frases, em português. Usa a API gratuita da **Groq** (`GROQ_KEY`, modelos `openai/gpt-oss-120b` e `qwen/qwen3.8-27b`) e, quando ela bate no limite do plano grátis, a do **Google Gemini** (`GEMINI_KEY`, modelos `gemini-3.5-flash-lite` e `gemini-3.1-flash-lite`). O limite grátis é por modelo (na Groq, 1.000 perguntas por dia cada), então o bot passa de um para o outro sozinho; as listas podem ser trocadas com `GROQ_MODEL` e `GEMINI_MODEL`, separadas por vírgula. Sem nenhuma chave, o comando avisa que está desligado.

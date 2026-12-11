@@ -26,6 +26,7 @@ from braybotinho.ext.exceptions import (
     InvalidArgument,
 )
 from braybotinho.ext.database import db
+from braybotinho.ext.usage import usage
 from braybotinho.models.channel import ChannelModel
 from braybotinho.models.user import UserModel, flush_activity, needs_listeners, record_activity
 
@@ -44,6 +45,9 @@ DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
 RECENT_CHATTERS_MAX = 500  # por canal
 NO_BADGE_RETRY = 3600  # depois de a Twitch recusar o token do app num canal, quanto tempo esperar para tentar de novo
 ACTIVITY_FLUSH_SECONDS = 5  # de quanto em quanto tempo a atividade do chat é gravada no banco
+MIN_FOLLOWERS = 50  # o bot só entra em canais com pelo menos isso de seguidores
+# categorias que o painel não deixa desligar inteiras (a ajuda, o %join/%part e os comandos de administração)
+FIXED_CATEGORIES = ("Settings", "Misc")
 
 
 class BrayBotinho(Bot):
@@ -77,6 +81,10 @@ class BrayBotinho(Bot):
         self._last_sent: dict[str, float] = {}
         # canal -> {id do usuário: (nome, horário)}, só em memória
         self.recent_chatters: dict[str, dict[str, tuple[str, float]]] = {}
+        # limites do painel: último uso de cada comando por canal e os avisos já dados (para não repetir no chat)
+        self._last_use: dict[tuple[str, str], float] = {}
+        self._daily_warned: dict[tuple[str, str], str] = {}  # (canal, comando) -> dia do aviso
+        self._cooldown_warned: dict[tuple[str, str], float] = {}  # (canal, comando) -> até quando não avisar de novo
 
     # ------------------------------------------------------------------ #
     # Utilidades usadas pelos cogs
@@ -229,7 +237,62 @@ class BrayBotinho(Bot):
         channel = self.channels.get(ctx.channel.name)
         if not channel:
             return True
-        return command_name.lower() not in channel.commands_disabled
+        if command_name.lower() in channel.commands_disabled:
+            return False
+        found = self.get_command(command_name.lower()) if command else ctx.command
+        component = getattr(found, "component", None)
+        return not (component is not None and type(component).__name__ in channel.categories_disabled)
+
+    async def within_limits(self, ctx: Context) -> bool:
+        """Tempo de espera e máximo de usos por dia que o streamer definiu no painel para o comando.
+
+        O streamer e os moderadores não têm limite. Quem bate no limite recebe um aviso; os seguintes ficam
+        sem resposta até o fim da espera (ou até o dia seguinte), para o bot não lotar o chat de avisos."""
+        channel = self.channels.get(ctx.channel.name)
+        command = ctx.command.name
+        limit = channel.limits.get(command) if channel else None
+        if not limit:
+            return True
+        author = ctx.author
+        if getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False):
+            return True
+        key = (channel.id, command)
+        daily_max = limit.get("daily_max", 0)
+        if daily_max and await asyncio.to_thread(usage.count, channel.id, command) >= daily_max:
+            today = usage.today()
+            if self._daily_warned.get(key) != today:
+                self._daily_warned[key] = today
+                await ctx.reply(f"o {ctx.prefix}{command} já foi usado {daily_max} vezes hoje neste canal, que é o limite do dia. Volta amanhã!")
+            return False
+        cooldown = limit.get("cooldown", 0)
+        if cooldown:
+            now = asyncio.get_running_loop().time()
+            remaining = cooldown - (now - self._last_use.get(key, -cooldown))
+            if remaining > 0:
+                if self._cooldown_warned.get(key, 0.0) <= now:
+                    self._cooldown_warned[key] = now + remaining
+                    await ctx.reply(f"o {ctx.prefix}{command} pode ser usado de novo neste canal daqui a {remaining:.0f}s")
+                return False
+        return True
+
+    def record_use(self, ctx: Context) -> None:
+        channel = self.channels.get(ctx.channel.name)
+        if not channel or not ctx.command:
+            return
+        self._last_use[(channel.id, ctx.command.name)] = asyncio.get_running_loop().time()
+        usage.record(channel.id, ctx.command.name)
+
+    async def add_channel(self, user_id: str, name: str) -> Optional[ChannelModel]:
+        """Cadastra o canal e entra no chat (o mesmo do %join). Devolve None se a Twitch não deixou entrar."""
+        channel = await asyncio.to_thread(ChannelModel.create, id=str(user_id), name=name, online=True)
+        self.channels[name] = channel
+        if not await self.join_channel(channel):
+            return None
+        return channel
+
+    async def follower_total(self, user_id: str) -> int:
+        followers = await self.create_partialuser(str(user_id)).fetch_followers(first=1, token_for=self.bot_id)
+        return followers.total
 
     # ------------------------------------------------------------------ #
     # Ciclo de vida
@@ -304,6 +367,7 @@ class BrayBotinho(Bot):
         await super().close(**options)
         try:  # o que ainda não foi gravado não se perde ao desligar
             flush_activity()
+            usage.flush()
         except Exception as error:
             logger.error(f"não deu para gravar a atividade pendente ao desligar: {error}")
         db.close()
@@ -333,6 +397,8 @@ class BrayBotinho(Bot):
         ctx.user.last_message = ctx.message.content
         ctx.user.last_channel = ctx.channel.name
         ctx.user.last_color = ctx.author.color
+        # passou por todas as verificações e vai rodar: conta para o limite do dia e para as estatísticas
+        self.record_use(ctx)
 
     async def after_invoke(self, ctx: Context) -> None:
         # TODO: salvar mensagem recebida no Dashbot
@@ -340,7 +406,7 @@ class BrayBotinho(Bot):
         ...
 
     async def global_guard(self, ctx: Context) -> bool:
-        return self.is_enabled(ctx)
+        return self.is_enabled(ctx) and await self.within_limits(ctx)
 
     async def event_message(self, payload: twitchio.ChatMessage) -> None:
         if payload.chatter.id == self.bot_id:
@@ -408,6 +474,7 @@ class BrayBotinho(Bot):
     async def flush_activity_routine(self) -> None:
         try:
             await asyncio.to_thread(flush_activity)
+            await asyncio.to_thread(usage.flush)
         except Exception as error:
             logger.error(f"não deu para gravar a atividade do chat: {error}")
 

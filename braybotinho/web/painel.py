@@ -14,7 +14,15 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - POST /painel/api/comando     {"comando": str, "ativo": bool}: o mesmo do %enable e %disable
 - GET  /painel/api/bits        ?periodo=day|week|month|year|all: quem mais deu bits
 - GET  /painel/api/presentes   quem presenteou os subs ativos
+- POST /painel/api/adicionar   coloca o bot no canal de quem está logado (o mesmo do %join)
+- POST /painel/api/categoria   {"categoria": str, "ativa": bool}: liga ou desliga uma categoria inteira de comandos
+- POST /painel/api/jogos       {"todos": bool}: qualquer pessoa pode começar jogos, ou só o streamer e os mods
+- POST /painel/api/minecraft   {"servidor": str, "bedrock": bool}: o mesmo do %setmc (servidor vazio apaga)
+- POST /painel/api/limite      {"comando": str, "espera": int, "maximo": int}: tempo de espera e usos por dia
+- GET  /painel/api/sugestoes   ?todas=1: sugestões e bugs enviados no chat (só o dono do bot)
+- POST /painel/api/sugestao    {"id": int, "lida": bool}: marca uma sugestão como lida (só o dono do bot)
 """
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -26,11 +34,17 @@ from urllib.parse import urlencode
 from aiohttp import ClientSession, web
 
 from braybotinho import config, logger
+from braybotinho.bot import FIXED_CATEGORIES, MIN_FOLLOWERS
 from braybotinho.cogs.canal import PAINEL_SCOPES, BITS_PERIOD_NAMES, NotAuthorized, top_bits, top_gifters
+from braybotinho.cogs.extras import parse_mc_server
+from braybotinho.ext.usage import usage
+from braybotinho.models.suggestion import list_suggestions, mark_suggestion
 
 SESSION_COOKIE = "painel"
 STATE_COOKIE = "painel_estado"
 SESSION_SECONDS = 30 * 24 * 60 * 60
+MAX_COOLDOWN = 3600  # uma hora
+MAX_DAILY = 10000
 
 
 def sign(data: dict, secret: str) -> str:
@@ -69,6 +83,13 @@ class Painel:
             web.post("/painel/api/comando", self.comando),
             web.get("/painel/api/bits", self.bits),
             web.get("/painel/api/presentes", self.presentes),
+            web.post("/painel/api/adicionar", self.adicionar),
+            web.post("/painel/api/categoria", self.categoria),
+            web.post("/painel/api/jogos", self.jogos),
+            web.post("/painel/api/minecraft", self.minecraft),
+            web.post("/painel/api/limite", self.limite),
+            web.get("/painel/api/sugestoes", self.sugestoes),
+            web.post("/painel/api/sugestao", self.sugestao),
         ])
         self.app = app
 
@@ -104,6 +125,59 @@ class Painel:
 
     def channel_of(self, data: dict):
         return next((c for c in self.bot.channels.values() if str(c.id) == str(data["id"])), None)
+
+    def is_owner(self, data: dict | None) -> bool:
+        if not data:
+            return False
+        return (bool(config.dev_id) and str(data["id"]) == str(config.dev_id)) or data["login"] == config.dev
+
+    async def channel_for_change(self, request: web.Request):
+        """Para os POSTs que mudam o canal: confere a origem e a sessão e devolve (canal, corpo)."""
+        if not self.same_origin(request):
+            raise web.HTTPForbidden()
+        data = self.session(request)
+        channel = data and self.channel_of(data)
+        if not channel:
+            raise web.HTTPUnauthorized()
+        try:
+            body = await request.json()
+        except Exception:
+            raise web.HTTPBadRequest()
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest()
+        return channel, body
+
+    def categories(self) -> list[tuple[str, str]]:
+        """(nome da classe, título em português) das categorias que aparecem no painel."""
+        found = []
+        for component in self.bot._components.values():
+            title = (component.__doc__ or "").strip().split("\n")[0]
+            if title and not title.startswith("_"):
+                found.append((type(component).__name__, title))
+        return sorted(found, key=lambda c: c[1])
+
+    def channel_data(self, channel) -> dict:
+        settings = self.settings_component()
+        comandos = sorted(
+            ({"nome": c.name, "categoria": (c.component.__doc__ or "").strip().split("\n")[0],
+              "grupo": type(c.component).__name__, "ajuda": getattr(c, "description", "") or "",
+              "fixo": c.component is settings}
+             for c in set(self.bot.commands.values())
+             if not (c.component.__doc__ or "").strip().startswith("_")),
+            key=lambda c: (c["categoria"], c["nome"]),
+        )
+        return {
+            "nome": channel.name,
+            "ligado": channel.online,
+            "desativados": list(channel.commands_disabled),
+            "categorias": [{"id": id, "nome": nome, "ativa": id not in channel.categories_disabled, "fixa": id in FIXED_CATEGORIES}
+                           for id, nome in self.categories()],
+            "jogos_todos": channel.games_everyone,
+            "minecraft": channel.mc_server or "",
+            "limites": {cmd: {"espera": lim.get("cooldown", 0), "maximo": lim.get("daily_max", 0)} for cmd, lim in channel.limits.items()},
+            "usos_hoje": usage.today_counts(channel.id),
+            "comandos": comandos,
+        }
 
     # ------------------------------------------------------------------ #
     # login com a Twitch
@@ -180,17 +254,9 @@ class Painel:
             return web.json_response({"logado": False})
         channel = self.channel_of(data)
         result = {"logado": True, "login": data["login"], "id": data["id"], "autorizado": str(data["id"]) in self.bot.tokens,
-                  "periodos": BITS_PERIOD_NAMES, "canal": None}
+                  "periodos": BITS_PERIOD_NAMES, "dono": self.is_owner(data), "minimo_seguidores": MIN_FOLLOWERS, "canal": None}
         if channel:
-            settings = self.settings_component()
-            comandos = sorted(
-                ({"nome": c.name, "categoria": (c.component.__doc__ or "").strip().split("\n")[0], "ajuda": getattr(c, "description", "") or "",
-                  "fixo": c.component is settings}
-                 for c in set(self.bot.commands.values())
-                 if not (c.component.__doc__ or "").strip().startswith("_")),
-                key=lambda c: (c["categoria"], c["nome"]),
-            )
-            result["canal"] = {"nome": channel.name, "ligado": channel.online, "desativados": list(channel.commands_disabled), "comandos": comandos}
+            result["canal"] = await asyncio.to_thread(self.channel_data, channel)
         return web.json_response(result)
 
     async def ligado(self, request: web.Request) -> web.Response:
@@ -219,6 +285,105 @@ class Painel:
             raise web.HTTPBadRequest(text="esse comando não pode ser desativado")
         channel.enable_command(command.name) if body.get("ativo") else channel.disable_command(command.name)
         return web.json_response({"desativados": list(channel.commands_disabled)})
+
+    async def adicionar(self, request: web.Request) -> web.Response:
+        if not self.same_origin(request):
+            raise web.HTTPForbidden()
+        data = self.session(request)
+        if not data:
+            raise web.HTTPUnauthorized()
+        if self.channel_of(data) and data["login"] in self.bot.joined:
+            return web.json_response({"ok": True, "ja_estava": True})
+        try:
+            total = await self.bot.follower_total(data["id"])
+        except Exception as error:
+            logger.error(f"painel: não deu para ver os seguidores de {data['login']}: {error}")
+            raise web.HTTPBadGateway()
+        if total < MIN_FOLLOWERS:
+            return web.json_response({"ok": False, "motivo": "seguidores", "minimo": MIN_FOLLOWERS, "seguidores": total})
+        if not await self.bot.add_channel(data["id"], data["login"]):
+            raise web.HTTPBadGateway()
+        logger.info(f"painel: {data['login']} colocou o bot no canal")
+        misc = self.bot.get_command("join")
+        discord = getattr(misc.component, "discord", None) if misc else None
+        if discord and discord.url:
+            try:
+                await discord.webhook(name=data["login"], content="Adicionou o BrayBotinho (pelo painel)")
+            except Exception:
+                pass
+        return web.json_response({"ok": True})
+
+    async def categoria(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        category = str(body.get("categoria", ""))
+        if category not in dict(self.categories()):
+            raise web.HTTPNotFound()
+        if category in FIXED_CATEGORIES:
+            raise web.HTTPBadRequest(text="essa categoria não pode ser desligada")
+        await asyncio.to_thread(channel.set_category, category, bool(body.get("ativa")))
+        return web.json_response({"desligadas": list(channel.categories_disabled)})
+
+    async def jogos(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        channel.games_everyone = bool(body.get("todos"))
+        await asyncio.to_thread(channel.save)
+        return web.json_response({"todos": channel.games_everyone})
+
+    async def minecraft(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        host = str(body.get("servidor", "")).strip()
+        if host:
+            server = parse_mc_server(host, "bedrock" if body.get("bedrock") else "")
+            if not server:
+                return web.json_response({"ok": False, "motivo": "endereco"}, status=400)
+        else:
+            server = None
+        channel.mc_server = server
+        await asyncio.to_thread(channel.save)
+        return web.json_response({"ok": True, "minecraft": channel.mc_server or ""})
+
+    async def limite(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        command = self.bot.get_command(str(body.get("comando", "")))
+        if not command:
+            raise web.HTTPNotFound()
+        if command.component is self.settings_component():
+            raise web.HTTPBadRequest(text="esse comando não pode ter limite")
+        try:
+            cooldown, daily = int(body.get("espera") or 0), int(body.get("maximo") or 0)
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest()
+        if not (0 <= cooldown <= MAX_COOLDOWN and 0 <= daily <= MAX_DAILY):
+            raise web.HTTPBadRequest()
+        await asyncio.to_thread(channel.set_limit, command.name, cooldown=cooldown, daily_max=daily)
+        limit = channel.limits.get(command.name, {})
+        return web.json_response({"comando": command.name, "espera": limit.get("cooldown", 0), "maximo": limit.get("daily_max", 0)})
+
+    async def sugestoes(self, request: web.Request) -> web.Response:
+        data = self.session(request)
+        if not data:
+            raise web.HTTPUnauthorized()
+        if not self.is_owner(data):
+            raise web.HTTPForbidden()
+        lista = await asyncio.to_thread(list_suggestions, include_read=request.query.get("todas") == "1")
+        return web.json_response({"lista": lista})
+
+    async def sugestao(self, request: web.Request) -> web.Response:
+        if not self.same_origin(request):
+            raise web.HTTPForbidden()
+        data = self.session(request)
+        if not data:
+            raise web.HTTPUnauthorized()
+        if not self.is_owner(data):
+            raise web.HTTPForbidden()
+        body = await request.json()
+        try:
+            id = int(body.get("id"))
+        except (TypeError, ValueError):
+            raise web.HTTPBadRequest()
+        if not await asyncio.to_thread(mark_suggestion, id, bool(body.get("lida", True))):
+            raise web.HTTPNotFound()
+        return web.json_response({"ok": True})
 
     async def bits(self, request: web.Request) -> web.Response:
         data = self.session(request)

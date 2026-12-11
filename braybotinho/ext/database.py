@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -188,6 +188,40 @@ CREATE TABLE IF NOT EXISTS supports (
     created_on    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS supports_created ON supports (created_on);
+
+-- painel do streamer (v0.38.0): categorias desligadas, limites por comando e uso diário de cada comando
+CREATE TABLE IF NOT EXISTS channel_disabled_categories (
+    channel_id  TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    category    TEXT NOT NULL,
+    PRIMARY KEY (channel_id, category)
+);
+CREATE TABLE IF NOT EXISTS channel_command_limits (
+    channel_id  TEXT NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+    command     TEXT NOT NULL,
+    cooldown    INTEGER NOT NULL DEFAULT 0,
+    daily_max   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (channel_id, command)
+);
+CREATE TABLE IF NOT EXISTS command_usage (
+    channel_id  TEXT NOT NULL,
+    command     TEXT NOT NULL,
+    day         TEXT NOT NULL,
+    count       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (channel_id, command, day)
+);
+CREATE INDEX IF NOT EXISTS command_usage_day ON command_usage (day);
+
+-- sugestões do %suggest e bugs do %bug (antes iam só para um webhook do Discord); kind: "sugestao" ou "bug"
+CREATE TABLE IF NOT EXISTS suggestions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind        TEXT NOT NULL DEFAULT 'sugestao',
+    user_id     TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    channel     TEXT NOT NULL DEFAULT '',
+    content     TEXT NOT NULL,
+    read        INTEGER NOT NULL DEFAULT 0,
+    created_on  TEXT NOT NULL
+);
 """
 
 
@@ -250,10 +284,15 @@ class Database:
                 "SELECT r.kind, u.last_channel, r.user_id, r.created_on FROM ranking_participants r "
                 "JOIN users u ON u.id = r.user_id WHERE u.last_channel != ''"
             )
-        # colunas novas da v0.27.0: o time do %saveteam e o servidor de Minecraft do %setmc
-        for table, column in (("user_settings", "team"), ("channels", "mc_server")):
+        # colunas novas: o time do %saveteam e o servidor de Minecraft do %setmc (v0.27.0);
+        # quem pode começar jogos no canal (v0.38.0)
+        for table, column, definition in (
+            ("user_settings", "team", "TEXT"),
+            ("channels", "mc_server", "TEXT"),
+            ("channels", "games_everyone", "INTEGER NOT NULL DEFAULT 0"),
+        ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
-                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         return conn
 

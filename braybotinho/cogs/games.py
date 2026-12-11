@@ -39,9 +39,12 @@ class Game(Cog):
 
     @Cog.guard()
     async def cog_guard(self, ctx: Context) -> bool:
-        """Jogos só começam pelo streamer, pelos moderadores ou pelo dono do bot (em qualquer canal)."""
+        """Jogos só começam pelo streamer, pelos moderadores ou pelo dono do bot, a não ser que o painel libere para todos."""
         author = ctx.author
         if author.is_mod or author.is_broadcaster or author.name == config.dev or (config.dev_id and str(author.id) == config.dev_id):
+            return True
+        channel = self.bot.channels.get(ctx.channel.name)
+        if channel and channel.games_everyone:  # o streamer liberou os jogos para todos no painel
             return True
         # avisa em vez de ficar calado, mas no máximo uma vez a cada 30s por pessoa, para não virar spam
         now = asyncio.get_running_loop().time()

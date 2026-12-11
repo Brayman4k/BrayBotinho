@@ -17,6 +17,9 @@ class ChannelModel(DateTimeMixin):
     online: bool = True
     commands_disabled: list[str] = field(default_factory=list)
     mc_server: Optional[str] = None  # servidor de Minecraft do canal (%setmc), ex.: "mc.hypixel.net" ou "play.x.net bedrock"
+    games_everyone: bool = False  # qualquer pessoa pode começar jogos (o padrão é só o streamer e os moderadores)
+    categories_disabled: list[str] = field(default_factory=list)  # nomes das classes das categorias, ex.: "Game"
+    limits: dict[str, dict[str, int]] = field(default_factory=dict)  # {"pergunta": {"cooldown": 30, "daily_max": 50}}
 
     def __post_init__(self) -> None:
         self.id = str(self.id)
@@ -40,12 +43,22 @@ class ChannelModel(DateTimeMixin):
         commands = db.fetchall(
             "SELECT command FROM channel_disabled_commands WHERE channel_id = ? ORDER BY command", (row["id"],)
         )
+        categories = db.fetchall(
+            "SELECT category FROM channel_disabled_categories WHERE channel_id = ? ORDER BY category", (row["id"],)
+        )
+        limits = db.fetchall(
+            "SELECT command, cooldown, daily_max FROM channel_command_limits WHERE channel_id = ?", (row["id"],)
+        )
+        keys = row.keys()
         return cls(
             id=row["id"],
             name=row["name"],
             online=bool(row["online"]),
             commands_disabled=[command["command"] for command in commands],
-            mc_server=row["mc_server"] if "mc_server" in row.keys() else None,
+            mc_server=row["mc_server"] if "mc_server" in keys else None,
+            games_everyone=bool(row["games_everyone"]) if "games_everyone" in keys else False,
+            categories_disabled=[category["category"] for category in categories],
+            limits={limit["command"]: {"cooldown": limit["cooldown"], "daily_max": limit["daily_max"]} for limit in limits},
             created_on=from_dt(row["created_on"]),
             updated_on=from_dt(row["updated_on"]),
         )
@@ -68,17 +81,29 @@ class ChannelModel(DateTimeMixin):
         with db.transaction() as conn:
             conn.execute(
                 """
-                INSERT INTO channels (id, name, online, created_on, updated_on, mc_server) VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO channels (id, name, online, created_on, updated_on, mc_server, games_everyone)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name, online = excluded.online, updated_on = excluded.updated_on,
-                    mc_server = excluded.mc_server
+                    mc_server = excluded.mc_server, games_everyone = excluded.games_everyone
                 """,
-                (self.id, self.name, self.online, to_dt(self.created_on), to_dt(self.updated_on), self.mc_server),
+                (self.id, self.name, self.online, to_dt(self.created_on), to_dt(self.updated_on), self.mc_server,
+                 int(self.games_everyone)),
             )
             conn.execute("DELETE FROM channel_disabled_commands WHERE channel_id = ?", (self.id,))
             conn.executemany(
                 "INSERT INTO channel_disabled_commands VALUES (?, ?)",
                 [(self.id, command) for command in dict.fromkeys(self.commands_disabled)],
+            )
+            conn.execute("DELETE FROM channel_disabled_categories WHERE channel_id = ?", (self.id,))
+            conn.executemany(
+                "INSERT INTO channel_disabled_categories VALUES (?, ?)",
+                [(self.id, category) for category in dict.fromkeys(self.categories_disabled)],
+            )
+            conn.execute("DELETE FROM channel_command_limits WHERE channel_id = ?", (self.id,))
+            conn.executemany(
+                "INSERT INTO channel_command_limits VALUES (?, ?, ?, ?)",
+                [(self.id, command, limit.get("cooldown", 0), limit.get("daily_max", 0)) for command, limit in self.limits.items()],
             )
 
     def delete(self) -> None:
@@ -147,6 +172,21 @@ class ChannelModel(DateTimeMixin):
         self.commands_disabled.append(command)
         self.save()
         return True
+
+    def set_category(self, category: str, enabled: bool) -> None:
+        if enabled and category in self.categories_disabled:
+            self.categories_disabled.remove(category)
+        elif not enabled and category not in self.categories_disabled:
+            self.categories_disabled.append(category)
+        self.save()
+
+    def set_limit(self, command: str, *, cooldown: int = 0, daily_max: int = 0) -> None:
+        """Tempo de espera (segundos) e máximo de usos por dia no canal; 0 nos dois apaga o limite."""
+        if cooldown or daily_max:
+            self.limits[command] = {"cooldown": int(cooldown), "daily_max": int(daily_max)}
+        else:
+            self.limits.pop(command, None)
+        self.save()
 
     def start(self) -> bool:
         if self.online:

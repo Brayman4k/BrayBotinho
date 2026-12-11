@@ -25,25 +25,26 @@ async def test_help(bot):
     assert (await run(bot, "help", content="comando-que-nao-existe"))[0].startswith("categorias:")
 
 
-async def test_bug_and_suggest_without_discord(bot, monkeypatch):
-    async def fetch_user(name=None, id=None):
-        return None
+async def test_bug_and_suggest_without_discord(bot):
+    from braybotinho.models.suggestion import list_suggestions
 
-    monkeypatch.setattr(bot, "fetch_user", fetch_user)
-    assert await run(bot, "bug", content="quebrou") == ["houve um erro pra registrar seu bug, tente mais tarde"]
-    assert await run(bot, "suggest", content="ideia") == ["houve um erro pra registrar sua sugestão, tente mais tarde"]
+    assert await run(bot, "bug", content="quebrou") == ["seu bug foi reportado 🐛"]
+    assert await run(bot, "suggest", content="ideia") == ["sua sugestão foi anotada 💡"]
+    assert await run(bot, "suggest") == ["para usar: %suggest <sua sugestão>"]
+    guardadas = list_suggestions()
+    assert [(s["tipo"], s["texto"], s["nome"], s["canal"]) for s in guardadas[:2]] == [
+        ("sugestao", "ideia", "fulano", "canal"), ("bug", "quebrou", "fulano", "canal")]
 
 
 async def test_bug_with_discord(bot, http, monkeypatch):
-    async def fetch_user(name=None, id=None):
-        return None
-
-    monkeypatch.setattr(bot, "fetch_user", fetch_user)
     misc = bot.get_command("bug").component
     monkeypatch.setattr(misc.discord, "url", "https://discord.test/webhook")
     http.add("discord.test/webhook", status=204)
     assert await run(bot, "bug", content="quebrou") == ["seu bug foi reportado 🐛"]
-    assert http.calls[-1].json["content"] == "quebrou"
+    assert http.calls[-1].json["content"] == "[bug em canal] quebrou"
+    # o Discord fora do ar não perde a sugestão
+    http.add("discord.test/webhook", status=500)
+    assert await run(bot, "suggest", content="outra") == ["sua sugestão foi anotada 💡"]
 
 
 async def test_apoiar(bot, monkeypatch):

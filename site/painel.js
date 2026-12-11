@@ -29,6 +29,10 @@ async function enviar(caminho, corpo) {
 
 let eu = null;
 let desativados = new Set();
+let categorias_desligadas = new Set();
+let limites = {};
+let usos = {};
+let aberto = null;  // comando com os limites abertos
 
 async function iniciar() {
   const motivo = new URLSearchParams(location.search).get("erro");
@@ -51,17 +55,132 @@ async function iniciar() {
   $("#painel").hidden = false;
   $("#painel-login").textContent = eu.login;
   if (eu.canal) {
-    mostrar_ligado(eu.canal.ligado);
-    $("#bloco-ligado").hidden = false;
-    desativados = new Set(eu.canal.desativados);
-    $("#bloco-comandos").hidden = false;
-    desenhar_comandos();
+    mostrar_canal();
   } else {
     $("#sem-bot").hidden = false;
+  }
+  if (eu.dono) {
+    $("#bloco-sugestoes").hidden = false;
+    carregar_sugestoes(false);
   }
   periodos();
   carregar_bits("all");
   carregar_presentes();
+}
+
+function mostrar_canal() {
+  const c = eu.canal;
+  $("#sem-bot").hidden = true;
+  mostrar_ligado(c.ligado);
+  $("#bloco-ligado").hidden = false;
+  desativados = new Set(c.desativados);
+  categorias_desligadas = new Set(c.categorias.filter((k) => !k.ativa).map((k) => k.id));
+  limites = c.limites;
+  usos = c.usos_hoje;
+  mostrar_jogos(c.jogos_todos);
+  $("#mc-servidor").value = c.minecraft.replace(/ bedrock$/, "");
+  $("#mc-bedrock").checked = c.minecraft.endsWith(" bedrock");
+  $("#bloco-canal").hidden = false;
+  desenhar_categorias();
+  $("#bloco-categorias").hidden = false;
+  $("#bloco-comandos").hidden = false;
+  desenhar_comandos();
+}
+
+// ---------- colocar o bot no canal ----------
+$("#adicionar").addEventListener("click", async () => {
+  const b = $("#adicionar");
+  const status = $("#adicionar-status");
+  b.disabled = true;
+  status.textContent = "Entrando no seu chat…";
+  try {
+    const d = await enviar("/painel/api/adicionar", {});
+    if (!d.ok && d.motivo === "seguidores") {
+      status.textContent = `O bot só entra em canais com pelo menos ${d.minimo} seguidores, e o seu tem ${numero.format(d.seguidores)} agora.`;
+      b.disabled = false;
+      return;
+    }
+    const r = await fetch("/painel/api/eu", { cache: "no-store", credentials: "same-origin" });
+    eu = await r.json();
+    status.textContent = "";
+    if (eu.canal) mostrar_canal();
+    erro("");
+  } catch {
+    status.textContent = "A Twitch não deixou entrar agora. Tente de novo daqui a pouco, ou digite %join no chat do braybotinho.";
+    b.disabled = false;
+  }
+});
+
+// ---------- jogos e Minecraft ----------
+function mostrar_jogos(todos) {
+  for (const b of document.querySelectorAll("[data-jogos]")) b.setAttribute("aria-pressed", String((b.dataset.jogos === "todos") === todos));
+}
+for (const b of document.querySelectorAll("[data-jogos]")) {
+  b.addEventListener("click", async () => {
+    try {
+      mostrar_jogos((await enviar("/painel/api/jogos", { todos: b.dataset.jogos === "todos" })).todos);
+      erro("");
+    } catch {
+      erro("Não consegui mudar quem pode começar jogos agora. Tente de novo.");
+    }
+  });
+}
+
+async function salvar_mc(servidor, bedrock) {
+  const status = $("#mc-status");
+  try {
+    const r = await fetch("/painel/api/minecraft", {
+      method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ servidor, bedrock }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 400 && d.motivo === "endereco") {
+      status.textContent = "Esse endereço não parece de um servidor. Exemplo: mc.hypixel.net";
+      $("#mc-servidor").focus();
+      return;
+    }
+    if (!r.ok) throw new Error(r.status);
+    $("#mc-servidor").value = d.minecraft.replace(/ bedrock$/, "");
+    $("#mc-bedrock").checked = d.minecraft.endsWith(" bedrock");
+    status.textContent = d.minecraft ? `Servidor salvo: ${d.minecraft}.` : "Servidor removido.";
+  } catch {
+    status.textContent = "Não consegui salvar agora. Tente de novo.";
+  }
+}
+$("#mc-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const servidor = $("#mc-servidor").value.trim();
+  if (!servidor) {
+    $("#mc-status").textContent = "Digite o endereço do servidor, ou use Remover.";
+    $("#mc-servidor").focus();
+    return;
+  }
+  salvar_mc(servidor, $("#mc-bedrock").checked);
+});
+$("#mc-remover").addEventListener("click", () => salvar_mc("", false));
+
+// ---------- categorias ----------
+function desenhar_categorias() {
+  $("#categorias-lista").replaceChildren(...eu.canal.categorias.map((k) => {
+    const b = el("button", "chip", k.nome);
+    b.type = "button";
+    const ativa = !categorias_desligadas.has(k.id);
+    b.setAttribute("aria-pressed", String(ativa));
+    b.setAttribute("aria-label", `${k.nome}: ${k.fixa ? "sempre ligada" : ativa ? "ligada (clique para desligar)" : "desligada (clique para ligar)"}`);
+    b.disabled = k.fixa;
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        categorias_desligadas = new Set((await enviar("/painel/api/categoria", { categoria: k.id, ativa: !ativa })).desligadas);
+        erro("");
+      } catch {
+        erro("Não consegui mudar essa categoria agora. Tente de novo.");
+      }
+      desenhar_categorias();
+      desenhar_comandos();
+    });
+    return b;
+  }));
 }
 
 // ---------- bot ligado / pausado ----------
@@ -87,6 +206,63 @@ $("#ligado").addEventListener("click", async () => {
 });
 
 // ---------- comandos ----------
+function vezes(n) {
+  return `${numero.format(n)} ${n === 1 ? "vez" : "vezes"}`;
+}
+function resumo_limite(nome) {
+  const l = limites[nome];
+  if (!l) return "";
+  const partes = [];
+  if (l.espera) partes.push(`espera de ${l.espera}s`);
+  if (l.maximo) partes.push(`até ${vezes(l.maximo)} por dia`);
+  return partes.join(" e ");
+}
+
+function form_limite(c) {
+  const f = el("form", "painel__limite");
+  f.noValidate = true;
+  const l = limites[c.nome] || { espera: 0, maximo: 0 };
+  const campo = (texto, nome, valor, max) => {
+    const label = el("label", null, texto);
+    const input = el("input");
+    input.type = "number";
+    input.name = nome;
+    input.min = "0";
+    input.max = String(max);
+    input.inputMode = "numeric";
+    input.value = valor ? String(valor) : "";
+    input.placeholder = "sem limite";
+    label.append(input);
+    return label;
+  };
+  const salvar = el("button", "btn btn--curto", "Salvar");
+  salvar.type = "submit";
+  const nota = el("p", null, `Usado ${vezes(usos[c.nome] || 0)} hoje no seu canal. Deixe em branco para não ter limite.`);
+  f.append(campo("Espera entre usos (segundos)", "espera", l.espera, 3600), campo("Máximo de usos por dia", "maximo", l.maximo, 10000), salvar, nota);
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const espera = Number(f.elements.espera.value || 0);
+    const maximo = Number(f.elements.maximo.value || 0);
+    if (!Number.isInteger(espera) || espera < 0 || espera > 3600 || !Number.isInteger(maximo) || maximo < 0 || maximo > 10000) {
+      nota.textContent = "Use números inteiros: espera de 0 a 3600 segundos e até 10.000 usos por dia.";
+      return;
+    }
+    salvar.disabled = true;
+    try {
+      const d = await enviar("/painel/api/limite", { comando: c.nome, espera, maximo });
+      if (d.espera || d.maximo) limites[c.nome] = { espera: d.espera, maximo: d.maximo };
+      else delete limites[c.nome];
+      erro("");
+      aberto = null;
+      desenhar_comandos();
+    } catch {
+      nota.textContent = "Não consegui salvar agora. Tente de novo.";
+      salvar.disabled = false;
+    }
+  });
+  return f;
+}
+
 function desenhar_comandos() {
   const termo = sem_acento($("#comandos-busca").value.trim());
   const todos = eu.canal.comandos;
@@ -95,14 +271,17 @@ function desenhar_comandos() {
   $("#comandos-lista").replaceChildren(...achados.map((c) => {
     const li = el("li", "painel__comando");
     const texto = el("div", "painel__comando-texto");
-    texto.append(el("span", "painel__comando-nome", `%${c.nome}`), el("span", "painel__comando-ajuda", c.ajuda || c.categoria));
+    const limite = resumo_limite(c.nome);
+    texto.append(el("span", "painel__comando-nome", `%${c.nome}`), el("span", "painel__comando-ajuda", limite ? `Limite: ${limite}` : c.ajuda || c.categoria));
+    const botoes = el("div", "painel__comando-botoes");
     const b = el("button", "chip");
     b.type = "button";
-    const ativo = !desativados.has(c.nome);
+    const pela_categoria = categorias_desligadas.has(c.grupo);
+    const ativo = !desativados.has(c.nome) && !pela_categoria;
     b.setAttribute("aria-pressed", String(ativo));
-    b.setAttribute("aria-label", `%${c.nome}: ${ativo ? "ligado (clique para desligar)" : "desligado (clique para ligar)"}`);
-    b.textContent = c.fixo ? "Sempre ligado" : ativo ? "Ligado" : "Desligado";
-    b.disabled = c.fixo;
+    b.setAttribute("aria-label", `%${c.nome}: ${pela_categoria ? "desligado pela categoria" : ativo ? "ligado (clique para desligar)" : "desligado (clique para ligar)"}`);
+    b.textContent = c.fixo ? "Sempre ligado" : pela_categoria ? "Categoria desligada" : ativo ? "Ligado" : "Desligado";
+    b.disabled = c.fixo || pela_categoria;
     b.addEventListener("click", async () => {
       b.disabled = true;
       try {
@@ -113,7 +292,25 @@ function desenhar_comandos() {
       }
       desenhar_comandos();
     });
-    li.append(texto, b);
+    botoes.append(b);
+    li.append(texto, botoes);
+    if (!c.fixo) {
+      const l = el("button", "chip", "Limites");
+      l.type = "button";
+      l.setAttribute("aria-expanded", String(aberto === c.nome));
+      l.setAttribute("aria-label", `Limites do %${c.nome}`);
+      l.addEventListener("click", () => {
+        aberto = aberto === c.nome ? null : c.nome;
+        desenhar_comandos();
+        if (aberto) document.querySelector(`[data-limite="${CSS.escape(c.nome)}"] input`)?.focus();
+      });
+      botoes.append(l);
+      if (aberto === c.nome) {
+        const f = form_limite(c);
+        f.dataset.limite = c.nome;
+        li.append(f);
+      }
+    }
     return li;
   }));
 }
@@ -171,6 +368,52 @@ async function carregar_presentes() {
     lista.replaceChildren(...d.lista.map(([nome, n]) => linha(nome, `${n} ${n === 1 ? "sub" : "subs"}`)));
   } catch {
     vazio(lista, "A Twitch não respondeu agora. Tente de novo daqui a pouco.");
+  }
+}
+
+// ---------- sugestões (só o dono do bot) ----------
+const quando = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
+let todas_sugestoes = false;
+for (const b of document.querySelectorAll("[data-sugestoes]")) {
+  b.addEventListener("click", () => carregar_sugestoes(b.dataset.sugestoes === "todas"));
+}
+async function carregar_sugestoes(todas) {
+  todas_sugestoes = todas;
+  for (const b of document.querySelectorAll("[data-sugestoes]")) b.setAttribute("aria-pressed", String((b.dataset.sugestoes === "todas") === todas));
+  const lista = $("#sugestoes-lista");
+  try {
+    const r = await fetch(`/painel/api/sugestoes${todas ? "?todas=1" : ""}`, { cache: "no-store", credentials: "same-origin" });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    if (!d.lista.length) {
+      lista.replaceChildren(el("li", "placar__vazio", todas ? "Ninguém mandou nada ainda." : "Nenhuma sugestão nova."));
+      return;
+    }
+    lista.replaceChildren(...d.lista.map((s) => {
+      const li = el("li", "painel__sugestao");
+      const data = new Date(`${s.quando}Z`);
+      const tipo = s.tipo === "bug" ? "Bug" : "Sugestão";
+      li.append(
+        el("span", "painel__sugestao-quem", `${tipo} de ${s.nome} no canal ${s.canal || "?"}, ${isNaN(data) ? "" : quando.format(data)}`),
+        el("p", "painel__sugestao-texto", s.texto),
+      );
+      const b = el("button", "chip", s.lida ? "Marcar como nova" : "Marcar como lida");
+      b.type = "button";
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          await enviar("/painel/api/sugestao", { id: s.id, lida: !s.lida });
+          carregar_sugestoes(todas_sugestoes);
+        } catch {
+          b.disabled = false;
+          erro("Não consegui marcar agora. Tente de novo.");
+        }
+      });
+      li.append(b);
+      return li;
+    }));
+  } catch {
+    lista.replaceChildren(el("li", "placar__vazio", "Não consegui carregar as sugestões agora."));
   }
 }
 

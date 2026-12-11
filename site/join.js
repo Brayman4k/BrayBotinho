@@ -16,7 +16,8 @@
     <div class="join__acoes">
       <button class="btn btn--primario" type="button" data-acao="abrir">Copiar %join e abrir o chat</button>
     </div>
-    <p class="join__ok" role="status"></p>`;
+    <p class="join__ok" role="status"></p>
+    <p class="join__painel">Prefere não digitar nada? <a href="/painel">Entre no painel com a Twitch</a> e coloque o bot com um clique.</p>`;
   document.body.append(dialog);
   const ok = dialog.querySelector(".join__ok");
 

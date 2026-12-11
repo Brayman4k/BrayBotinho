@@ -67,8 +67,9 @@
 
     <section class="painel__bloco diecut" id="sem-bot" aria-labelledby="sem-bot-titulo" hidden>
       <h2 id="sem-bot-titulo">O bot ainda não está no seu canal</h2>
-      <p>Digite <code>%join</code> no chat do braybotinho e volte aqui para mudar as configurações. Os rankings abaixo já funcionam.</p>
-      <p><a class="btn btn--fantasma" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener">Abrir o chat do bot</a></p>
+      <p>Como você já entrou com a Twitch, dá para colocar o bot daqui mesmo, sem digitar nada no chat. Os rankings abaixo já funcionam.</p>
+      <p><button class="btn btn--primario" id="adicionar" type="button">Colocar o bot no meu canal</button></p>
+      <p class="aviso" id="adicionar-status" role="status"></p>
     </section>
 
     <section class="painel__bloco diecut" id="bloco-ligado" aria-labelledby="ligado-titulo" hidden>
@@ -77,15 +78,55 @@
       <p><button class="chip" id="ligado" type="button" aria-pressed="true">Bot ligado</button></p>
     </section>
 
+    <section class="painel__bloco diecut" id="bloco-canal" aria-labelledby="canal-titulo" hidden>
+      <h2 id="canal-titulo">Jogos e Minecraft</h2>
+      <div class="painel__grupo">
+        <h3 id="jogos-titulo">Quem pode começar jogos</h3>
+        <div class="chips" role="group" aria-labelledby="jogos-titulo">
+          <button class="chip" type="button" data-jogos="mods" aria-pressed="true">Só o streamer e os mods</button>
+          <button class="chip" type="button" data-jogos="todos" aria-pressed="false">Qualquer pessoa</button>
+        </div>
+        <p class="aviso">Vale para o <code>%quempokemon</code>, o <code>%forca</code> e os outros jogos.</p>
+      </div>
+      <form class="painel__grupo" id="mc-form" novalidate>
+        <h3>Servidor de Minecraft</h3>
+        <p class="aviso">Com ele salvo, qualquer um digita <code>%mc</code> para ver se o servidor está online. O mesmo do <code>%setmc</code>.</p>
+        <label class="visually-hidden" for="mc-servidor">Endereço do servidor</label>
+        <input class="busca__campo" id="mc-servidor" type="text" placeholder="mc.hypixel.net" autocomplete="off" spellcheck="false" maxlength="80">
+        <label class="painel__marcar"><input type="checkbox" id="mc-bedrock"> É um servidor Bedrock</label>
+        <div class="painel__acoes">
+          <button class="btn btn--curto" type="submit">Salvar servidor</button>
+          <button class="btn btn--fantasma btn--curto" type="button" id="mc-remover">Remover</button>
+        </div>
+        <p class="aviso" id="mc-status" role="status"></p>
+      </form>
+    </section>
+
+    <section class="painel__bloco diecut" id="bloco-categorias" aria-labelledby="categorias-titulo" hidden>
+      <h2 id="categorias-titulo">Categorias</h2>
+      <p>Desligue uma categoria inteira de uma vez. Os comandos dela somem do seu chat até você ligar de novo.</p>
+      <div class="chips painel__categorias" id="categorias-lista"></div>
+    </section>
+
     <section class="painel__bloco diecut" id="bloco-comandos" aria-labelledby="comandos-titulo" hidden>
       <h2 id="comandos-titulo">Comandos</h2>
-      <p>Desligue os comandos que você não quer no seu chat. O mesmo que <code>%disable</code> e <code>%enable</code>.</p>
+      <p>Desligue os comandos que você não quer no seu chat, o mesmo que <code>%disable</code> e <code>%enable</code>. Em “Limites”, escolha um tempo de espera entre um uso e outro e quantas vezes o comando pode ser usado por dia no seu canal. O streamer e os mods não têm limite.</p>
       <div class="busca">
         <label class="visually-hidden" for="comandos-busca">Buscar comando</label>
         <input class="busca__campo" id="comandos-busca" type="search" placeholder="Buscar comando" autocomplete="off">
       </div>
       <p class="loja__total" id="comandos-total" aria-live="polite"></p>
       <ul class="painel__comandos" id="comandos-lista"></ul>
+    </section>
+
+    <section class="painel__bloco diecut" id="bloco-sugestoes" aria-labelledby="sugestoes-titulo" hidden>
+      <h2 id="sugestoes-titulo">Sugestões e bugs</h2>
+      <p>O que o pessoal mandou com <code>%suggest</code> e <code>%bug</code>, em todos os canais. Só você vê esta parte.</p>
+      <div class="chips" role="group" aria-label="Quais mostrar">
+        <button class="chip" type="button" data-sugestoes="novas" aria-pressed="true">Novas</button>
+        <button class="chip" type="button" data-sugestoes="todas" aria-pressed="false">Todas</button>
+      </div>
+      <ul class="painel__sugestoes" id="sugestoes-lista"></ul>
     </section>
 
     <section class="painel__bloco diecut" aria-labelledby="bits-titulo">
