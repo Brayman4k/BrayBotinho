@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from braybotinho.ext.config import config
 from braybotinho.ext.database import db
 
-__all__ = ("CommandUsage", "usage")
+__all__ = ("CommandUsage", "usage", "channel_stats")
 
 
 class CommandUsage:
@@ -22,6 +22,7 @@ class CommandUsage:
         self._day = ""
         self._counts: dict[tuple[str, str], int] = {}  # (canal, comando) -> usos de hoje
         self._pending: dict[tuple[str, str, str], int] = {}  # (canal, comando, dia) -> usos ainda não gravados
+        self._messages: dict[tuple[str, str, str], list] = {}  # (canal, pessoa, dia) -> [nome, mensagens ainda não gravadas]
 
     @staticmethod
     def today() -> str:
@@ -57,10 +58,19 @@ class CommandUsage:
             pending = (key[0], command, self._day)
             self._pending[pending] = self._pending.get(pending, 0) + 1
 
+    def record_message(self, channel_id: str, user_id: str, name: str) -> None:
+        """Uma mensagem no chat (o dia é o do fuso do bot); gravada em lote no `flush`."""
+        key = (str(channel_id), str(user_id), self.today())
+        with self._lock:
+            entry = self._messages.setdefault(key, [name, 0])
+            entry[0] = name
+            entry[1] += 1
+
     def flush(self) -> None:
         with self._lock:
             pending, self._pending = self._pending, {}
-        if not pending:
+            messages, self._messages = self._messages, {}
+        if not pending and not messages:
             return
         try:
             with db.transaction() as conn:
@@ -69,11 +79,55 @@ class CommandUsage:
                     "ON CONFLICT(channel_id, command, day) DO UPDATE SET count = count + excluded.count",
                     [(channel, command, day, amount) for (channel, command, day), amount in pending.items()],
                 )
+                conn.executemany(
+                    "INSERT INTO chat_messages (channel_id, user_id, day, name, count) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(channel_id, user_id, day) DO UPDATE SET count = count + excluded.count, name = excluded.name",
+                    [(channel, user, day, name, amount) for (channel, user, day), (name, amount) in messages.items()],
+                )
         except Exception:
             with self._lock:  # tenta de novo no próximo lote
                 for key, amount in pending.items():
                     self._pending[key] = self._pending.get(key, 0) + amount
+                for key, (name, amount) in messages.items():
+                    entry = self._messages.setdefault(key, [name, 0])
+                    entry[1] += amount
             raise
+
+
+def channel_stats(channel_id: str, days: int, today: str) -> dict:
+    """Uso dos comandos e do chat de um canal nos últimos `days` dias (contando hoje), para o painel."""
+    from datetime import date, timedelta
+
+    last = date.fromisoformat(today)
+    first = (last - timedelta(days=days - 1)).isoformat()
+    channel_id = str(channel_id)
+    uses = {row["day"]: row["n"] for row in db.fetchall(
+        "SELECT day, SUM(count) AS n FROM command_usage WHERE channel_id = ? AND day >= ? GROUP BY day", (channel_id, first))}
+    messages = {row["day"]: (row["n"], row["people"]) for row in db.fetchall(
+        "SELECT day, SUM(count) AS n, COUNT(*) AS people FROM chat_messages WHERE channel_id = ? AND day >= ? GROUP BY day",
+        (channel_id, first))}
+    series = []
+    for offset in range(days):
+        day = (last - timedelta(days=days - 1 - offset)).isoformat()
+        series.append({"dia": day, "usos": uses.get(day, 0), "mensagens": messages.get(day, (0, 0))[0]})
+    commands = [(row["command"], row["n"]) for row in db.fetchall(
+        "SELECT command, SUM(count) AS n FROM command_usage WHERE channel_id = ? AND day >= ? "
+        "GROUP BY command ORDER BY n DESC, command LIMIT 10", (channel_id, first))]
+    chatters = [(row["name"], row["n"]) for row in db.fetchall(
+        "SELECT MAX(name) AS name, SUM(count) AS n FROM chat_messages WHERE channel_id = ? AND day >= ? "
+        "GROUP BY user_id ORDER BY n DESC, name LIMIT 10", (channel_id, first))]
+    people = db.fetchone(
+        "SELECT COUNT(DISTINCT user_id) AS n FROM chat_messages WHERE channel_id = ? AND day >= ?", (channel_id, first))["n"]
+    since = db.fetchone(
+        "SELECT MIN(day) AS d FROM (SELECT MIN(day) AS day FROM command_usage WHERE channel_id = ? "
+        "UNION ALL SELECT MIN(day) FROM chat_messages WHERE channel_id = ?)", (channel_id, channel_id))["d"]
+    return {
+        "dias": series,
+        "comandos": commands,
+        "chat": chatters,
+        "totais": {"usos": sum(d["usos"] for d in series), "mensagens": sum(d["mensagens"] for d in series), "pessoas": people},
+        "desde": since,
+    }
 
 
 usage = CommandUsage()

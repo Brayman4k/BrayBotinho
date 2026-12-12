@@ -181,3 +181,27 @@ async def test_add_bot_from_the_panel(bot, painel, monkeypatch):
     assert (await (await painel.post("/painel/api/adicionar", json={}, **POST)).json()) == {"ok": True, "ja_estava": True}
     bot.channels.pop("grande").delete()
     bot.joined.pop("grande", None)
+
+
+async def test_channel_stats(bot, painel):
+    from braybotinho.ext.database import db
+    from braybotinho.ext.usage import channel_stats, usage
+
+    today = usage.today()
+    usage.record("7781", "cookie")
+    usage.record("7781", "cookie")
+    usage.record("7781", "dado")
+    for _ in range(3):
+        usage.record_message("7781", "1", "ana")
+    usage.record_message("7781", "2", "bia")
+    db.execute("INSERT INTO chat_messages VALUES ('7781', '1', '2020-01-01', 'ana', 99)")  # fora do período
+    stats = await __import__("asyncio").to_thread(lambda: (usage.flush(), channel_stats("7781", 7, today))[1])
+    assert len(stats["dias"]) == 7 and stats["dias"][-1] == {"dia": today, "usos": 3, "mensagens": 4}
+    assert stats["comandos"] == [("cookie", 2), ("dado", 1)] and stats["chat"] == [("ana", 3), ("bia", 1)]
+    assert stats["totais"] == {"usos": 3, "mensagens": 4, "pessoas": 2} and stats["desde"] == "2020-01-01"
+    logged(painel)
+    d = await (await painel.get("/painel/api/estatisticas?dias=30")).json()
+    assert len(d["dias"]) == 30 and set(d) == {"dias", "comandos", "chat", "totais", "desde"}
+    assert (await painel.get("/painel/api/estatisticas?dias=5")).status == 400
+    logged(painel, user_id="999", login="semcanal")
+    assert (await painel.get("/painel/api/estatisticas")).status == 401

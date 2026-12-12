@@ -89,6 +89,7 @@ function mostrar_vista(rolar) {
     }
     else a.removeAttribute("aria-current");
   }
+  if (vista === "estatisticas" && !estat) carregar_estat(7);
   if (rolar) {
     const topo = $("#painel").getBoundingClientRect().top;
     if (topo < 0) window.scrollBy({ top: topo - 16 });
@@ -748,6 +749,126 @@ $("#auto-form").addEventListener("submit", async (e) => {
     b.disabled = false;
   }
 });
+
+// ---------- estatísticas ----------
+let estat = null;
+let medida = "usos";
+const dia_curto = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const dia_longo = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const data_de = (iso) => new Date(`${iso}T12:00:00Z`);
+const NOMES_MEDIDA = { usos: ["comando", "comandos"], mensagens: ["mensagem", "mensagens"] };
+const plural = (n, [um, varios]) => `${numero.format(n)} ${n === 1 ? um : varios}`;
+
+for (const b of document.querySelectorAll("[data-dias]")) b.addEventListener("click", () => carregar_estat(Number(b.dataset.dias)));
+for (const b of document.querySelectorAll("[data-medida]")) {
+  b.addEventListener("click", () => {
+    medida = b.dataset.medida;
+    for (const o of document.querySelectorAll("[data-medida]")) o.setAttribute("aria-pressed", String(o === b));
+    if (estat) desenhar_grafico();
+  });
+}
+
+async function carregar_estat(dias) {
+  for (const b of document.querySelectorAll("[data-dias]")) b.setAttribute("aria-pressed", String(Number(b.dataset.dias) === dias));
+  $("#estat-grafico").replaceChildren(el("p", "aviso", "Carregando…"));
+  try {
+    const r = await fetch(`/painel/api/estatisticas?dias=${dias}`, { cache: "no-store", credentials: "same-origin" });
+    if (!r.ok) throw new Error(r.status);
+    estat = await r.json();
+  } catch {
+    $("#estat-grafico").replaceChildren(el("p", "aviso", "Não consegui carregar as estatísticas agora. Tente de novo daqui a pouco."));
+    return;
+  }
+  const t = estat.totais;
+  const numeros = [["Comandos usados", t.usos], ["Mensagens no chat", t.mensagens], ["Pessoas que conversaram", t.pessoas]];
+  $("#estat-numeros").replaceChildren(...numeros.map(([rotulo, valor]) => {
+    const d = el("div", "estat__numero");
+    d.append(el("dt", null, rotulo), el("dd", null, numero.format(valor)));
+    return d;
+  }));
+  $("#estat-desde").textContent = estat.desde
+    ? `O bot conta os comandos desde ${dia_curto.format(data_de(estat.desde))} e as mensagens desde a versão 0.41. Dias antes disso aparecem zerados.`
+    : "O bot ainda não contou nada neste canal. Os números aparecem conforme o chat usa os comandos.";
+  $("#estat-tabela").replaceChildren(...[...estat.dias].reverse().map((d) => {
+    const tr = el("tr");
+    tr.append(el("td", null, dia_longo.format(data_de(d.dia))), el("td", null, numero.format(d.usos)), el("td", null, numero.format(d.mensagens)));
+    return tr;
+  }));
+  ranking($("#estat-comandos"), estat.comandos.map(([n, v]) => [`%${n}`, v]), NOMES_MEDIDA.usos.map((x) => x.replace("comando", "uso")), "Nenhum comando usado nesse período.");
+  ranking($("#estat-chat"), estat.chat, NOMES_MEDIDA.mensagens, "Ninguém conversou nesse período (as mensagens são contadas desde a versão 0.41).");
+  desenhar_grafico();
+}
+
+function ranking(lista, itens, nomes, vazio_texto) {
+  if (!itens.length) return lista.replaceChildren(el("li", "placar__vazio", vazio_texto));
+  const maior = itens[0][1] || 1;
+  lista.replaceChildren(...itens.map(([nome, valor]) => {
+    const li = el("li", "estat__item");
+    const barra = el("span", "estat__trilho");
+    const cheio = el("span", "estat__cheio");
+    cheio.style.inlineSize = `${Math.max(2, (valor / maior) * 100)}%`;
+    barra.append(cheio);
+    li.append(el("span", "estat__nome", nome), el("span", "estat__valor", plural(valor, nomes)), barra);
+    return li;
+  }));
+}
+
+function teto(n) {
+  // um número redondo logo acima do maior valor, para a linha de referência do gráfico
+  if (n <= 5) return 5;
+  const p = 10 ** Math.floor(Math.log10(n));
+  return [1, 2, 2.5, 5, 10].map((m) => m * p).find((v) => v >= n);
+}
+
+function desenhar_grafico() {
+  const caixa = $("#estat-grafico");
+  const dias = estat.dias;
+  const nomes = NOMES_MEDIDA[medida];
+  const maior = Math.max(0, ...dias.map((d) => d[medida]));
+  $("#estat-grafico-titulo").textContent = medida === "usos" ? "Comandos por dia" : "Mensagens por dia";
+  if (!maior) {
+    caixa.replaceChildren(el("p", "aviso", `Nenhum registro de ${nomes[1]} nesse período.`));
+    return;
+  }
+  const topo = teto(maior);
+  const area = el("div", "estat__area");
+  area.style.setProperty("--colunas", String(dias.length));
+  const guia = el("span", "estat__guia", numero.format(topo));
+  const dica = el("div", "estat__dica");
+  dica.setAttribute("aria-hidden", "true");  // a coluna já diz o mesmo para leitores de tela
+  dica.hidden = true;
+  const barras = el("div", "estat__barras");
+  for (const d of dias) {
+    const col = el("div", "estat__coluna");
+    col.tabIndex = 0;
+    const texto = `${dia_longo.format(data_de(d.dia))}: ${plural(d[medida], nomes)}`;
+    col.setAttribute("aria-label", texto);
+    const barra = el("span", "estat__barra");
+    barra.style.blockSize = d[medida] ? `max(2px, ${(d[medida] / topo) * 100}%)` : "0";
+    col.append(barra);
+    const mostrar = () => {
+      dica.textContent = texto;
+      dica.hidden = false;
+      const c = col.getBoundingClientRect();
+      const a = area.getBoundingClientRect();
+      const meio = c.left - a.left + c.width / 2;
+      dica.style.insetInlineStart = `${Math.min(Math.max(meio, 80), a.width - 80)}px`;
+    };
+    const esconder = () => { dica.hidden = true; };
+    col.addEventListener("pointerenter", mostrar);
+    col.addEventListener("focus", mostrar);
+    col.addEventListener("pointerleave", esconder);
+    col.addEventListener("blur", esconder);
+    barras.append(col);
+  }
+  const eixo = el("div", "estat__eixo");
+  const marcas = [0, Math.floor((dias.length - 1) / 2), dias.length - 1];
+  for (const i of [...new Set(marcas)]) eixo.append(el("span", null, dia_curto.format(data_de(dias[i].dia))));
+  area.setAttribute("role", "group");
+  area.setAttribute("aria-label", `${$("#estat-grafico-titulo").textContent}, de ${dia_curto.format(data_de(dias[0].dia))} a ${dia_curto.format(data_de(dias[dias.length - 1].dia))}. Maior valor: ${plural(maior, nomes)}.`);
+  area.append(guia, barras, dica);
+  caixa.replaceChildren(area, eixo);
+}
 
 // ---------- sugestões (só o dono do bot) ----------
 const quando = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });

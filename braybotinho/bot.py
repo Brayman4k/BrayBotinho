@@ -292,6 +292,9 @@ class BrayBotinho(Bot):
         self._last_use[(channel.id, ctx.command.name)] = asyncio.get_running_loop().time()
         usage.record(channel.id, ctx.command.name)
 
+    def _channel_ids(self) -> set[str]:
+        return {str(channel.id) for channel in self.channels.values()}
+
     def is_channel_mod(self, ctx: Context) -> bool:
         author = ctx.author
         return bool(getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False) or author.name == config.dev)
@@ -486,6 +489,8 @@ class BrayBotinho(Bot):
         self.remember_chatter(payload)
         broadcaster_id = str(payload.broadcaster.id)
         self._chat_lines[broadcaster_id] = self._chat_lines.get(broadcaster_id, 0) + 1
+        if broadcaster_id in self._channel_ids():
+            usage.record_message(broadcaster_id, str(payload.chatter.id), payload.chatter.name or "")
         if not self.is_online(message):
             return None
         # Remove os caracteres invisíveis que clientes de chat usam para burlar "mensagem repetida"

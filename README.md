@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.41.0 (12/12/2026): estatísticas do canal no painel
+
+- Página **Estatísticas** no painel, com os números de 7, 30 ou 90 dias: comandos usados, mensagens no chat e quantas pessoas conversaram; um gráfico por dia (de comandos ou de mensagens, com os valores ao passar o mouse e uma tabela para quem prefere); os 10 comandos mais usados e as 10 pessoas que mais conversaram.
+- O bot passa a contar as mensagens do chat por pessoa e por dia em cada canal (só a quantidade, não o texto), gravadas em lote junto com o resto da atividade. Os comandos já eram contados desde a v0.38.0.
+
 ### v0.40.0 (11/12/2026): mensagens automáticas e menu no painel
 
 - **Mensagens automáticas:** até 10 por canal, criadas no painel. O bot manda cada uma a cada 5 minutos a 2 horas, mas só se o chat teve um mínimo de mensagens desde a última vez (5 por padrão) e, se o streamer quiser, só com a live no ar. Sai no máximo uma por canal por vez, e nada sai com o bot pausado. Cada mensagem tem um interruptor para pausar sem apagar e aceita `{canal}` e `{aleatorio}`.

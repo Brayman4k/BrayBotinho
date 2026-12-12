@@ -23,6 +23,7 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - POST /painel/api/personalizado/apagar  {"nome": str}
 - POST /painel/api/automatica  {"id"?, "mensagem", "intervalo", "linhas", "so_ao_vivo", "ativa"}: cria ou muda uma mensagem automática
 - POST /painel/api/automatica/apagar  {"id": int}
+- GET  /painel/api/estatisticas  ?dias=7|30|90: uso dos comandos e do chat no canal
 - GET  /painel/api/sugestoes   ?todas=1: sugestões e bugs enviados no chat (só o dono do bot)
 - POST /painel/api/sugestao    {"id": int, "lida": bool}: marca uma sugestão como lida (só o dono do bot)
 """
@@ -41,7 +42,7 @@ from braybotinho import config, logger
 from braybotinho.bot import FIXED_CATEGORIES, MIN_FOLLOWERS
 from braybotinho.cogs.canal import PAINEL_SCOPES, BITS_PERIOD_NAMES, NotAuthorized, top_bits, top_gifters
 from braybotinho.cogs.extras import parse_mc_server
-from braybotinho.ext.usage import usage
+from braybotinho.ext.usage import channel_stats, usage
 from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
 from braybotinho.models.timer import INTERVALS, MAX_LINES, MAX_MESSAGE as TIMER_MAX_MESSAGE, MAX_PER_CHANNEL as TIMER_MAX, timers
 from braybotinho.models.suggestion import list_suggestions, mark_suggestion
@@ -98,6 +99,7 @@ class Painel:
             web.post("/painel/api/personalizado/apagar", self.apagar_personalizado),
             web.post("/painel/api/automatica", self.automatica),
             web.post("/painel/api/automatica/apagar", self.apagar_automatica),
+            web.get("/painel/api/estatisticas", self.estatisticas),
             web.get("/painel/api/sugestoes", self.sugestoes),
             web.post("/painel/api/sugestao", self.sugestao),
         ])
@@ -435,6 +437,21 @@ class Painel:
         if not await asyncio.to_thread(timers.delete, channel.id, id):
             raise web.HTTPNotFound()
         return web.json_response({"ok": True})
+
+    async def estatisticas(self, request: web.Request) -> web.Response:
+        data = self.session(request)
+        channel = data and self.channel_of(data)
+        if not channel:
+            raise web.HTTPUnauthorized()
+        try:
+            days = int(request.query.get("dias", 7))
+        except ValueError:
+            raise web.HTTPBadRequest()
+        if days not in (7, 30, 90):
+            raise web.HTTPBadRequest()
+        await asyncio.to_thread(usage.flush)  # o que ainda está em memória entra na conta
+        stats = await asyncio.to_thread(channel_stats, channel.id, days, usage.today())
+        return web.json_response(stats)
 
     async def sugestoes(self, request: web.Request) -> web.Response:
         data = self.session(request)

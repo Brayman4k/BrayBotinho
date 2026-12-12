@@ -60,6 +60,7 @@
     <nav class="painel__menu" aria-label="Seções do painel">
       <ul class="painel__menu-lista">
         <li><a href="#canal" data-vista="canal">Canal</a></li>
+        <li data-precisa="canal" hidden><a href="#estatisticas" data-vista="estatisticas">Estatísticas</a></li>
         <li data-precisa="canal"><a href="#comandos" data-vista="comandos">Comandos</a></li>
         <li data-precisa="canal"><a href="#personalizados" data-vista="personalizados">Personalizados</a></li>
         <li data-precisa="canal"><a href="#automaticas" data-vista="automaticas">Mensagens automáticas</a></li>
@@ -110,6 +111,40 @@
           <p class="aviso" id="mc-status" role="status"></p>
         </form>
       </section>
+      </div>
+      <div class="painel__vista" data-vista="estatisticas" hidden>
+        <section class="painel__bloco diecut" aria-labelledby="estat-titulo">
+          <h2 id="estat-titulo">Estatísticas do canal</h2>
+          <div class="chips" role="group" aria-label="Período">
+            <button class="chip" type="button" data-dias="7" aria-pressed="true">7 dias</button>
+            <button class="chip" type="button" data-dias="30" aria-pressed="false">30 dias</button>
+            <button class="chip" type="button" data-dias="90" aria-pressed="false">90 dias</button>
+          </div>
+          <dl class="estat__numeros" id="estat-numeros"></dl>
+          <div class="painel__grupo">
+            <div class="estat__cabeca">
+              <h3 id="estat-grafico-titulo">Por dia</h3>
+              <div class="chips" role="group" aria-label="O que mostrar no gráfico">
+                <button class="chip" type="button" data-medida="usos" aria-pressed="true">Comandos</button>
+                <button class="chip" type="button" data-medida="mensagens" aria-pressed="false">Mensagens</button>
+              </div>
+            </div>
+            <div class="estat__grafico" id="estat-grafico"></div>
+            <details class="estat__tabela">
+              <summary>Ver em tabela</summary>
+              <table><thead><tr><th scope="col">Dia</th><th scope="col">Comandos</th><th scope="col">Mensagens</th></tr></thead><tbody id="estat-tabela"></tbody></table>
+            </details>
+          </div>
+          <p class="aviso" id="estat-desde"></p>
+        </section>
+        <section class="painel__bloco diecut" aria-labelledby="estat-cmd-titulo">
+          <h2 id="estat-cmd-titulo">Comandos mais usados</h2>
+          <ol class="estat__ranking" id="estat-comandos"></ol>
+        </section>
+        <section class="painel__bloco diecut" aria-labelledby="estat-chat-titulo">
+          <h2 id="estat-chat-titulo">Quem mais conversou</h2>
+          <ol class="estat__ranking" id="estat-chat"></ol>
+        </section>
       </div>
       <div class="painel__vista" data-vista="comandos" hidden>
       <section class="painel__bloco diecut" id="bloco-comandos" aria-labelledby="comandos-titulo" hidden>
