@@ -115,6 +115,9 @@
       <div class="painel__vista" data-vista="estatisticas" hidden>
         <section class="painel__bloco diecut" aria-labelledby="estat-titulo">
           <h2 id="estat-titulo">Estatísticas do canal</h2>
+          <label class="pers__campo estat__canal" id="estat-canal-campo" hidden>Canal
+            <select id="estat-canal"></select>
+          </label>
           <div class="chips" role="group" aria-label="Período">
             <button class="chip" type="button" data-dias="7" aria-pressed="true">7 dias</button>
             <button class="chip" type="button" data-dias="30" aria-pressed="false">30 dias</button>
@@ -136,6 +139,10 @@
             </details>
           </div>
           <p class="aviso" id="estat-desde"></p>
+        </section>
+        <section class="painel__bloco diecut" aria-labelledby="estat-canais-titulo" id="bloco-por-canal" hidden>
+          <h2 id="estat-canais-titulo">Por canal</h2>
+          <ol class="estat__ranking" id="estat-por-canal"></ol>
         </section>
         <section class="painel__bloco diecut" aria-labelledby="estat-cmd-titulo">
           <h2 id="estat-cmd-titulo">Comandos mais usados</h2>

@@ -96,7 +96,9 @@ function mostrar_vista(rolar) {
   }
 }
 function atualizar_menu() {
-  for (const li of document.querySelectorAll('.painel__menu [data-precisa="canal"]')) li.hidden = !eu.canal;
+  for (const li of document.querySelectorAll('.painel__menu [data-precisa="canal"]')) {
+    li.hidden = !eu.canal && !(eu.dono && li.querySelector('[data-vista="estatisticas"]'));
+  }
   mostrar_vista(false);
 }
 window.addEventListener("hashchange", () => mostrar_vista(true));
@@ -753,6 +755,8 @@ $("#auto-form").addEventListener("submit", async (e) => {
 // ---------- estatísticas ----------
 let estat = null;
 let medida = "usos";
+let dias_estat = 7;
+let canal_estat = "";  // "" = o próprio canal; o dono pode escolher outro ou "todos"
 const dia_curto = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
 const dia_longo = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
 const data_de = (iso) => new Date(`${iso}T12:00:00Z`);
@@ -760,21 +764,25 @@ const NOMES_MEDIDA = { usos: ["comando", "comandos"], mensagens: ["mensagem", "m
 const plural = (n, [um, varios]) => `${numero.format(n)} ${n === 1 ? um : varios}`;
 
 for (const b of document.querySelectorAll("[data-dias]")) b.addEventListener("click", () => carregar_estat(Number(b.dataset.dias)));
+$("#estat-canal").addEventListener("change", (e) => { canal_estat = e.target.value; carregar_estat(dias_estat); });
 for (const b of document.querySelectorAll("[data-medida]")) {
   b.addEventListener("click", () => {
     medida = b.dataset.medida;
     for (const o of document.querySelectorAll("[data-medida]")) o.setAttribute("aria-pressed", String(o === b));
-    if (estat) desenhar_grafico();
+    if (estat) { desenhar_grafico(); desenhar_por_canal(); }
   });
 }
 
 async function carregar_estat(dias) {
+  dias_estat = dias;
   for (const b of document.querySelectorAll("[data-dias]")) b.setAttribute("aria-pressed", String(Number(b.dataset.dias) === dias));
   $("#estat-grafico").replaceChildren(el("p", "aviso", "Carregando…"));
   try {
-    const r = await fetch(`/painel/api/estatisticas?dias=${dias}`, { cache: "no-store", credentials: "same-origin" });
+    const canal = canal_estat ? `&canal=${encodeURIComponent(canal_estat)}` : "";
+    const r = await fetch(`/painel/api/estatisticas?dias=${dias}${canal}`, { cache: "no-store", credentials: "same-origin" });
     if (!r.ok) throw new Error(r.status);
     estat = await r.json();
+    if (estat.canais) opcoes_canal();
   } catch {
     $("#estat-grafico").replaceChildren(el("p", "aviso", "Não consegui carregar as estatísticas agora. Tente de novo daqui a pouco."));
     return;
@@ -797,6 +805,37 @@ async function carregar_estat(dias) {
   ranking($("#estat-comandos"), estat.comandos.map(([n, v]) => [`%${n}`, v]), NOMES_MEDIDA.usos.map((x) => x.replace("comando", "uso")), "Nenhum comando usado nesse período.");
   ranking($("#estat-chat"), estat.chat, NOMES_MEDIDA.mensagens, "Ninguém conversou nesse período (as mensagens são contadas desde a versão 0.41).");
   desenhar_grafico();
+  desenhar_por_canal();
+}
+
+function opcoes_canal() {
+  // só o dono do bot recebe a lista de canais
+  const sel = $("#estat-canal");
+  const proprio = eu.canal ? String(eu.id) : null;
+  const opcoes = [];
+  if (proprio) opcoes.push(["", "Meu canal"]);
+  opcoes.push(["todos", "Todos os canais"]);
+  for (const [id, nome] of estat.canais) if (id !== proprio) opcoes.push([id, nome]);
+  sel.replaceChildren(...opcoes.map(([valor, rotulo]) => {
+    const o = el("option", null, rotulo);
+    o.value = valor;
+    return o;
+  }));
+  sel.value = canal_estat || (proprio ? "" : "todos");
+  $("#estat-canal-campo").hidden = false;
+  const nome = estat.canal === "todos" ? null : (estat.canais.find(([id]) => id === estat.canal) || [])[1];
+  $("#estat-titulo").textContent = estat.canal === "todos" ? "Estatísticas de todos os canais"
+    : nome && estat.canal !== proprio ? `Estatísticas de ${nome}` : "Estatísticas do canal";
+}
+
+function desenhar_por_canal() {
+  const bloco = $("#bloco-por-canal");
+  bloco.hidden = !estat.por_canal;
+  if (!estat.por_canal) return;
+  const i = medida === "usos" ? 1 : 2;
+  const itens = estat.por_canal.map((c) => [c[0], c[i]]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  $("#estat-canais-titulo").textContent = medida === "usos" ? "Comandos por canal" : "Mensagens por canal";
+  ranking($("#estat-por-canal"), itens, medida === "usos" ? ["uso", "usos"] : NOMES_MEDIDA.mensagens, "Nenhum canal teve registros nesse período.");
 }
 
 function ranking(lista, itens, nomes, vazio_texto) {

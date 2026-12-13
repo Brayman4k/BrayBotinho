@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.42.0 (13/12/2026): estatísticas por canal para o dono do bot
+
+- Na página **Estatísticas** do painel, o dono do bot ganha um filtro de canal: o próprio canal, **todos os canais** somados ou qualquer canal onde o bot está. Com "Todos os canais", aparece também o gráfico **por canal**, com os canais em ordem de comandos usados ou de mensagens no chat (segue a escolha do gráfico por dia).
+- Cada streamer continua vendo só o próprio canal: o servidor recusa pedidos de outros canais de quem não é o dono.
+
 ### v0.41.0 (12/12/2026): estatísticas do canal no painel
 
 - Página **Estatísticas** no painel, com os números de 7, 30 ou 90 dias: comandos usados, mensagens no chat e quantas pessoas conversaram; um gráfico por dia (de comandos ou de mensagens, com os valores ao passar o mouse e uma tabela para quem prefere); os 10 comandos mais usados e as 10 pessoas que mais conversaram.

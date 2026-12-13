@@ -94,40 +94,50 @@ class CommandUsage:
             raise
 
 
-def channel_stats(channel_id: str, days: int, today: str) -> dict:
-    """Uso dos comandos e do chat de um canal nos últimos `days` dias (contando hoje), para o painel."""
+def channel_stats(channel_id: str | None, days: int, today: str) -> dict:
+    """Uso dos comandos e do chat nos últimos `days` dias (contando hoje), para o painel.
+
+    `channel_id=None` soma todos os canais e inclui `por_canal` (só o dono do bot vê)."""
     from datetime import date, timedelta
 
     last = date.fromisoformat(today)
     first = (last - timedelta(days=days - 1)).isoformat()
-    channel_id = str(channel_id)
+    where, args = ("channel_id = ? AND ", (str(channel_id),)) if channel_id is not None else ("", ())
     uses = {row["day"]: row["n"] for row in db.fetchall(
-        "SELECT day, SUM(count) AS n FROM command_usage WHERE channel_id = ? AND day >= ? GROUP BY day", (channel_id, first))}
-    messages = {row["day"]: (row["n"], row["people"]) for row in db.fetchall(
-        "SELECT day, SUM(count) AS n, COUNT(*) AS people FROM chat_messages WHERE channel_id = ? AND day >= ? GROUP BY day",
-        (channel_id, first))}
+        f"SELECT day, SUM(count) AS n FROM command_usage WHERE {where}day >= ? GROUP BY day", (*args, first))}
+    messages = {row["day"]: row["n"] for row in db.fetchall(
+        f"SELECT day, SUM(count) AS n FROM chat_messages WHERE {where}day >= ? GROUP BY day", (*args, first))}
     series = []
     for offset in range(days):
         day = (last - timedelta(days=days - 1 - offset)).isoformat()
-        series.append({"dia": day, "usos": uses.get(day, 0), "mensagens": messages.get(day, (0, 0))[0]})
+        series.append({"dia": day, "usos": uses.get(day, 0), "mensagens": messages.get(day, 0)})
     commands = [(row["command"], row["n"]) for row in db.fetchall(
-        "SELECT command, SUM(count) AS n FROM command_usage WHERE channel_id = ? AND day >= ? "
-        "GROUP BY command ORDER BY n DESC, command LIMIT 10", (channel_id, first))]
+        f"SELECT command, SUM(count) AS n FROM command_usage WHERE {where}day >= ? "
+        "GROUP BY command ORDER BY n DESC, command LIMIT 10", (*args, first))]
     chatters = [(row["name"], row["n"]) for row in db.fetchall(
-        "SELECT MAX(name) AS name, SUM(count) AS n FROM chat_messages WHERE channel_id = ? AND day >= ? "
-        "GROUP BY user_id ORDER BY n DESC, name LIMIT 10", (channel_id, first))]
+        f"SELECT MAX(name) AS name, SUM(count) AS n FROM chat_messages WHERE {where}day >= ? "
+        "GROUP BY user_id ORDER BY n DESC, name LIMIT 10", (*args, first))]
     people = db.fetchone(
-        "SELECT COUNT(DISTINCT user_id) AS n FROM chat_messages WHERE channel_id = ? AND day >= ?", (channel_id, first))["n"]
+        f"SELECT COUNT(DISTINCT user_id) AS n FROM chat_messages WHERE {where}day >= ?", (*args, first))["n"]
+    since_where = "WHERE channel_id = ?" if channel_id is not None else ""
     since = db.fetchone(
-        "SELECT MIN(day) AS d FROM (SELECT MIN(day) AS day FROM command_usage WHERE channel_id = ? "
-        "UNION ALL SELECT MIN(day) FROM chat_messages WHERE channel_id = ?)", (channel_id, channel_id))["d"]
-    return {
+        f"SELECT MIN(day) AS d FROM (SELECT MIN(day) AS day FROM command_usage {since_where} "
+        f"UNION ALL SELECT MIN(day) FROM chat_messages {since_where})", args * 2)["d"]
+    result = {
         "dias": series,
         "comandos": commands,
         "chat": chatters,
         "totais": {"usos": sum(d["usos"] for d in series), "mensagens": sum(d["mensagens"] for d in series), "pessoas": people},
         "desde": since,
     }
+    if channel_id is None:
+        per_channel: dict[str, dict] = {}
+        for row in db.fetchall("SELECT channel_id, SUM(count) AS n FROM command_usage WHERE day >= ? GROUP BY channel_id", (first,)):
+            per_channel.setdefault(row["channel_id"], {"usos": 0, "mensagens": 0})["usos"] = row["n"]
+        for row in db.fetchall("SELECT channel_id, SUM(count) AS n FROM chat_messages WHERE day >= ? GROUP BY channel_id", (first,)):
+            per_channel.setdefault(row["channel_id"], {"usos": 0, "mensagens": 0})["mensagens"] = row["n"]
+        result["por_canal"] = per_channel
+    return result
 
 
 usage = CommandUsage()

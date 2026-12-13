@@ -23,7 +23,7 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - POST /painel/api/personalizado/apagar  {"nome": str}
 - POST /painel/api/automatica  {"id"?, "mensagem", "intervalo", "linhas", "so_ao_vivo", "ativa"}: cria ou muda uma mensagem automática
 - POST /painel/api/automatica/apagar  {"id": int}
-- GET  /painel/api/estatisticas  ?dias=7|30|90: uso dos comandos e do chat no canal
+- GET  /painel/api/estatisticas  ?dias=7|30|90[&canal=<id>|todos]: uso dos comandos e do chat (outros canais e o total: só o dono do bot)
 - GET  /painel/api/sugestoes   ?todas=1: sugestões e bugs enviados no chat (só o dono do bot)
 - POST /painel/api/sugestao    {"id": int, "lida": bool}: marca uma sugestão como lida (só o dono do bot)
 """
@@ -440,17 +440,43 @@ class Painel:
 
     async def estatisticas(self, request: web.Request) -> web.Response:
         data = self.session(request)
-        channel = data and self.channel_of(data)
-        if not channel:
+        if not data:
             raise web.HTTPUnauthorized()
+        owner = self.is_owner(data)
+        channel = self.channel_of(data)
         try:
             days = int(request.query.get("dias", 7))
         except ValueError:
             raise web.HTTPBadRequest()
         if days not in (7, 30, 90):
             raise web.HTTPBadRequest()
+        wanted = request.query.get("canal", "")
+        if wanted and not owner:
+            raise web.HTTPForbidden()  # cada streamer vê só o próprio canal
+        names = {str(c.id): c.name for c in self.bot.channels.values()}
+        if wanted == "todos":
+            target = None
+        elif wanted:
+            if wanted not in names:
+                raise web.HTTPNotFound()
+            target = wanted
+        elif channel:
+            target = str(channel.id)
+        elif owner:
+            target = None
+        else:
+            raise web.HTTPUnauthorized()
         await asyncio.to_thread(usage.flush)  # o que ainda está em memória entra na conta
-        stats = await asyncio.to_thread(channel_stats, channel.id, days, usage.today())
+        stats = await asyncio.to_thread(channel_stats, target, days, usage.today())
+        stats["canal"] = target or "todos"
+        if owner:
+            stats["canais"] = sorted(([cid, name] for cid, name in names.items()), key=lambda c: c[1].lower())
+            if "por_canal" in stats:
+                stats["por_canal"] = sorted(
+                    ([names.get(cid, f"canal {cid}"), v["usos"], v["mensagens"]] for cid, v in stats["por_canal"].items()),
+                    key=lambda c: (-c[1], c[0]))
+        else:
+            stats.pop("por_canal", None)
         return web.json_response(stats)
 
     async def sugestoes(self, request: web.Request) -> web.Response:

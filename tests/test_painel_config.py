@@ -201,7 +201,28 @@ async def test_channel_stats(bot, painel):
     assert stats["totais"] == {"usos": 3, "mensagens": 4, "pessoas": 2} and stats["desde"] == "2020-01-01"
     logged(painel)
     d = await (await painel.get("/painel/api/estatisticas?dias=30")).json()
-    assert len(d["dias"]) == 30 and set(d) == {"dias", "comandos", "chat", "totais", "desde"}
+    assert len(d["dias"]) == 30 and set(d) == {"dias", "comandos", "chat", "totais", "desde", "canal"}
     assert (await painel.get("/painel/api/estatisticas?dias=5")).status == 400
     logged(painel, user_id="999", login="semcanal")
     assert (await painel.get("/painel/api/estatisticas")).status == 401
+
+
+async def test_stats_by_channel_only_for_the_owner(bot, painel):
+    from braybotinho.ext.usage import usage
+
+    usage.record("777", "cookie")
+    usage.record_message("777", "5", "caio")
+    logged(painel)
+    d = await (await painel.get("/painel/api/estatisticas")).json()
+    assert d["canal"] == "777" and "canais" not in d and "por_canal" not in d
+    assert (await painel.get("/painel/api/estatisticas?canal=todos")).status == 403
+    assert (await painel.get("/painel/api/estatisticas?canal=777")).status == 403
+    logged(painel, user_id="46", login="dev")
+    d = await (await painel.get("/painel/api/estatisticas?canal=777")).json()
+    assert d["canal"] == "777" and ["777", "bia"] in d["canais"] and "por_canal" not in d
+    assert d["totais"]["usos"] >= 1 and ["caio", 1] in d["chat"]
+    d = await (await painel.get("/painel/api/estatisticas?canal=todos")).json()
+    bia = next(c for c in d["por_canal"] if c[0] == "bia")
+    assert d["canal"] == "todos" and bia[1] >= 1 and bia[2] >= 1
+    assert d["totais"]["usos"] >= bia[1]
+    assert (await painel.get("/painel/api/estatisticas?canal=123456")).status == 404
