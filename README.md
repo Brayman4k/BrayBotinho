@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.44.0 (14/12/2026): %promo com o link curto do site de ofertas
+
+- O `%promo` passa a mostrar o link curto do site de ofertas do Promo 4K (ofertas.braybotinho.com.br), que leva direto à loja. Assim dá para saber quantas pessoas da live abriram a oferta.
+- Enquanto o site de ofertas não estiver ligado, o `%promo` continua mostrando o link do post no canal, como antes.
+
 ### v0.43.0 (14/12/2026): %promo mostra a oferta do canal de promoções
 
 - Novo comando `%promo`: responde com a oferta de tecnologia e games mais recente do canal de promoções, com o título, o preço (quando tem) e os links. Se não houver oferta recente, convida para o canal.

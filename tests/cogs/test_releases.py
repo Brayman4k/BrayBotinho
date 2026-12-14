@@ -99,3 +99,15 @@ async def test_promo_without_offer_or_url(bot, http, monkeypatch):
     assert await run(bot, "promo", channel=config.dev) == ["ofertas de tecnologia e games com link de afiliado: https://t.me/canal"]
     monkeypatch.setattr(config, "promo_channel_url", "")
     assert await run(bot, "promo", channel=config.dev) == []
+
+
+async def test_promo_usa_o_link_curto_quando_vem(bot, http, monkeypatch):
+    from braybotinho import config
+    from braybotinho.services.promo import Promo
+
+    monkeypatch.setattr(bot.get_command("promo").component, "promo_api", Promo("http://promo.test"))
+    http.add("promo.test/oferta-atual", {**OFFER, "link": "https://ofertas.braybotinho.com.br/o/x7k2pw"})
+    assert await run(bot, "promo", channel=config.dev) == [
+        "🔥 SSD 1TB por R$ 1.299,90: https://ofertas.braybotinho.com.br/o/x7k2pw | mais ofertas: https://t.me/canal"]
+    http.add("promo.test/oferta-atual", {**OFFER, "link": None})
+    assert (await run(bot, "promo", channel=config.dev))[0].endswith("https://t.me/c/1/2 | mais ofertas: https://t.me/canal")

@@ -232,7 +232,9 @@ class Releases(Cog):
             return await ctx.reply(f"ofertas de tecnologia e games com link de afiliado: {channel_url}")
         price = f" por R$ {offer['preco']}" if offer.get("preco") else ""
         more = offer.get("canal_url") or channel_url
-        return await ctx.reply(f"🔥 {offer['titulo']}{price}: {offer['post_url']} | mais ofertas: {more}")
+        # link curto do site de ofertas (conta o clique da live); sem ele, o post do canal
+        link = offer.get("link") or offer["post_url"]
+        return await ctx.reply(f"🔥 {offer['titulo']}{price}: {link} | mais ofertas: {more}")
 
 
     @staticmethod
