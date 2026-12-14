@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.42.0")
+    version = (os.environ.get("VERSION") or "0.43.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -44,6 +44,10 @@ class Config:
     # Sem site, os links ficam vazios e os comandos respondem sem eles
     doc_url = (os.environ.get("DOC_URL") or (f"{site_url.rstrip('/')}/comandos" if site_url else ""))
     invite_url = (os.environ.get("INVITE_URL") or (site_url if site_url else ""))
+
+    # %promo (só no canal do dono): endereço do bot de promoções e convite do canal de ofertas
+    promo_url = (os.environ.get("PROMO_URL") or "").strip()
+    promo_channel_url = (os.environ.get("PROMO_CHANNEL_URL") or "").strip()
 
     bugsnag_key = (os.environ.get("BUGSNAG_KEY") or "")
     currency_key = (os.environ.get("CURRENCY_KEY") or "")

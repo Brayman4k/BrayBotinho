@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.43.0 (14/12/2026): %promo mostra a oferta do canal de promoções
+
+- Novo comando `%promo`: responde com a oferta de tecnologia e games mais recente do canal de promoções, com o título, o preço (quando tem) e os links. Se não houver oferta recente, convida para o canal.
+- Funciona só no canal do dono do bot; nos outros canais, o bot não responde nada. Ele também fica quieto se o dono ainda não configurou o canal de promoções.
+- Nada muda para os outros comandos.
+
 ### v0.42.0 (13/12/2026): estatísticas por canal para o dono do bot
 
 - Na página **Estatísticas** do painel, o dono do bot ganha um filtro de canal: o próprio canal, **todos os canais** somados ou qualquer canal onde o bot está. Com "Todos os canais", aparece também o gráfico **por canal**, com os canais em ordem de comandos usados ou de mensagens no chat (segue a escolha do gráfico por dia).

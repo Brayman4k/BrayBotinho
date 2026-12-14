@@ -68,3 +68,34 @@ def test_fortnite_ids_stay_the_same_between_days():
     a = simplify({"bundle": {"name": "P"}, "cars": [{"id": "Car_B"}, {"id": "Car_A"}], "offerId": "v2:/1"})
     b = simplify({"bundle": {"name": "P"}, "cars": [{"id": "Car_A"}, {"id": "Car_B"}], "offerId": "v2:/2"})
     assert a["id"] == b["id"] and a["id"].startswith("pacote:")
+
+
+OFFER = {"titulo": "SSD 1TB", "preco": "1.299,90", "post_url": "https://t.me/c/1/2", "canal_url": "https://t.me/canal"}
+
+
+async def test_promo_only_in_owner_channel(bot, http, monkeypatch):
+    from braybotinho import config
+    from braybotinho.services.promo import Promo
+
+    http.add("promo.test/oferta-atual", OFFER)
+    monkeypatch.setattr(bot.get_command("promo").component, "promo_api", Promo("http://promo.test"))
+    assert await run(bot, "promo", channel="outro") == []
+    assert await run(bot, "promo", channel=config.dev) == [
+        "🔥 SSD 1TB por R$ 1.299,90: https://t.me/c/1/2 | mais ofertas: https://t.me/canal"]
+    http.add("promo.test/oferta-atual", {**OFFER, "preco": None})
+    assert (await run(bot, "promo", channel=config.dev))[0] == "🔥 SSD 1TB: https://t.me/c/1/2 | mais ofertas: https://t.me/canal"
+
+
+async def test_promo_without_offer_or_url(bot, http, monkeypatch):
+    from braybotinho import config
+    from braybotinho.services.promo import Promo
+
+    cog = bot.get_command("promo").component
+    http.add("promo.test/oferta-atual", "", status=204)
+    monkeypatch.setattr(cog, "promo_api", Promo("http://promo.test"))
+    monkeypatch.setattr(config, "promo_channel_url", "https://t.me/canal")
+    assert await run(bot, "promo", channel=config.dev) == ["ofertas de tecnologia e games com link de afiliado: https://t.me/canal"]
+    monkeypatch.setattr(cog, "promo_api", None)  # PROMO_URL vazio: só o convite
+    assert await run(bot, "promo", channel=config.dev) == ["ofertas de tecnologia e games com link de afiliado: https://t.me/canal"]
+    monkeypatch.setattr(config, "promo_channel_url", "")
+    assert await run(bot, "promo", channel=config.dev) == []

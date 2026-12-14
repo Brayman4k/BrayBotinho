@@ -125,3 +125,38 @@ def test_flag():
     from braybotinho.services.paises import flag
 
     assert flag("JP") == "🇯🇵" and flag("br") == "🇧🇷" and flag("") == ""
+
+
+async def test_promo_current_200(http):
+    from braybotinho.services.promo import Promo
+
+    offer = {"titulo": "SSD 1TB", "preco": "299,90", "post_url": "https://t.me/c/1/2", "canal_url": "https://t.me/canal"}
+    http.add("promo.test/oferta-atual", offer)
+    promo = Promo("http://promo.test/")
+    try:
+        assert await promo.current() == offer
+        assert http.calls[-1].url == "http://promo.test/oferta-atual"
+    finally:
+        await promo.close()
+
+
+async def test_promo_current_204_none(http):
+    from braybotinho.services.promo import Promo
+
+    http.add("promo.test/oferta-atual", "", status=204)
+    promo = Promo("http://promo.test")
+    try:
+        assert await promo.current() is None
+    finally:
+        await promo.close()
+
+
+async def test_promo_current_erro_de_rede_none(http):
+    from braybotinho.services.promo import Promo
+
+    http.add("promo.test/oferta-atual", {"erro": "x"}, status=500)
+    promo = Promo("http://promo.test")
+    try:
+        assert await promo.current() is None
+    finally:
+        await promo.close()

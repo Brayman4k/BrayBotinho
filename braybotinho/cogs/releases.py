@@ -12,6 +12,7 @@ from braybotinho.services.fortnite import Fortnite, vbucks
 from braybotinho.services.gamerpower import PLATFORMS, GamerPower
 from braybotinho.services.igdb import IGDB
 from braybotinho.services.mcu import MCU
+from braybotinho.services.promo import Promo
 from braybotinho.services.tmdb import TMDB
 
 NOT_CONFIGURED = "esse comando ainda não foi configurado neste bot (falta a chave da API)"
@@ -51,6 +52,7 @@ class Releases(Cog):
         self.igdb_api = IGDB(client_id=config.client_id, secret=config.secret)
         self.tmdb_api = TMDB(key=config.tmdb_key)
         self.gamerpower_api = GamerPower()
+        self.promo_api = Promo(config.promo_url) if config.promo_url else None
         self.anilist_api = AniList()
         self.mcu_api = MCU()
         self.fortnite_api = Fortnite()
@@ -60,6 +62,8 @@ class Releases(Cog):
         await self.igdb_api.close()
         await self.tmdb_api.close()
         await self.gamerpower_api.close()
+        if self.promo_api:
+            await self.promo_api.close()
         await self.anilist_api.close()
         await self.mcu_api.close()
         await self.fortnite_api.close()
@@ -213,6 +217,22 @@ class Releases(Cog):
         single_store = platform in ("steam", "epic", "gog", "itch")
         entries = " | ".join(self.free_game(game, show_store=not single_store) for game in games)
         return await ctx.reply(f"jogos de graça{where} agora: {entries} 🎁{site_link('gratis' + (f'?loja={platform}' if platform in ('steam', 'epic', 'gog', 'itch', 'celular', 'console') else ''))}")
+
+    @helper("veja a oferta de tecnologia e games mais recente do canal de promoções (só no canal do dono do bot)")
+    @cooldown(rate=1, per=30, bucket=Bucket.channel)
+    @command(aliases=["oferta", "promocao", "promoção"])
+    async def promo(self, ctx: Context) -> None:
+        if ctx.channel.name != config.dev:
+            return None
+        channel_url = config.promo_channel_url
+        offer = await self.promo_api.current() if self.promo_api else None
+        if not offer:
+            if not channel_url:
+                return None
+            return await ctx.reply(f"ofertas de tecnologia e games com link de afiliado: {channel_url}")
+        price = f" por R$ {offer['preco']}" if offer.get("preco") else ""
+        more = offer.get("canal_url") or channel_url
+        return await ctx.reply(f"🔥 {offer['titulo']}{price}: {offer['post_url']} | mais ofertas: {more}")
 
 
     @staticmethod
