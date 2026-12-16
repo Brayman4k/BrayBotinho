@@ -88,3 +88,28 @@ async def test_setvalorant_saves_the_streamer_id(bot, http, ligado):
         assert ChannelModel.get("8801").valorant_id is None
     finally:
         bot.channels.pop("valocanal", None)
+
+
+async def test_wins_and_losses_of_the_day(bot, http, ligado, monkeypatch):
+    """Só contam as competitivas desde a meia-noite de Brasília; o RR do dia é a soma do histórico."""
+    from datetime import datetime, timezone
+
+    match = lambda when, red, blue, team: {"meta": {"started_at": when, "map": {"name": "Bind"}}, "teams": {"red": red, "blue": blue},
+                                           "stats": {"team": team, "character": {"name": "Omen"}, "kills": 1, "deaths": 2, "assists": 3}}
+    http.add("v3/mmr/br/pc/dia/123", MMR)
+    http.add("v1/stored-matches/br/dia/123", {"status": 200, "data": [
+        match("2026-12-16T22:00:00Z", 13, 5, "Red"),    # 19h de Brasília: vitória
+        match("2026-12-16T20:00:00Z", 13, 11, "Blue"),  # derrota
+        match("2026-12-16T04:00:00Z", 13, 2, "Red"),    # 1h da manhã de hoje: vitória
+        match("2026-12-16T02:00:00Z", 13, 2, "Red"),    # 23h de ontem: não conta
+    ]})
+    http.add("v2/stored-mmr-history/br/pc/dia/123", {"status": 200, "data": [
+        {"date": "2026-12-16T22:00:00Z", "last_change": 21}, {"date": "2026-12-16T20:00:00Z", "last_change": -17},
+        {"date": "2026-12-16T04:00:00Z", "last_change": 19}, {"date": "2026-12-16T02:00:00Z", "last_change": 30},
+    ]})
+    extras = bot.get_command("valorant")._callback.__globals__
+    real_day_start = extras["HenrikDev"].profile.__globals__["day_start"]
+    monkeypatch.setitem(extras["HenrikDev"].profile.__globals__, "day_start",
+                        lambda tz, now=None: real_day_start(tz, datetime(2026, 12, 16, 23, 0, tzinfo=timezone.utc)))
+    [reply] = await run(bot, "valorant", riot_id="dia#123")
+    assert "| hoje: 2 vitórias e 1 derrota, +23 RR |" in reply

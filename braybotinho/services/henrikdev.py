@@ -3,14 +3,16 @@
 
 A Riot não libera a API oficial do Valorant para bots; a da HenrikDev é a que os bots de Twitch usam.
 Precisa de uma chave básica e grátis (HENRIK_KEY no .env), com limite de 30 consultas por minuto:
-cada %valorant gasta até 3 (rank, e se for preciso outra região, e a última partida), e o resultado
-fica guardado por alguns minutos.
+cada %valorant gasta 3 (rank, últimas competitivas e histórico de RR; 4 se precisar procurar outra
+região), e o resultado fica guardado por alguns minutos.
 """
 from __future__ import annotations
 
 import re
 import time
+from datetime import datetime, timezone
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 from aiohttp import ClientSession, ClientTimeout
 
@@ -18,6 +20,7 @@ __all__ = ("HenrikDev", "NotFound", "parse_riot_id", "TIERS")
 
 API = "https://api.henrikdev.xyz/valorant"
 CACHE_SECONDS = 300
+RECENT = 20  # competitivas olhadas para o placar do dia
 RIOT_ID = re.compile(r"^\s*@?(?P<name>[^#]{3,16})\s*#\s*(?P<tag>[^#\s]{3,5})\s*$")
 
 TIERS = {
@@ -36,6 +39,26 @@ def parse_riot_id(text: str) -> tuple[str, str] | None:
     return (match["name"].strip(), match["tag"].strip()) if match else None
 
 
+def parse_date(text: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat((text or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def day_start(tz: str, now: datetime | None = None) -> datetime:
+    """Meia-noite de hoje no fuso `tz`, para comparar com as datas da API (em UTC)."""
+    now = (now or datetime.now(timezone.utc)).astimezone(ZoneInfo(tz))
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def match_result(match: dict) -> str:
+    stats, teams = match.get("stats") or {}, match.get("teams") or {}
+    mine = (stats.get("team") or "").lower()
+    won, lost = teams.get(mine) or 0, teams.get("red" if mine == "blue" else "blue") or 0
+    return "vitória" if won > lost else "derrota" if won < lost else "empate"
+
+
 def tier_pt(name: str) -> str:
     """"Immortal 3" -> "Imortal 3"."""
     base, _, number = (name or "Unrated").partition(" ")
@@ -43,8 +66,9 @@ def tier_pt(name: str) -> str:
 
 
 class HenrikDev:
-    def __init__(self, key: str) -> None:
+    def __init__(self, key: str, tz: str = "America/Sao_Paulo") -> None:
         self.key = key
+        self.tz = tz
         self.session: ClientSession | None = None
         self._cache: dict[str, tuple[float, dict]] = {}
 
@@ -63,7 +87,7 @@ class HenrikDev:
                 raise LookupError(f"HenrikDev respondeu {response.status}")
         return data.get("data") or {}
 
-    async def profile(self, name: str, tag: str) -> dict:
+    async def profile(self, name: str, tag: str, *, now: datetime | None = None) -> dict:
         """Rank atual, RR, último ganho/perda, maior rank, posição no ranking e a última competitiva.
 
         Procura primeiro no servidor do Brasil; se a conta não tiver rank lá, usa a região da conta.
@@ -92,11 +116,25 @@ class HenrikDev:
             "leaderboard": (current.get("leaderboard_placement") or {}).get("rank"),
             "peak": tier_pt((peak.get("tier") or {}).get("name", "")) if peak else "",
             "match": None,
+            "today": None,
         }
         try:
-            matches = await self.get(f"v1/stored-matches/{region}/{path_id}", mode="competitive", size="1")
+            matches = await self.get(f"v1/stored-matches/{region}/{path_id}", mode="competitive", size=str(RECENT))
         except LookupError:
             matches = []
+        start = day_start(self.tz, now)
+        today = [m for m in matches if (date := parse_date((m.get("meta") or {}).get("started_at"))) and date >= start]
+        if today:
+            results = [match_result(m) for m in today]
+            rr = None
+            try:
+                history = await self.get(f"v2/stored-mmr-history/{region}/pc/{path_id}", size=str(RECENT))
+                history = history if isinstance(history, list) else history.get("history", [])
+                rr = sum(h.get("last_change") or 0 for h in history if (date := parse_date(h.get("date"))) and date >= start)
+            except LookupError:
+                pass
+            result["today"] = {"wins": results.count("vitória"), "losses": results.count("derrota"),
+                               "draws": results.count("empate"), "rr": rr}
         if matches:
             match = matches[0]
             stats, teams = match.get("stats") or {}, match.get("teams") or {}
@@ -104,7 +142,7 @@ class HenrikDev:
             other = "red" if mine == "blue" else "blue"
             won, lost = teams.get(mine), teams.get(other)
             result["match"] = {
-                "result": "vitória" if (won or 0) > (lost or 0) else "derrota" if (won or 0) < (lost or 0) else "empate",
+                "result": match_result(match),
                 "score": f"{won}-{lost}" if won is not None and lost is not None else "",
                 "agent": (stats.get("character") or {}).get("name", ""),
                 "map": ((match.get("meta") or {}).get("map") or {}).get("name", ""),

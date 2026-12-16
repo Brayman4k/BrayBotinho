@@ -29,11 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
-### v0.48.0 (16/12/2026): %valorant com o rank e a última competitiva
+### v0.48.0 (16/12/2026): %valorant com o rank, o placar do dia e a última competitiva
 
-- **%valorant nome#tag:** mostra o rank do Valorant em português (ex.: Imortal 2), o RR, quanto ganhou ou perdeu na última partida, a posição no ranking (para quem está lá), o maior rank e a última competitiva (vitória ou derrota, placar, agente, mapa e K/D/A), com o link do perfil no tracker.gg. Procura primeiro no servidor do Brasil e, se não achar, na região da conta.
+- **%valorant nome#tag:** mostra o rank do Valorant em português (ex.: Imortal 2), o RR, quanto ganhou ou perdeu na última partida, a posição no ranking (para quem está lá), o maior rank, as vitórias e derrotas do dia com o RR ganho ou perdido desde a meia-noite (horário de Brasília) e a última competitiva (vitória ou derrota, placar, agente, mapa e K/D/A), com o link do perfil no tracker.gg. Procura primeiro no servidor do Brasil e, se não achar, na região da conta.
 - **%setvalorant nome#tag:** os moderadores salvam o Riot ID do streamer; depois, `%valorant` sozinho mostra o rank dele. `%setvalorant remover` apaga.
-- **De onde vem:** a Riot não libera a API oficial do Valorant para bots, então o bot usa a API da HenrikDev (grátis, com chave `HENRIK_KEY` no `.env`, limite de 30 consultas por minuto). Cada resultado fica guardado por 5 minutos.
+- **De onde vem:** a Riot não libera a API oficial do Valorant para bots, então o bot usa a API da HenrikDev (grátis, com chave `HENRIK_KEY` no `.env`, limite de 30 consultas por minuto; cada `%valorant` gasta 3). Cada resultado fica guardado por 5 minutos.
 
 ### v0.47.0 (16/12/2026): %redflag com mais frases e sorteada a cada uso
 

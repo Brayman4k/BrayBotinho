@@ -84,7 +84,7 @@ class Extras(Cog):
         self.deezer_api = Deezer()
         self.steam_api = Steam()
         self.minecraft_api = MinecraftStatus()
-        self.valorant_api = HenrikDev(config.henrik_key)
+        self.valorant_api = HenrikDev(config.henrik_key, config.timezone)
 
     async def component_teardown(self) -> None:
         await self.valorant_api.close()
@@ -231,7 +231,7 @@ class Extras(Cog):
         channel.save()
         return await ctx.reply(f"servidor salvo: {channel.mc_server}! Agora qualquer um pode digitar {ctx.prefix}mc para ver se está online ⛏️")
 
-    @helper("veja o rank do Valorant de alguém (ou do streamer), com o RR e a última competitiva")
+    @helper("veja o rank do Valorant de alguém (ou do streamer), com o RR, as vitórias e derrotas do dia e a última competitiva")
     @usage("para usar: %valorant <nome#tag>, ou só %valorant para o Riot ID salvo no canal (%setvalorant)")
     @examples(
         ("%valorant tisora#zzz", "o rank de um jogador"),
@@ -265,6 +265,14 @@ class Extras(Cog):
         if p["leaderboard"]:
             rank += f", #{p['leaderboard']} do ranking"
         parts = [f"{p['name']}#{p['tag']} está {rank}"]
+        if t := p["today"]:
+            plural = lambda n, one, many: f"{n} {one if n == 1 else many}"
+            day = f"hoje: {plural(t['wins'], 'vitória', 'vitórias')} e {plural(t['losses'], 'derrota', 'derrotas')}"
+            if t["draws"]:
+                day += f" ({plural(t['draws'], 'empate', 'empates')})"
+            if t["rr"] is not None:
+                day += f", {t['rr']:+d} RR"
+            parts.append(day)
         if p["peak"] and p["peak"] != p["tier"] and p["peak"] != "sem rank":
             parts.append(f"maior rank: {p['peak']}")
         if m := p["match"]:
