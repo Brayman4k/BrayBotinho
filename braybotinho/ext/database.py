@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -220,6 +220,14 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     PRIMARY KEY (channel_id, user_id, day)
 );
 CREATE INDEX IF NOT EXISTS chat_messages_day ON chat_messages (channel_id, day);
+
+-- centímetros comprados na %lojinha (v0.46.0), somados ao %penis, %biceps e %boga de cada um
+CREATE TABLE IF NOT EXISTS size_bonus (
+    user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind     TEXT NOT NULL,
+    cm       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, kind)
+);
 
 -- comandos personalizados de cada canal (v0.39.0), criados no painel ou com %addcmd
 CREATE TABLE IF NOT EXISTS custom_commands (

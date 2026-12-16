@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.46.0 (15/12/2026): %lojinha de centímetros, forca mostra a palavra e %ed mais firme
+
+- **%lojinha e %comprar:** uma loja de cookies, 100 cookies por 1cm, só para você mesmo: aumentar ou diminuir o `%penis` e o `%biceps`, e diminuir a `%boga` (`%comprar penis+`, `%comprar biceps+ 3`, `%comprar diminuir boga`). A medida comprada aparece no comando (com "+3cm da loja") e conta nos rankings do chat e do site. Há limites (%penis de 1 a 40cm, %biceps de 15 a 70cm, %boga até 1cm). O nome `%loja` continua livre para o comando personalizado da loja do streamer.
+- **Forca:** quando ninguém acerta (acabou o tempo ou as tentativas), o bot mostra qual era a palavra. O tempo para mandar cada letra subiu de 30 para 60 segundos.
+- **%ed:** a dungeon continua ouvindo só a resposta de quem chamou o comando. Agora, responder com `%ed 1` ou chamar `%ed` de novo enquanto a pergunta está aberta não abre outra dungeon por cima da primeira.
+
 ### v0.45.0 (15/12/2026): o bot volta sozinho quando a conexão com o chat cai, e %wt com estado
 
 - **Conexão com o chat:** em 15/12, a Twitch pediu uma troca de conexão, a troca falhou e o bot ficou umas 4 horas sem ouvir o chat, achando que estava em todos os canais. Agora ele confere a cada 30 segundos se a conexão com o chat está aberta; se ficar 1 minuto sem ela, fecha o que sobrou e entra de novo em todos os canais, sem precisar reiniciar.

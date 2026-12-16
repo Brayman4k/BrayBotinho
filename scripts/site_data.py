@@ -94,6 +94,9 @@ def rankings() -> None:
     }
     canais = [r["channel"] for r in db.fetchall("SELECT DISTINCT channel FROM ranking_channel_participants ORDER BY channel")]
     for kind, (medida, rotulo) in medidas.items():
+        if kind in interact.BASE_MEASURES:  # soma os centímetros comprados na %lojinha, como no chat
+            medida = interact.with_bonuses(kind, medida)
+
         def lista(canal: str = "") -> list[list]:
             nomes = [n for n in UserModel.ranking_names(kind, canal) if n != "braybotinho"]  # o próprio bot fica de fora, como no chat
             # todos entram (a página mostra maiores e menores); desempate em ordem alfabética, como no chat

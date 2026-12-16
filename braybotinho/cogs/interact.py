@@ -9,6 +9,7 @@ from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.utils.convert import str_to_int
+from braybotinho.models import shop
 from braybotinho.models.user import UserModel
 from braybotinho.utils.rand import random_choice
 
@@ -64,7 +65,7 @@ def boga_diameter(name: str) -> int:
 
 
 def boga_rank(diameter: int) -> str:
-    return next(rank for limit, rank in BOGA_RANKS if diameter <= limit)
+    return next((rank for limit, rank in BOGA_RANKS if diameter <= limit), BOGA_RANKS[-1][1])
 
 
 GRELO_RANKS = [
@@ -101,7 +102,23 @@ def biceps_size(name: str) -> int:
 
 
 def biceps_rank(size: int) -> str:
-    return next(rank for limit, rank in BICEPS_RANKS if size <= limit)
+    # quem comprou centímetros na %lojinha pode passar do maior limite: continua "monstro"
+    return next((rank for limit, rank in BICEPS_RANKS if size <= limit), BICEPS_RANKS[-1][1])
+
+
+# medida de cada comando que a %lojinha muda (sem o que a pessoa comprou)
+BASE_MEASURES = {"penis": penis_length, "biceps": biceps_size, "boga": boga_diameter}
+
+
+def bought(cm: int) -> str:
+    """Final da resposta quando a medida tem centímetros da %lojinha."""
+    return f" ({cm:+d}cm da loja)" if cm else ""
+
+
+def with_bonuses(kind: str, measure):
+    """A medida do ranking somando o que cada um comprou na %lojinha."""
+    extra = shop.bonuses(kind)
+    return lambda name: measure(name) + extra.get(name, 0)
 
 
 class Interact(Cog):
@@ -284,10 +301,11 @@ class Interact(Cog):
             return await ctx.reply("eu só tenho pen drive")
         if ctx.user:  # quem usa o comando entra no %rankpenis
             await asyncio.to_thread(ctx.user.join_ranking, "penis", ctx.channel.name)
-        length = penis_length(name)
+        extra = await asyncio.to_thread(shop.bonus_by_name, "penis", name)
+        length = penis_length(name) + extra
         emoji = penis_emoji(length)
         mention = "você" if name == ctx.author.name else f"@{name}"
-        return await ctx.reply(f"{mention} tem {length}cm {emoji}")
+        return await ctx.reply(f"{mention} tem {length}cm {emoji}{bought(extra)}")
 
     @helper("descubra o diâmetro da boga de alguém, de apertadinho a arrombado")
     @usage("para usar: %boga <nome_do_usuario|autor>")
@@ -304,10 +322,11 @@ class Interact(Cog):
         if ctx.user:  # quem usa o comando entra no %rankboga
             await asyncio.to_thread(ctx.user.join_ranking, "boga", ctx.channel.name)
         # Como no %penis: o valor sai do nome, então é sempre o mesmo para a mesma pessoa
-        diameter = boga_diameter(name)
+        extra = await asyncio.to_thread(shop.bonus_by_name, "boga", name)
+        diameter = boga_diameter(name) + extra
         rank = boga_rank(diameter)
         mention = "você" if name == ctx.author.name else f"@{name}"
-        return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}")
+        return await ctx.reply(f"{mention} tem {diameter}cm de diâmetro: {rank}{bought(extra)}")
 
     @helper("descubra o tamanho do grelo de alguém, de tímido a maior que meu pau")
     @usage("para usar: %grelo <nome_do_usuario|autor>")
@@ -341,9 +360,10 @@ class Interact(Cog):
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
         if ctx.user:  # quem usa o comando entra no %rankbiceps
             await asyncio.to_thread(ctx.user.join_ranking, "biceps", ctx.channel.name)
-        size = biceps_size(name)
+        extra = await asyncio.to_thread(shop.bonus_by_name, "biceps", name)
+        size = biceps_size(name) + extra
         mention = "você" if name == ctx.author.name else f"@{name}"
-        return await ctx.reply(f"{mention} tem {size}cm de bíceps: {biceps_rank(size)}")
+        return await ctx.reply(f"{mention} tem {size}cm de bíceps: {biceps_rank(size)}{bought(extra)}")
 
     async def ranking(self, ctx: Context, order: str, *, kind: str, measure, describe) -> None:
         """Ranking de quem já usou o comando `kind` (menos quem usou %unmention).
@@ -365,6 +385,8 @@ class Interact(Cog):
         title = f"{'menores' if smallest else 'maiores'} {ctx.prefix}{kind} {'(geral)' if everywhere else 'do canal'}"
         names = await asyncio.to_thread(UserModel.ranking_names, kind, channel)
         names = [name for name in names if name != self.bot.nick]
+        if kind in BASE_MEASURES:  # soma o que cada um comprou na %lojinha
+            measure = await asyncio.to_thread(with_bonuses, kind, measure)
         if not names:
             where = "" if everywhere else " deste canal"
             return await ctx.reply(f"ainda não tem ninguém no ranking{where}, use {ctx.prefix}{kind} para entrar")
@@ -436,6 +458,49 @@ class Interact(Cog):
         await self.ranking(
             ctx, order, kind="biceps", measure=biceps_size, describe=lambda cm: f"{cm}cm ({biceps_rank(cm).rsplit(' ', 1)[0]})"
         )
+
+    @helper(f"veja a loja de cookies: centímetros a mais ou a menos no %penis, %biceps e %boga ({shop.PRICE_PER_CM} cookies cada 1cm)")
+    @cooldown(rate=2, per=10, bucket=Bucket.member)
+    @command(aliases=["shop"])  # %loja fica livre para o comando personalizado da loja do streamer
+    async def lojinha(self, ctx: Context) -> None:
+        items = " | ".join(f"{ctx.prefix}comprar {key} ({item.label.replace('%', ctx.prefix)})" for key, item in shop.ITEMS.items())
+        return await ctx.reply(f"loja de cookies, {shop.PRICE_PER_CM} 🍪 cada 1cm: {items}")
+
+    @helper("compre centímetros na %lojinha com seus cookies, só para você")
+    @usage(f"para usar: %comprar <penis+|penis-|biceps+|biceps-|boga-> <quantidade>")
+    @examples(
+        ("%comprar penis+", "aumenta 1cm do seu %penis por 100 cookies"),
+        ("%comprar biceps+ 3", "aumenta 3cm do seu %biceps por 300 cookies"),
+        ("%comprar diminuir boga", "diminui 1cm da sua %boga"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["compra", "buy"])
+    async def comprar(self, ctx: Context, *, item: str = "") -> None:
+        parsed = shop.parse(item)
+        if not parsed:
+            return await ctx.reply(f"para usar: {ctx.prefix}comprar <penis+|penis-|biceps+|biceps-|boga-> <quantidade> (veja a {ctx.prefix}lojinha)")
+        key, amount = parsed
+        product = shop.ITEMS[key]
+        name = ctx.author.name
+        extra = await asyncio.to_thread(shop.bonus, ctx.author.id, product.kind)
+        now = BASE_MEASURES[product.kind](name) + extra
+        after = now + product.delta * amount
+        if not product.minimum <= after <= product.maximum:
+            room = (product.maximum - now) if product.delta > 0 else (now - product.minimum)
+            if room <= 0:
+                limit = "máximo" if product.delta > 0 else "mínimo"
+                return await ctx.reply(f"seu {ctx.prefix}{product.kind} já está no {limit} da loja ({now}cm)")
+            return await ctx.reply(f"dá para comprar no máximo {room}cm disso, seu {ctx.prefix}{product.kind} está com {now}cm")
+        price = shop.PRICE_PER_CM * amount
+        stocked = ctx.user.cookies.stocked if ctx.user and ctx.user.cookies else 0
+        if stocked < price:
+            return await ctx.reply(f"custa {price} cookies e você tem {stocked} estocados ({ctx.prefix}stock para estocar)")
+        if not await asyncio.to_thread(ctx.user.update_cookie, consume=price):
+            return await ctx.reply("não consegui fazer a compra agora, tente de novo")
+        await asyncio.to_thread(shop.add, ctx.author.id, product.kind, product.delta * amount)
+        await asyncio.to_thread(ctx.user.join_ranking, product.kind, ctx.channel.name)
+        verb = "aumentou" if product.delta > 0 else "diminuiu"
+        return await ctx.reply(f"você {verb} {amount}cm por {price} cookies, seu {ctx.prefix}{product.kind} agora tem {after}cm 🛒")
 
     @helper("dê um tapa em alguém do chat")
     @usage("para usar: %slap <nome_do_usuario>")

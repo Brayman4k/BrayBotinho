@@ -13,6 +13,7 @@ from braybotinho.services.spotify import Spotify
 from braybotinho.utils.convert import str_to_ascii
 from braybotinho.utils.rand import random_choice, random_number, random_line_from_txt, random_sort
 
+HANGMAN_WAIT = 60  # segundos que a forca espera por uma letra antes de acabar o jogo
 GAME_DENIED_WARN_EVERY = 30  # segundos entre avisos de "só mods podem começar jogos" para a mesma pessoa
 
 
@@ -106,7 +107,7 @@ class Game(Cog):
         finally:
             self.channels_on_game.remove(ctx.channel.name)
 
-    @helper("jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos")
+    @helper(f"jogo da forca, descubra a palavra em até 5 tentativas, com {HANGMAN_WAIT} segundos para cada letra")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
     @command(aliases=["hm", "forca"])
     async def hangman(self, ctx: Context) -> None:
@@ -131,7 +132,7 @@ class Game(Cog):
             )
 
             while hidden_word != word:
-                response = await self.bot.wait_for_message(check, timeout=30)
+                response = await self.bot.wait_for_message(check, timeout=HANGMAN_WAIT)
                 message = response
                 letter = message.content.lower()
 
@@ -143,7 +144,7 @@ class Game(Cog):
                 if letter in word:
                     await ctx.send(f"@{message.author.name} acertou, a palavra contém {letter.upper()}: {hidden_word}")
                 elif len(wrongs) >= 5:
-                    return await ctx.send(f"@{message.author.name} errou, a palavra não tem {letter.upper()} e acabaram as tentativas, fim de jogo!")
+                    return await ctx.send(f"@{message.author.name} errou, a palavra não tem {letter.upper()} e acabaram as tentativas, fim de jogo! a palavra era \"{word}\"")
                 else:
                     await ctx.send(f"@{message.author.name} errou, a palavra não tem {letter.upper()}, resta(m) {5 - len(wrongs)} tentativa(s): {hidden_word}")
 
@@ -151,8 +152,11 @@ class Game(Cog):
             users = ", ".join([f"@{user} ({points})" for user, points in users])
             await ctx.send(f'parabéns, a palavra "{word}" foi descoberta! 🏆 {users}')
 
-        except Exception:
-            await ctx.send("acabou o tempo, ninguém descobriu a palavra...")
+        except asyncio.TimeoutError:
+            await ctx.send(f'acabou o tempo, ninguém descobriu a palavra... era "{word}"')
+        except Exception as error:
+            logger.exception(error)
+            await ctx.send(f'o jogo da forca parou por um erro, a palavra era "{word}"')
         finally:
             self.channels_on_game.remove(ctx.channel.name)
 
