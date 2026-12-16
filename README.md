@@ -37,7 +37,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 - **Página /apoiar:** quem apoia o bot por Pix ganha 10 cookies de presente por real, direto na conta. A pessoa entra com a Twitch (um login que não pede permissão nenhuma, só para saber em qual conta pôr os cookies), escolhe o valor (de R$ 1 a R$ 500), e a página mostra o QR Code e o Pix copia e cola. Quando o pagamento cai, os cookies chegam sozinhos e o apoio entra no ranking de apoiadores.
 - **Como o pagamento é conferido:** o Pix passa pelo Mercado Pago. O bot só dá os cookies depois de consultar o próprio Mercado Pago e ver que aquela cobrança foi paga com o valor certo, e cada cobrança credita uma vez só, mesmo com aviso repetido. Cada pessoa pode pedir até 5 Pix por hora.
-- **Liga com o .env:** a página só funciona com `MP_ACCESS_TOKEN` no `.env`; sem ele, mostra "em breve" e o link do pixgg.
+- **Liga com o .env:** a página só funciona com `MP_ACCESS_TOKEN` no `.env` (aplicação de Checkout Transparente com a API de Orders do Mercado Pago, com o Webhook do tópico "Order" apontando para `/painel/api/apoio/aviso`); sem o token, mostra "em breve" e o link do pixgg.
 - **Site:** as cores de erro e de sucesso passam a existir também no modo claro (os erros do painel apareciam na cor do texto).
 
 ### v0.46.0 (15/12/2026): %loja de centímetros, forca mostra a palavra e %ed mais firme

@@ -32,7 +32,7 @@ Página /apoiar (Pix pelo Mercado Pago que vira cookies de presente; o login aqu
 - GET  /painel/api/apoio          se a página está ligada, quem está logado e quantos cookies vale cada real
 - POST /painel/api/apoio/pix      {"valor": "5,00"}: cria a cobrança e devolve o QR Code e o copia e cola
 - GET  /painel/api/apoio/pix/<ref>  situação da cobrança (confere no Mercado Pago e dá os cookies quando pagar)
-- POST /painel/api/apoio/aviso    aviso do Mercado Pago (sem login: só serve para conferir o pagamento lá)
+- POST /painel/api/apoio/aviso    aviso do Mercado Pago, tópico "Order" no painel da aplicação (sem login: só serve para conferir o pedido lá)
 """
 import asyncio
 import base64
@@ -66,7 +66,7 @@ SESSION_SECONDS = 30 * 24 * 60 * 60
 MAX_COOLDOWN = 3600  # uma hora
 MAX_DAILY = 10000
 PIX_CHECK_EVERY = 4  # segundos entre consultas ao Mercado Pago para a mesma cobrança, quando a página pergunta
-PIX_CLOSED = ("rejected", "cancelled", "refunded", "charged_back")
+PIX_CLOSED = ("cancelled",)  # situação que o serviço do Mercado Pago devolve para pedido cancelado, expirado ou devolvido
 
 
 def sign(data: dict, secret: str) -> str:
@@ -620,7 +620,6 @@ class Painel:
             pix = await mp.create_pix(
                 ref=ref, cents=cents, description=f"Apoio ao BrayBotinho ({cookies} cookies de presente)",
                 payer_email=f"twitch-{data['id']}@braybotinho.com.br",
-                notification_url=f"{self.site}/painel/api/apoio/aviso",
             )
         except Exception as error:
             logger.error(f"apoio: não deu para criar o Pix de {data['login']}: {error}")
@@ -629,7 +628,7 @@ class Painel:
         await asyncio.to_thread(pix_payment.set_mp_id, ref, pix["id"])
         logger.info(f"apoio: {data['login']} pediu um Pix de {support.reais(cents)}")
         return web.json_response({"ref": ref, "valor": support.reais(cents), "cookies": cookies, "copia_e_cola": pix["qr_code"],
-                                  "qr": pix["qr_code_base64"], "expira": pix["expires"]})
+                                  "qr": pix["qr_code_base64"]})
 
     async def settle(self, ref: str, payment: dict) -> str:
         """Confere o pagamento do Mercado Pago com a cobrança guardada e dá os cookies uma vez só. Devolve a situação."""
@@ -690,7 +689,7 @@ class Painel:
         kind = body.get("type") or request.query.get("type") or request.query.get("topic") or ""
         payment_id = str((body.get("data") or {}).get("id") or request.query.get("data.id") or request.query.get("id") or "")
         mp = self.mercadopago()
-        if kind != "payment" or not payment_id.isdigit() or not mp:
+        if kind != "order" or not payment_id.isalnum() or len(payment_id) > 64 or not mp:
             return web.json_response({"ok": True})
         try:
             payment = await mp.payment(payment_id)
