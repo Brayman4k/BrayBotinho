@@ -78,6 +78,7 @@ class BrayBotinho(Bot):
         # canal -> ID da inscrição EventSub do chat (equivale a "estar conectado" no IRC)
         self.joined: dict[str, str] = {}
         self._check_channels_started = False
+        self._chat_dead_checks = 0  # verificações seguidas sem conexão com o chat
         self._flush_activity_started = False
         # Fila de envio por canal: a Twitch devolve 429 se o bot (sem moderador) fala rápido demais.
         self._send_locks: dict[str, asyncio.Lock] = {}
@@ -607,9 +608,39 @@ class BrayBotinho(Bot):
             except Exception as error:
                 logger.warning(f"mensagem automática {timer.id} não saiu em {channel.name}: {error}")
 
+    def chat_connected(self) -> bool:
+        """Se há uma conexão EventSub aberta e com inscrições (é por ela que chegam as mensagens do chat)."""
+        sockets = [socket for pair in self._websockets.values() for socket in pair.values()]
+        return any(socket.connected and socket.subscription_count for socket in sockets)
+
+    async def reset_chat(self) -> None:
+        """Fecha o que sobrou da conexão com o chat e esquece as inscrições, para entrar de novo em todos os canais.
+
+        Em 15/12/2026 a Twitch pediu uma troca de conexão, as inscrições não passaram para a nova, ela fechou
+        e a TwitchIO não abriu outra: o bot ficou 4 horas sem ouvir o chat, achando que estava em todos os canais."""
+        for pair in list(self._websockets.values()):
+            for socket in list(pair.values()):
+                try:
+                    await socket.close()
+                except Exception as error:
+                    logger.warning(f"erro ao fechar a conexão antiga com o chat: {error}")
+            pair.clear()
+        self.joined.clear()
+
     @routine(delta=timedelta(seconds=30), wait_first=True)
     async def check_channels(self) -> None:
-        missing = [channel for name, channel in self.channels.items() if name not in self.joined]
-        logger.info(f"channels={len(self.joined)}/{len(self.channels)} disconnected_channels={[c.name for c in missing]}")
-        for channel in missing:
-            await self.join_channel(channel)
+        try:
+            if self.joined and not self.chat_connected():
+                self._chat_dead_checks += 1
+                if self._chat_dead_checks >= 2:  # 1 minuto sem conexão: não é só uma troca normal em andamento
+                    logger.warning("a conexão com o chat caiu e não voltou sozinha; entrando de novo em todos os canais")
+                    await self.reset_chat()
+                    self._chat_dead_checks = 0
+            else:
+                self._chat_dead_checks = 0
+            missing = [channel for name, channel in self.channels.items() if name not in self.joined]
+            logger.info(f"channels={len(self.joined)}/{len(self.channels)} disconnected_channels={[c.name for c in missing]}")
+            for channel in missing:
+                await self.join_channel(channel)
+        except Exception as error:  # a verificação não pode parar de rodar
+            logger.error(f"erro ao verificar os canais: {error}")

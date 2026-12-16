@@ -121,6 +121,29 @@ async def test_open_meteo_prefers_brazil(http):
         await meteo.close()
 
 
+async def test_open_meteo_state_and_country(http):
+    from braybotinho.services.open_meteo import OpenMeteo
+
+    http.add("geocoding-api.open-meteo.com", {"results": [
+        {"name": "Barbacena", "country_code": "BR", "admin1": "Minas Gerais", "population": 125000},
+        {"name": "Barbacena", "country_code": "BR", "admin1": "Pará"},
+    ]})
+    meteo = OpenMeteo()
+    try:
+        for typed in ("barbacena, mg", "barbacena mg", "Barbacena - MG", "barbacena/mg"):
+            assert (await meteo.place(typed))["admin1"] == "Minas Gerais", typed
+        assert http.calls[-1].params["countryCode"] == "BR" and http.calls[-1].params["name"] == "barbacena"
+        assert (await meteo.place("barbacena, pa"))["admin1"] == "Pará"
+        # "ES" também é o Espírito Santo, mas lá não há Toledo: vale o país (Espanha)
+        http.add("geocoding-api.open-meteo.com", {"results": [
+            {"name": "Toledo", "country_code": "ES", "admin1": "Castela-Mancha", "population": 85000},
+        ]})
+        assert (await meteo.place("toledo, es"))["country_code"] == "ES"
+        assert http.calls[-1].params["countryCode"] == "ES"
+    finally:
+        await meteo.close()
+
+
 def test_flag():
     from braybotinho.services.paises import flag
 

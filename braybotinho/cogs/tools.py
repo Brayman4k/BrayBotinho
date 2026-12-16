@@ -730,9 +730,10 @@ class Tools(Cog):
         return await ctx.reply(f"{city['nome']} ({city['estado']}): " + " | ".join(parts) + hint)
 
     @helper("saiba o clima atual de alguma cidade")
-    @usage("para usar: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)")
+    @usage("para usar: %wt <cidade> (ou <cidade>, <UF> ou <cidade>, <país>, ex: %wt barbacena, mg ou %wt toledo, es)")
     @examples(
         ("%wt curitiba", "o clima agora numa cidade"),
+        ("%wt barbacena, mg", "diga o estado quando houver cidades com o mesmo nome"),
         ("%wt toledo, es", "cidade de outro país: nome, sigla do país"),
         ("%savecity curitiba", "salva a sua cidade; depois é só digitar %wt"),
     )
@@ -762,7 +763,7 @@ class Tools(Cog):
                 f"{feels_like}°C), ventos a {wind}m/s e {humidiy}% de umidade"
             )
         except Exception:
-            return await ctx.reply("não há nenhuma previsão para esse local")
+            return await ctx.reply(f"não achei o clima desse lugar (tente {ctx.prefix}wt cidade, UF ou {ctx.prefix}wt cidade, país)")
 
     @routine(delta=timedelta(seconds=30), wait_first=True)
     async def routine_remind(self) -> None:

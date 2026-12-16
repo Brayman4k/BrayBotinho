@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.45.0 (15/12/2026): o bot volta sozinho quando a conexão com o chat cai, e %wt com estado
+
+- **Conexão com o chat:** em 15/12, a Twitch pediu uma troca de conexão, a troca falhou e o bot ficou umas 4 horas sem ouvir o chat, achando que estava em todos os canais. Agora ele confere a cada 30 segundos se a conexão com o chat está aberta; se ficar 1 minuto sem ela, fecha o que sobrou e entra de novo em todos os canais, sem precisar reiniciar.
+- **%wt com estado:** o %wt aceita a sigla do estado como o %previsao (`%wt barbacena, mg`, `%wt barbacena mg`, `%wt barbacena/mg`). Antes, "mg" era lido como código de país (Madagascar) e o bot não achava a cidade. Siglas que não são estado continuam valendo como país (`%wt toledo, es`), e a mensagem de erro agora explica os dois jeitos.
+
 ### v0.44.0 (14/12/2026): %promo com o link curto do site de ofertas
 
 - O `%promo` passa a mostrar o link curto do site de ofertas do Promo 4K (ofertas.braybotinho.com.br), que leva direto à loja. Assim dá para saber quantas pessoas da live abriram a oferta.
