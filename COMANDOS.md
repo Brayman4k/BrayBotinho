@@ -288,6 +288,6 @@ Larp, aura, delulu, red flag e sigma (um resultado por pessoa a cada dia) e roas
 | `%delulu` | `%iludida`, `%iludido` | veja quanto alguém está delulu (iludido) hoje, de 1 a 100% <br>_uso: %delulu <nome_do_usuario\|autor>_ |
 | `%larp` | `%larpando` | descubra de quem alguém está larpando hoje e o nível de larp <br>_uso: %larp <nome_do_usuario\|autor>_ <br>exemplos: `%larp` (o seu larp de hoje); `%larp fulano` (o larp do fulano hoje) |
 | `%rankaura` | `%topaura` | veja quem tem mais (ou menos) aura no canal ou em todos os canais <br>_uso: %rankaura <maiores\|menores> <geral>_ <br>exemplos: `%rankaura` (quem tem mais aura neste canal); `%rankaura menores` (quem tem menos aura neste canal); `%rankaura geral` (quem tem mais aura em todos os canais) |
-| `%redflag` | `%bandeiravermelha`, `%flag` | descubra a red flag de alguém hoje <br>_uso: %redflag <nome_do_usuario\|autor>_ |
+| `%redflag` | `%bandeiravermelha`, `%flag` | descubra uma red flag de alguém (muda a cada uso) <br>_uso: %redflag <nome_do_usuario\|autor>_ |
 | `%roast` | `%flame`, `%zoar` | o bot dá uma zoada em alguém (uma diferente a cada vez) <br>_uso: %roast <nome_do_usuario\|autor>_ <br>exemplos: `%roast fulano` (zoa o fulano); `%roast` (zoa você mesmo) |
 | `%sigma` | `%alfa`, `%beta` | descubra se alguém é sigma, alfa, beta ou NPC hoje <br>_uso: %sigma <nome_do_usuario\|autor>_ |

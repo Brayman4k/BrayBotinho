@@ -205,12 +205,82 @@ RED_FLAGS = [
     "diz \"já tô chegando\" ainda no banho",
     "acha que \"kkkkk\" é resposta completa",
     "joga ranqueada às 3 da manhã em dia de semana",
-    "grava áudio andando de bicicleta",
     "põe o leite antes do cereal",
     "tem o volume do celular no máximo no transporte público",
     "fala \"vou ver e te aviso\" e nunca avisa",
     "lê só o título da notícia e já tem opinião formada",
     "dá unfollow e follow de novo pra ver se a pessoa percebe",
+    "tem 3 mil notificações não lidas e vive em paz",
+    "salva meme pra mandar depois e nunca manda",
+    "chama todo jogo novo de \"Dark Souls do gênero\"",
+    "culpa o lag quando perde e o talento quando ganha",
+    "compra jogo na promoção e nunca abre",
+    "tem 200 jogos na biblioteca e joga sempre o mesmo",
+    "dá spoiler e diz \"mas isso todo mundo já sabe\"",
+    "pede \"só mais uma partida\" há 4 horas",
+    "pausa o filme pra explicar o filme",
+    "manda print em vez de copiar o link",
+    "deixa o vídeo no 2x e diz que assistiu",
+    "responde \"kk\" com dois K só (frieza total)",
+    "liga a câmera da call com o teto aparecendo",
+    "esquece o microfone aberto na call",
+    "manda mensagem \"tá acordado?\" às 2 da manhã",
+    "diz \"não sou de brigar\" e briga no comentário do vídeo",
+    "abre o pacote de bolacha pelo lado errado",
+    "deixa um gole de refrigerante na garrafa e guarda na geladeira",
+    "guarda a caixa vazia do leite na geladeira",
+    "fala \"perdi o fone\" com o fone no pescoço",
+    "chama qualquer jogo difícil de \"mal otimizado\"",
+    "compra skin antes de aprender a jogar",
+    "troca de main toda semana",
+    "dá AFK no meio da ranqueada pra pegar comida",
+    "jura que não tava tiltado",
+    "joga de suporte e reclama que ninguém protege",
+    "manda \"rs\" sem rir",
+    "responde e-mail com \"segue em anexo\" e esquece o anexo",
+    "chega 15 minutos atrasado e pergunta \"já começou?\"",
+    "fala \"amanhã eu começo a dieta\" toda segunda",
+    "põe despertador de 5 em 5 minutos desde as 6",
+    "deixa 98% de bateria e diz que tá acabando",
+    "anda com o celular com a tela trincada há 2 anos",
+    "nunca atualiza o celular e reclama que tá lento",
+    "tem senha \"123456\" e se acha hacker",
+    "pede a senha do wi-fi antes de dizer oi",
+    "deixa o PC ligado a noite toda \"baixando um negócio\"",
+    "tem 0 bytes livres no HD e não apaga nada",
+    "guarda print de conversa de 2019",
+    "escreve \"mds\" em vez de \"meu deus\" até falando",
+    "responde pergunta com outra pergunta",
+    "manda 12 mensagens seguidas em vez de uma",
+    "fala \"cinco minutinhos\" e some por uma hora",
+    "come miojo cru e defende isso",
+    "acha que pizza de ketchup é aceitável",
+    "bebe café gelado esquecido na mesa",
+    "diz que não assiste reality e sabe o nome de todos",
+    "assiste série dublada e legendada ao mesmo tempo",
+    "começa 6 séries e não termina nenhuma",
+    "chora em comercial de margarina",
+    "grita com o jogo como se o personagem ouvisse",
+    "xinga o NPC por andar devagar",
+    "salva o jogo de 2 em 2 minutos",
+    "nunca usa os itens de cura \"pra guardar pra depois\"",
+    "termina o jogo com 99 poções no inventário",
+    "lê os termos de uso (ninguém faz isso)",
+    "aceita os cookies de todos os sites sem ler",
+    "clica em \"lembrar depois\" na atualização há meses",
+    "entra no grupo e silencia na mesma hora",
+    "responde \"tô de boa\" e tá claramente bravo",
+    "diz \"faço em 5 minutos\" e leva o dia todo",
+    "deixa a louça \"de molho\" por 3 dias",
+    "põe a roupa limpa na cadeira em vez do armário",
+    "tem uma cadeira só pra roupa",
+    "compra RGB pra tudo e chama de \"setup profissional\"",
+    "chama mouse pad de \"tapete\"",
+    "não tira o plástico da tela do monitor novo",
+    "deixa o adesivo da marca no notebook pra todo mundo ver",
+    "pergunta o preço e diz \"tá caro\" sem saber quanto custa",
+    "comenta \"primeiro\" em todo vídeo",
+    "dá dislike sem assistir",
 ]
 
 SIGMAS = [  # (classe, emoji)
@@ -298,6 +368,7 @@ class Zoeira(Cog):
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.recent_roasts: dict[str, deque] = {}  # as últimas zoadas de cada canal, para não repetir logo
+        self.recent_redflags: dict[str, deque] = {}  # as últimas red flags de cada canal
 
     async def target(self, ctx: Context, name: str) -> tuple[str, str] | None:
         """Quem é o alvo e como chamá-lo ("você" ou "@fulano"); None se a pessoa optou por não ser mencionada."""
@@ -420,7 +491,7 @@ class Zoeira(Cog):
         percentage = max(1, daily_percentage(f"delulu:{name}"))
         return await ctx.reply(f"{who} está {percentage}% delulu hoje 🦄 ({level(percentage, DELULU)})")
 
-    @helper("descubra a red flag de alguém hoje")
+    @helper("descubra uma red flag de alguém (muda a cada uso)")
     @usage("para usar: %redflag <nome_do_usuario|autor>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["flag", "bandeiravermelha"])
@@ -431,8 +502,11 @@ class Zoeira(Cog):
         if not found:
             return None
         name, who = found
-        flag = daily_pick(f"redflag:{name}", RED_FLAGS)
-        whose = "sua red flag de hoje" if who == "você" else f"a red flag de {who} hoje"
+        # aleatória a cada uso, sem repetir as 40 últimas do canal
+        recent = self.recent_redflags.setdefault(ctx.channel.name, deque(maxlen=40))
+        flag = random.choice([f for f in RED_FLAGS if f not in recent])
+        recent.append(flag)
+        whose = "sua red flag" if who == "você" else f"a red flag de {who}"
         return await ctx.reply(f"{whose}: {flag} 🚩")
 
     @helper("descubra se alguém é sigma, alfa, beta ou NPC hoje")

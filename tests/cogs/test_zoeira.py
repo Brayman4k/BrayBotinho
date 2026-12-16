@@ -18,7 +18,7 @@ def module(bot):
     return bot.get_command("larp")._callback.__globals__
 
 
-@pytest.mark.parametrize("name", [c for c in COMMANDS if c not in ("roast", "aura")])
+@pytest.mark.parametrize("name", [c for c in COMMANDS if c not in ("roast", "aura", "redflag")])
 async def test_fixed_during_the_day_and_changes_between_days(bot, monkeypatch, nobody_on_twitch, name):
     zoeira = module(bot)
     answers = set()
@@ -63,6 +63,17 @@ async def test_roast_changes_every_time_without_quick_repeats(bot, nobody_on_twi
     replies = [(await run(bot, "roast", name="ana"))[0] for _ in range(40)]
     assert len(set(replies)) == 40
     assert all(r.startswith("@ana, ") for r in replies)
+
+
+async def test_redflag_changes_every_time_without_quick_repeats(bot, nobody_on_twitch):
+    zoeira = module(bot)
+    assert len(zoeira["RED_FLAGS"]) >= 80 and len(set(zoeira["RED_FLAGS"])) == len(zoeira["RED_FLAGS"])
+    assert not any("bicicleta" in f for f in zoeira["RED_FLAGS"])
+    replies = [(await run(bot, "redflag", name="ana"))[0] for _ in range(40)]
+    assert len(set(replies)) == 40
+    assert all(r.startswith("a red flag de @ana: ") and r.endswith(" 🚩") for r in replies)
+    mine = (await run(bot, "redflag", author="fulano"))[0]
+    assert mine.startswith("sua red flag: ")
 
 
 async def test_aura_adds_once_a_day_and_keeps_a_balance(bot, monkeypatch):

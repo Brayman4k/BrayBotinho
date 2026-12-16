@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.47.0 (16/12/2026): %redflag com mais frases e sorteada a cada uso
+
+- **%redflag:** agora sorteia uma red flag nova a cada uso (antes era uma por pessoa por dia) e não repete as 40 últimas do canal. A lista passou de 20 para 90 frases, e saiu a do áudio de bicicleta.
+
 ### v0.46.0 (15/12/2026): %loja de centímetros, forca mostra a palavra e %ed mais firme
 
 - **%loja e %comprar:** uma loja de cookies (também como `%lojinha` e `%shop`), 100 cookies por 1cm, só para você mesmo: aumentar ou diminuir o `%penis`, o `%biceps` e a `%boga` (`%comprar penis+`, `%comprar biceps+ 3`, `%comprar diminuir boga`). A medida comprada aparece no comando (com "+3cm da loja") e conta nos rankings do chat e do site. Há limites: %penis de 1 a 40cm, %biceps de 15 a 70cm e %boga de 1 a 20cm. Como `%loja` agora é do bot, o exemplo de comando personalizado do `%addcmd` e do painel passou a ser `%agenda`.
@@ -115,7 +119,7 @@ Nova categoria **Zoeira**, no estilo do `%love` e do `%hate`: o resultado de cad
 - **`%roast`**: uma zoada do bot na pessoa, entre 100 diferentes. Este é o único que muda a cada uso, e não repete nenhuma das 40 últimas zoadas do canal.
 - **`%aura`**: quantos pontos de aura a pessoa ganhou ou perdeu hoje (de −10.000 a +10.000) e o motivo.
 - **`%delulu`**: quanto a pessoa está iludida, de 1 a 100%, com um comentário.
-- **`%redflag`**: a red flag da pessoa hoje.
+- **`%redflag`**: uma red flag da pessoa, sorteada a cada uso.
 - **`%sigma`**: se a pessoa é sigma, alfa, beta, NPC, gigachad... e a justificativa.
 
 ### v0.34.0 (10/12/2026): dias no %math e os canais na home
