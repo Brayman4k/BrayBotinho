@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Loja de cookies (%lojinha e %comprar): centímetros a mais ou a menos no %penis, %biceps e %boga.
+"""Loja de cookies (%loja e %comprar): centímetros a mais ou a menos no %penis, %biceps e %boga.
 
 A medida de cada um continua saindo do nome (sempre a mesma); a loja só guarda quanto a pessoa
 comprou (`size_bonus`), e isso é somado à medida no chat e nos rankings.
@@ -27,7 +27,8 @@ ITEMS = {
     "penis-": Item("penis", -1, "diminuir 1cm de %penis", 1, 40),
     "biceps+": Item("biceps", +1, "aumentar 1cm de %biceps", 15, 70),
     "biceps-": Item("biceps", -1, "diminuir 1cm de %biceps", 15, 70),
-    "boga-": Item("boga", -1, "diminuir 1cm de %boga", 1, 13),
+    "boga+": Item("boga", +1, "aumentar 1cm de %boga", 1, 20),
+    "boga-": Item("boga", -1, "diminuir 1cm de %boga", 1, 20),
 }
 
 KIND_NAMES = {"penis": "penis", "pênis": "penis", "pinto": "penis", "pau": "penis",

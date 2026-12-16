@@ -102,21 +102,21 @@ def biceps_size(name: str) -> int:
 
 
 def biceps_rank(size: int) -> str:
-    # quem comprou centímetros na %lojinha pode passar do maior limite: continua "monstro"
+    # quem comprou centímetros na %loja pode passar do maior limite: continua "monstro"
     return next((rank for limit, rank in BICEPS_RANKS if size <= limit), BICEPS_RANKS[-1][1])
 
 
-# medida de cada comando que a %lojinha muda (sem o que a pessoa comprou)
+# medida de cada comando que a %loja muda (sem o que a pessoa comprou)
 BASE_MEASURES = {"penis": penis_length, "biceps": biceps_size, "boga": boga_diameter}
 
 
 def bought(cm: int) -> str:
-    """Final da resposta quando a medida tem centímetros da %lojinha."""
+    """Final da resposta quando a medida tem centímetros da %loja."""
     return f" ({cm:+d}cm da loja)" if cm else ""
 
 
 def with_bonuses(kind: str, measure):
-    """A medida do ranking somando o que cada um comprou na %lojinha."""
+    """A medida do ranking somando o que cada um comprou na %loja."""
     extra = shop.bonuses(kind)
     return lambda name: measure(name) + extra.get(name, 0)
 
@@ -385,7 +385,7 @@ class Interact(Cog):
         title = f"{'menores' if smallest else 'maiores'} {ctx.prefix}{kind} {'(geral)' if everywhere else 'do canal'}"
         names = await asyncio.to_thread(UserModel.ranking_names, kind, channel)
         names = [name for name in names if name != self.bot.nick]
-        if kind in BASE_MEASURES:  # soma o que cada um comprou na %lojinha
+        if kind in BASE_MEASURES:  # soma o que cada um comprou na %loja
             measure = await asyncio.to_thread(with_bonuses, kind, measure)
         if not names:
             where = "" if everywhere else " deste canal"
@@ -461,13 +461,13 @@ class Interact(Cog):
 
     @helper(f"veja a loja de cookies: centímetros a mais ou a menos no %penis, %biceps e %boga ({shop.PRICE_PER_CM} cookies cada 1cm)")
     @cooldown(rate=2, per=10, bucket=Bucket.member)
-    @command(aliases=["shop"])  # %loja fica livre para o comando personalizado da loja do streamer
-    async def lojinha(self, ctx: Context) -> None:
+    @command(aliases=["lojinha", "shop"])
+    async def loja(self, ctx: Context) -> None:
         items = " | ".join(f"{ctx.prefix}comprar {key} ({item.label.replace('%', ctx.prefix)})" for key, item in shop.ITEMS.items())
         return await ctx.reply(f"loja de cookies, {shop.PRICE_PER_CM} 🍪 cada 1cm: {items}")
 
-    @helper("compre centímetros na %lojinha com seus cookies, só para você")
-    @usage(f"para usar: %comprar <penis+|penis-|biceps+|biceps-|boga-> <quantidade>")
+    @helper("compre centímetros na %loja com seus cookies, só para você")
+    @usage(f"para usar: %comprar <penis+|penis-|biceps+|biceps-|boga+|boga-> <quantidade>")
     @examples(
         ("%comprar penis+", "aumenta 1cm do seu %penis por 100 cookies"),
         ("%comprar biceps+ 3", "aumenta 3cm do seu %biceps por 300 cookies"),
@@ -478,7 +478,7 @@ class Interact(Cog):
     async def comprar(self, ctx: Context, *, item: str = "") -> None:
         parsed = shop.parse(item)
         if not parsed:
-            return await ctx.reply(f"para usar: {ctx.prefix}comprar <penis+|penis-|biceps+|biceps-|boga-> <quantidade> (veja a {ctx.prefix}lojinha)")
+            return await ctx.reply(f"para usar: {ctx.prefix}comprar <penis+|penis-|biceps+|biceps-|boga+|boga-> <quantidade> (veja a {ctx.prefix}loja)")
         key, amount = parsed
         product = shop.ITEMS[key]
         name = ctx.author.name

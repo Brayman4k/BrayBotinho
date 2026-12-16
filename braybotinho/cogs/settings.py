@@ -60,7 +60,7 @@ class Settings(Cog):
 
     @helper("crie um comando personalizado no canal (também dá pelo painel do site)")
     @usage("para usar: %addcmd <nome> <resposta>, com {usuario}, {alvo}, {texto}, {contador}, {canal} ou {aleatorio} na resposta")
-    @examples(("%addcmd loja a loja do canal é loja.exemplo.com", "cria o %loja"),
+    @examples(("%addcmd agenda as lives são de segunda a sexta, às 20h", "cria o %agenda"),
               ("%addcmd abraco {usuario} abraçou {alvo} 🤗", "usa variáveis"))
     @command(aliases=["addcom", "criarcmd"])
     async def addcmd(self, ctx: Context, name: str = "", *, response: str = "") -> None:

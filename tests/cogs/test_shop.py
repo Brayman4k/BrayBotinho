@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""%lojinha e %comprar: centímetros a mais ou a menos no %penis, %biceps e %boga, pagos com cookies."""
+"""%loja e %comprar: centímetros a mais ou a menos no %penis, %biceps e %boga, pagos com cookies."""
 import asyncio
 from types import SimpleNamespace as NS
 
@@ -21,7 +21,7 @@ def give_cookies(user_id: str, name: str, amount: int) -> None:
     ("aumentar biceps 2", ("biceps+", 2)),
     ("diminuir 2cm de boga", ("boga-", 2)),
     ("toba -", ("boga-", 1)),
-    ("boga+", None),  # a boga só diminui
+    ("boga+", ("boga+", 1)),
     ("penis", None),
     ("xablau+", None),
     ("penis+ 0", None),
@@ -30,10 +30,10 @@ def test_parse(text, expected):
     assert shop.parse(text) == expected
 
 
-async def test_lojinha_lists_the_items(bot):
-    [reply] = await run(bot, "lojinha")
+async def test_loja_lists_the_items(bot):
+    [reply] = await run(bot, "loja")
     assert "100 🍪 cada 1cm" in reply
-    for key in ("penis+", "penis-", "biceps+", "biceps-", "boga-"):
+    for key in ("penis+", "penis-", "biceps+", "biceps-", "boga+", "boga-"):
         assert f"%comprar {key}" in reply
 
 

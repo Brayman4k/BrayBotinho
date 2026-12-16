@@ -94,7 +94,7 @@ def rankings() -> None:
     }
     canais = [r["channel"] for r in db.fetchall("SELECT DISTINCT channel FROM ranking_channel_participants ORDER BY channel")]
     for kind, (medida, rotulo) in medidas.items():
-        if kind in interact.BASE_MEASURES:  # soma os centímetros comprados na %lojinha, como no chat
+        if kind in interact.BASE_MEASURES:  # soma os centímetros comprados na %loja, como no chat
             medida = interact.with_bonuses(kind, medida)
 
         def lista(canal: str = "") -> list[list]:

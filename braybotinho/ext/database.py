@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS chat_messages_day ON chat_messages (channel_id, day);
 
--- centímetros comprados na %lojinha (v0.46.0), somados ao %penis, %biceps e %boga de cada um
+-- centímetros comprados na %loja (v0.46.0), somados ao %penis, %biceps e %boga de cada um
 CREATE TABLE IF NOT EXISTS size_bonus (
     user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     kind     TEXT NOT NULL,

@@ -40,16 +40,16 @@ def test_names_and_variables():
 
 
 async def test_chat_management(bot, canal):
-    assert await run(bot, "addcmd", "loja", response="a loja é loja.exemplo.com") == ["o %loja foi criado ✅"]
-    assert (await run(bot, "addcmd", "loja", response="outra"))[0] == "o %loja já existe, use %editcmd para mudar"
+    assert await run(bot, "addcmd", "agenda", response="as lives são às 20h") == ["o %agenda foi criado ✅"]
+    assert (await run(bot, "addcmd", "agenda", response="outra"))[0] == "o %agenda já existe, use %editcmd para mudar"
     assert (await run(bot, "addcmd", "cookie", response="x"))[0] == "já existe um comando do bot chamado %cookie"
     assert (await run(bot, "addcmd", "ação", response="x"))[0].startswith("o nome pode ter só")
     assert (await run(bot, "addcmd", "vazio"))[0].startswith("para usar: %addcmd")
-    assert await run(bot, "editcmd", "loja", response="nova loja") == ["o %loja foi atualizado ✅"]
+    assert await run(bot, "editcmd", "agenda", response="nova loja") == ["o %agenda foi atualizado ✅"]
     assert (await run(bot, "editcmd", "nada", response="x"))[0] == "o %nada não existe, use %addcmd para criar"
-    assert custom_commands.get("321", "loja").response == "nova loja"
-    assert await run(bot, "delcmd", "loja") == ["o %loja foi apagado"]
-    assert await run(bot, "delcmd", "loja") == ["o %loja não existe"]
+    assert custom_commands.get("321", "agenda").response == "nova loja"
+    assert await run(bot, "delcmd", "agenda") == ["o %agenda foi apagado"]
+    assert await run(bot, "delcmd", "agenda") == ["o %agenda não existe"]
 
 
 def chat(bot, text, author="ana", mod=False):

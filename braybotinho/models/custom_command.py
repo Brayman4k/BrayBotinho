@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Comandos personalizados: o streamer cria %loja, %discord, %horario... com o texto que quiser.
+"""Comandos personalizados: o streamer cria %agenda, %discord, %insta... com o texto que quiser.
 
 Ficam no banco e numa cópia em memória por canal (lida na primeira vez que o canal usa um comando).
 A resposta aceita variáveis, trocadas na hora de responder (ver `render`).
