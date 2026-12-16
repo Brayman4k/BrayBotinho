@@ -8,7 +8,7 @@ Comandos para os moderadores do canal controlarem o bot
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%addcmd` | `%addcom`, `%criarcmd` | crie um comando personalizado no canal (também dá pelo painel do site) <br>_uso: %addcmd <nome> <resposta>, com {usuario}, {alvo}, {texto}, {contador}, {canal} ou {aleatorio} na resposta_ <br>exemplos: `%addcmd loja a loja do canal é loja.exemplo.com` (cria o %loja); `%addcmd abraco {usuario} abraçou {alvo} 🤗` (usa variáveis) |
+| `%addcmd` | `%addcom`, `%criarcmd` | crie um comando personalizado no canal (também dá pelo painel do site) <br>_uso: %addcmd <nome> <resposta>, com {usuario}, {alvo}, {texto}, {contador}, {canal} ou {aleatorio} na resposta_ <br>exemplos: `%addcmd agenda as lives são de segunda a sexta, às 20h` (cria o %agenda); `%addcmd abraco {usuario} abraçou {alvo} 🤗` (usa variáveis) |
 | `%delcmd` | `%apagarcmd`, `%delcom` | apague um comando personalizado do canal <br>_uso: %delcmd <nome>_ |
 | `%disable` | - | desative um comando <br>_uso: %disable <nome_do_comando>_ |
 | `%editcmd` | `%editcom` | mude a resposta de um comando personalizado do canal <br>_uso: %editcmd <nome> <nova resposta>_ |
@@ -120,11 +120,13 @@ Comandos divertidos para interagir com outros usuários
 |---|---|---|
 | `%biceps` | `%bíceps`, `%braco`, `%braço` | descubra o tamanho do bíceps de alguém, de frango a monstro <br>_uso: %biceps <nome_do_usuario\|autor>_ |
 | `%boga` | `%toba` | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario\|autor>_ |
+| `%comprar` | `%buy`, `%compra` | compre centímetros na %loja com seus cookies, só para você <br>_uso: %comprar <penis+\|penis-\|biceps+\|biceps-\|boga+\|boga-> <quantidade>_ <br>exemplos: `%comprar penis+` (aumenta 1cm do seu %penis por 100 cookies); `%comprar biceps+ 3` (aumenta 3cm do seu %biceps por 300 cookies); `%comprar diminuir boga` (diminui 1cm da sua %boga) |
 | `%fight` | `%briga`, `%luta` | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
 | `%grelo` | - | descubra o tamanho do grelo de alguém, de tímido a maior que meu pau <br>_uso: %grelo <nome_do_usuario\|autor>_ |
 | `%hate` | `%odio`, `%ódio`, `%rivalidade` | veja quanto de ódio existe entre duas pessoas <br>_uso: %hate <nome_do_usuario_1> <nome_do_usuario_2\|autor>_ |
 | `%hug` | `%abraco`, `%abraço` | dê um abraço em alguém do chat <br>_uso: %hug <nome_do_usuario>_ |
 | `%kiss` | `%beijo` | dê um beijinho em alguém do chat <br>_uso: %kiss <nome_do_usuario>_ |
+| `%loja` | `%lojinha`, `%shop` | veja a loja de cookies: centímetros a mais ou a menos no %penis, %biceps e %boga (100 cookies cada 1cm) |
 | `%love` | `%amor`, `%ship` | veja quanto de amor existe entre o ship de duas pessoas <br>_uso: %love <nome_do_usuario_1> <nome_do_usuario_2\|autor>_ <br>exemplos: `%love fulano` (o amor entre você e o fulano); `%love fulano ciclano` (o amor entre duas outras pessoas) |
 | `%pat` | `%cafune`, `%cafuné` | faça carinho em alguém do chat <br>_uso: %pat <nome_do_usuario>_ |
 | `%penis` | - | é... é isso mesmo <br>_uso: %penis <nome_do_usuario\|autor>_ |
@@ -142,7 +144,7 @@ Comandos para jogar no chat com outros usuários
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%hangman` | `%forca`, `%hm` | jogo da forca, descubra a palavra em até 5 tentativas e 2 minutos |
+| `%hangman` | `%forca`, `%hm` | jogo da forca, descubra a palavra em até 5 tentativas, com 60 segundos para cada letra |
 | `%longestword` | `%lw`, `%maiorpalavra` | jogo da palavra mais comprida com determinada sílaba, dura 30 segundos |
 | `%mostword` | `%maispalavras`, `%mw` | jogo de mais palavras com determinada sílaba, dura 30 segundos |
 | `%quempokemon` | `%adivinhapokemon`, `%pokequiz`, `%qep`, `%quemeessepokemon` | quem é esse Pokémon? descubra pelas dicas (uma por minuto) e ganhe um cookie |
@@ -274,7 +276,7 @@ Comandos úteis com ferramentas para facilitar e agilizar sua vida
 | `%remind` | `%lembrar`, `%lembrete`, `%remindme` | deixe um lembrete para algum usuário <br>_uso: %remind <nome_do_usuario\|me> <mensagem> (avisa quando a pessoa falar no chat), %remind me in 10min <mensagem> (daqui a um tempo) ou %remind me on 25/12 às 10h <mensagem> (num dia e hora)_ <br>exemplos: `%remind fulano devolve meu cookie` (avisa o fulano na próxima vez que ele falar no chat); `%remind me in 30min beber água` (te lembra daqui a 30 minutos (também: 2h, 1h30min)); `%remind me on amanhã às 9h tirar o lixo` (te lembra num dia e hora); `%remind fulano on 25/12 às 10h feliz natal` (lembra outra pessoa numa data) |
 | `%topnomes` | `%ranknomes` | veja os nomes mais comuns do Brasil, no geral ou de uma década (Censo 2010 do IBGE) <br>_uso: %topnomes <década> <homens\|mulheres>, ex: %topnomes 1990 mulheres_ <br>exemplos: `%topnomes` (os nomes mais comuns do Brasil); `%topnomes 1990 mulheres` (os nomes de mulher mais comuns nos anos 90); `%topnomes homens` (só os nomes de homem) |
 | `%translate` | `%t`, `%tradutor`, `%traduzir` | traduza uma mensagem: sem dizer o idioma, vai para o português; diga os idiomas pelo nome ou pela sigla <br>_uso: %t <mensagem> (para o português), %t inglês->espanhol <mensagem>, %t ->inglês <mensagem> ou %t para japonês <mensagem>. Lista de idiomas: %t idiomas_ <br>exemplos: `%t how are you?` (de qualquer idioma para o português); `%t ->inglês bom dia` (do português (ou de qualquer idioma) para o inglês); `%t para espanhol eu te amo` (o mesmo, escrito por extenso); `%t inglês->japonês good night` (de um idioma para outro, pelo nome); `%t en->ko thank you` (o mesmo, pelas siglas (en é inglês, ko é coreano)); `%t idiomas` (mostra os idiomas e as siglas que o bot entende) |
-| `%weather` | `%clima`, `%tempo`, `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <país>, ex: %wt toledo, es)_ <br>exemplos: `%wt curitiba` (o clima agora numa cidade); `%wt toledo, es` (cidade de outro país: nome, sigla do país); `%savecity curitiba` (salva a sua cidade; depois é só digitar %wt) |
+| `%weather` | `%clima`, `%tempo`, `%wt` | saiba o clima atual de alguma cidade <br>_uso: %wt <cidade> (ou <cidade>, <UF> ou <cidade>, <país>, ex: %wt barbacena, mg ou %wt toledo, es)_ <br>exemplos: `%wt curitiba` (o clima agora numa cidade); `%wt barbacena, mg` (diga o estado quando houver cidades com o mesmo nome); `%wt toledo, es` (cidade de outro país: nome, sigla do país); `%savecity curitiba` (salva a sua cidade; depois é só digitar %wt) |
 
 ## Zoeira
 

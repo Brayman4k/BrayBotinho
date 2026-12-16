@@ -459,7 +459,7 @@ class Interact(Cog):
             ctx, order, kind="biceps", measure=biceps_size, describe=lambda cm: f"{cm}cm ({biceps_rank(cm).rsplit(' ', 1)[0]})"
         )
 
-    @helper(f"veja a loja de cookies: centímetros a mais ou a menos no %penis, %biceps e %boga ({shop.PRICE_PER_CM} cookies cada 1cm)")
+    @helper("veja a loja de cookies: centímetros a mais ou a menos no %penis, %biceps e %boga (100 cookies cada 1cm)")
     @cooldown(rate=2, per=10, bucket=Bucket.member)
     @command(aliases=["lojinha", "shop"])
     async def loja(self, ctx: Context) -> None:
@@ -467,7 +467,7 @@ class Interact(Cog):
         return await ctx.reply(f"loja de cookies, {shop.PRICE_PER_CM} 🍪 cada 1cm: {items}")
 
     @helper("compre centímetros na %loja com seus cookies, só para você")
-    @usage(f"para usar: %comprar <penis+|penis-|biceps+|biceps-|boga+|boga-> <quantidade>")
+    @usage("para usar: %comprar <penis+|penis-|biceps+|biceps-|boga+|boga-> <quantidade>")
     @examples(
         ("%comprar penis+", "aumenta 1cm do seu %penis por 100 cookies"),
         ("%comprar biceps+ 3", "aumenta 3cm do seu %biceps por 300 cookies"),

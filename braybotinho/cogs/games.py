@@ -107,7 +107,7 @@ class Game(Cog):
         finally:
             self.channels_on_game.remove(ctx.channel.name)
 
-    @helper(f"jogo da forca, descubra a palavra em até 5 tentativas, com {HANGMAN_WAIT} segundos para cada letra")
+    @helper("jogo da forca, descubra a palavra em até 5 tentativas, com 60 segundos para cada letra")
     @cooldown(rate=1, per=15, bucket=Bucket.member)
     @command(aliases=["hm", "forca"])
     async def hangman(self, ctx: Context) -> None:
