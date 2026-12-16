@@ -420,7 +420,7 @@ class Extras(Cog):
         channel.save()
         return await ctx.reply(f"Riot ID salvo: {getattr(channel, saved)}! Agora qualquer um pode digitar {ctx.prefix}{command} para ver o rank")
 
-    @helper("veja as estatísticas do Dead by Daylight de alguém (ou do streamer) na Steam, no total, hoje ou na semana")
+    @helper("veja as estatísticas do Dead by Daylight de alguém (ou do streamer), no total, hoje ou na semana. Só para quem joga na Steam, com o perfil público: Epic Games, PlayStation, Xbox e Switch não funcionam")
     @usage("para usar: %dbd <link ou nome do perfil da Steam> <hoje|semana>, ou sem o perfil para o salvo no canal (%setdbd)")
     @examples(
         ("%dbd", "fugas, sacrifícios, geradores e mais do streamer, se o canal salvou o perfil com %setdbd"),
@@ -443,7 +443,7 @@ class Extras(Cog):
                 return await ctx.reply(f"o perfil {found['name']} na Steam é privado, então as estatísticas não aparecem")
             raw, source = await self.dbd_api.stats(found["id"])
         except dbd.NotFound:
-            return await ctx.reply("não achei as estatísticas desse perfil (confira o link, e o perfil precisa ser público e ter jogado DBD na Steam)")
+            return await ctx.reply("não achei as estatísticas desse perfil (o %dbd só funciona com Steam: o perfil precisa ser público e ter jogado DBD lá; Epic e console não aparecem)")
         except Exception:
             return await ctx.reply("não consegui ver as estatísticas do Dead by Daylight agora, tente de novo daqui a pouco")
         if source == "steam":
@@ -520,7 +520,7 @@ class Extras(Cog):
                 continue
             await asyncio.sleep(1)
 
-    @helper("salve o perfil da Steam do streamer para o %dbd mostrar as estatísticas dele (só moderadores)")
+    @helper("salve o perfil da Steam do streamer para o %dbd mostrar as estatísticas dele (só moderadores). Só funciona com Steam e perfil público, não com Epic Games nem console")
     @usage("para usar: %setdbd <link ou nome do perfil da Steam>, ou %setdbd remover")
     @examples(
         ("%setdbd https://steamcommunity.com/id/nome/", "salva o perfil: depois é só digitar %dbd"),
