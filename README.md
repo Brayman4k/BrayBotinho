@@ -29,6 +29,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.50.0 (16/12/2026): %dbd com as estatísticas do Dead by Daylight
+
+- **%dbd perfil:** horas jogadas, bloodpoints e, como assassino e como sobrevivente, sacrifícios, mortes, fugas (e quantas pelo alçapão), geradores, curas e partidas perfeitas. O perfil pode ser o link da Steam (`steamcommunity.com/id/nome`), o nome do link ou o número (Steam ID). Também funciona como `%deadbydaylight` e `%dbdstats`.
+- **%dbd hoje** e **%dbd semana:** o que a pessoa fez desde a meia-noite ou desde segunda-feira (horário de Brasília). A Steam só dá os totais, então o bot guarda uma foto dos números a cada 15 minutos (só quando mudam) dos perfis salvos nos canais e de quem já foi consultado, e mostra a diferença; para um perfil novo, conta a partir da primeira consulta.
+- **%setdbd perfil:** os moderadores salvam o perfil da Steam do streamer; depois, `%dbd` sozinho mostra as estatísticas dele. `%setdbd remover` apaga.
+- **De onde vem:** da Steam Web API (chave grátis `STEAM_KEY` no `.env`), atualizada depois de cada partida; se a Steam falhar ou não houver chave, do dbd.tricky.lol, que é uma cópia guardada pelo site (e o bot avisa a data dela). Só funciona com perfis públicos na Steam: quem joga no Epic ou no console fica de fora.
+- O `%killer` (ou `%dbdkiller`) continua sorteando um assassino.
+
 ### v0.49.1 (16/12/2026): links do tracker.gg e nomes com caracteres especiais no %valorant
 
 - **Links do tracker.gg:** `%setvalorant`, `%setvalorantsmurf` (agora também `%setsmurf`) e o próprio `%valorant` aceitam o link do perfil (`tracker.gg/valorant/profile/riot/nome%23tag/overview`) no lugar do `nome#tag`.

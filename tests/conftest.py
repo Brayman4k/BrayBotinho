@@ -20,7 +20,7 @@ for _key, _value in {"BOT_CLIENT_ID": "x", "BOT_SECRET": "x", "BOT_ID": "1", "DE
     os.environ.setdefault(_key, _value)
 # chaves e contatos reais do .env ficam de fora (cada teste liga o que precisar)
 for _key in ("TMDB_KEY", "FOOTBALL_DATA_KEY", "BOT_CONTACT", "SUPPORT_PIX", "SUPPORT_URL", "DISCORD_WEBHOOK_URL", "WEATHER_KEY",
-             "GROQ_KEY", "GEMINI_KEY", "MP_ACCESS_TOKEN", "HENRIK_KEY"):
+             "GROQ_KEY", "GEMINI_KEY", "MP_ACCESS_TOKEN", "HENRIK_KEY", "STEAM_KEY"):
     os.environ[_key] = ""
 
 import aiohttp  # noqa: E402

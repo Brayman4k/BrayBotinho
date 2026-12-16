@@ -19,6 +19,7 @@ class ChannelModel(DateTimeMixin):
     mc_server: Optional[str] = None  # servidor de Minecraft do canal (%setmc), ex.: "mc.hypixel.net" ou "play.x.net bedrock"
     valorant_id: Optional[str] = None  # Riot ID do streamer para o %valorant (%setvalorant), ex.: "nome#tag"
     valorant_smurf_id: Optional[str] = None  # conta secundária do streamer, para o %valorantsmurf (%setvalorantsmurf)
+    dbd_steam_id: Optional[str] = None  # Steam ID (7656...) do streamer para o %dbd (%setdbd)
     games_everyone: bool = False  # qualquer pessoa pode começar jogos (o padrão é só o streamer e os moderadores)
     categories_disabled: list[str] = field(default_factory=list)  # nomes das classes das categorias, ex.: "Game"
     limits: dict[str, dict[str, int]] = field(default_factory=dict)  # {"pergunta": {"cooldown": 30, "daily_max": 50}}
@@ -61,6 +62,7 @@ class ChannelModel(DateTimeMixin):
             games_everyone=bool(row["games_everyone"]) if "games_everyone" in keys else False,
             valorant_id=row["valorant_id"] if "valorant_id" in keys else None,
             valorant_smurf_id=row["valorant_smurf_id"] if "valorant_smurf_id" in keys else None,
+            dbd_steam_id=row["dbd_steam_id"] if "dbd_steam_id" in keys else None,
             categories_disabled=[category["category"] for category in categories],
             limits={limit["command"]: {"cooldown": limit["cooldown"], "daily_max": limit["daily_max"]} for limit in limits},
             created_on=from_dt(row["created_on"]),
@@ -86,15 +88,16 @@ class ChannelModel(DateTimeMixin):
             conn.execute(
                 """
                 INSERT INTO channels (id, name, online, created_on, updated_on, mc_server, games_everyone, valorant_id,
-                                      valorant_smurf_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                      valorant_smurf_id, dbd_steam_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name, online = excluded.online, updated_on = excluded.updated_on,
                     mc_server = excluded.mc_server, games_everyone = excluded.games_everyone,
-                    valorant_id = excluded.valorant_id, valorant_smurf_id = excluded.valorant_smurf_id
+                    valorant_id = excluded.valorant_id, valorant_smurf_id = excluded.valorant_smurf_id,
+                    dbd_steam_id = excluded.dbd_steam_id
                 """,
                 (self.id, self.name, self.online, to_dt(self.created_on), to_dt(self.updated_on), self.mc_server,
-                 int(self.games_everyone), self.valorant_id, self.valorant_smurf_id),
+                 int(self.games_everyone), self.valorant_id, self.valorant_smurf_id, self.dbd_steam_id),
             )
             conn.execute("DELETE FROM channel_disabled_commands WHERE channel_id = ?", (self.id,))
             conn.executemany(

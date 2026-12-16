@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
+import asyncio
 import re
 import unicodedata
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, routine, usage
+from braybotinho.models import dbd_snapshot
+from braybotinho.services import dbd
 from braybotinho.services.deezer import Deezer
-from braybotinho.services.henrikdev import HenrikDev, NotFound, parse_riot_id, tracker_link
+from braybotinho.services.henrikdev import HenrikDev, NotFound, day_start, parse_riot_id, tracker_link, week_start
 from braybotinho.services.mcstatus import MinecraftStatus
 from braybotinho.services.steam import Steam
 
@@ -91,6 +96,19 @@ def valorant_view(text: str) -> tuple[str, str]:
     return (text or "").strip(), "geral"
 
 
+DBD_VIEWS = {"hoje": "hoje", "dia": "hoje", "today": "hoje", "semana": "semana", "semanal": "semana", "week": "semana"}
+
+
+def dbd_view(text: str) -> tuple[str, str]:
+    """("perfil", "hoje") a partir de "perfil hoje", "hoje perfil" ou só "hoje"; sem palavra, "total"."""
+    words = (text or "").split()
+    if words and words[-1].lower() in DBD_VIEWS:
+        return " ".join(words[:-1]), DBD_VIEWS[words[-1].lower()]
+    if words and words[0].lower() in DBD_VIEWS:
+        return " ".join(words[1:]), DBD_VIEWS[words[0].lower()]
+    return (text or "").strip(), "total"
+
+
 def decimal(value: float) -> str:
     return f"{value:.2f}".replace(".", ",")
 
@@ -109,7 +127,7 @@ def scoreline(score: dict) -> str:
 class Extras(Cog):
     """Extras
 
-    Música, Steam, Minecraft e Valorant
+    Música, Steam, Minecraft, Valorant e Dead by Daylight
     """
 
     def __init__(self, bot: BrayBotinho) -> None:
@@ -118,9 +136,15 @@ class Extras(Cog):
         self.steam_api = Steam()
         self.minecraft_api = MinecraftStatus()
         self.valorant_api = HenrikDev(config.henrik_key, config.timezone)
+        self.dbd_api = dbd.DeadByDaylight(config.steam_key)
+
+    async def component_load(self) -> None:
+        self.routine_dbd.start()
 
     async def component_teardown(self) -> None:
         await self.valorant_api.close()
+        await self.dbd_api.close()
+        self.routine_dbd.cancel()
         await self.deezer_api.close()
         await self.steam_api.close()
         await self.minecraft_api.close()
@@ -395,6 +419,142 @@ class Extras(Cog):
         setattr(channel, saved, f"{parsed[0]}#{parsed[1]}")
         channel.save()
         return await ctx.reply(f"Riot ID salvo: {getattr(channel, saved)}! Agora qualquer um pode digitar {ctx.prefix}{command} para ver o rank")
+
+    @helper("veja as estatísticas do Dead by Daylight de alguém (ou do streamer) na Steam, no total, hoje ou na semana")
+    @usage("para usar: %dbd <link ou nome do perfil da Steam> <hoje|semana>, ou sem o perfil para o salvo no canal (%setdbd)")
+    @examples(
+        ("%dbd", "fugas, sacrifícios, geradores e mais do streamer, se o canal salvou o perfil com %setdbd"),
+        ("%dbd hoje", "o que o streamer fez no DBD hoje"),
+        ("%dbd semana", "o que o streamer fez no DBD desde segunda-feira"),
+        ("%dbd https://steamcommunity.com/id/nome/", "as estatísticas de outro perfil da Steam"),
+    )
+    @cooldown(rate=2, per=15, bucket=Bucket.member)
+    @command(aliases=["deadbydaylight", "dbdstats"])
+    async def dbd(self, ctx: Context, *, profile: str = "") -> None:
+        profile, view = dbd_view(profile)
+        channel = self.bot.channels.get(ctx.channel.name)
+        profile = profile or (channel.dbd_steam_id if channel else "") or ""
+        if not profile:
+            return await ctx.reply(f"para usar: {ctx.prefix}dbd <link do perfil da Steam> (os mods podem salvar o do streamer com {ctx.prefix}setdbd)")
+        self.dbd_api.steam_key = config.steam_key
+        try:
+            found = await self.dbd_api.profile(profile)
+            if not found["public"]:
+                return await ctx.reply(f"o perfil {found['name']} na Steam é privado, então as estatísticas não aparecem")
+            raw, source = await self.dbd_api.stats(found["id"])
+        except dbd.NotFound:
+            return await ctx.reply("não achei as estatísticas desse perfil (confira o link, e o perfil precisa ser público e ter jogado DBD na Steam)")
+        except Exception:
+            return await ctx.reply("não consegui ver as estatísticas do Dead by Daylight agora, tente de novo daqui a pouco")
+        if source == "steam":
+            dbd_snapshot.save(found["id"], raw)
+        if view != "total":
+            if source != "steam":
+                return await ctx.reply(f"o {ctx.prefix}dbd {view} precisa da Steam, que não respondeu agora; tente de novo daqui a pouco")
+            return await ctx.reply(self.dbd_period(found, raw, view))
+        stats = dbd.summary(raw)
+        killer, survivor = stats["killer"], stats["survivor"]
+        parts = [f"{found['name']} no DBD: {dbd.number(stats['hours'])} h jogadas, {dbd.millions(stats['bloodpoints'])} de bloodpoints",
+                 f"assassino: {dbd.number(killer['sacrificed'])} sacrifícios, {dbd.number(killer['killed'])} mortes, "
+                 f"{dbd.number(killer['perfect'])} partidas perfeitas",
+                 f"sobrevivente: {dbd.number(survivor['escaped'])} fugas ({dbd.number(survivor['hatch'])} pelo alçapão), "
+                 f"{dbd.number(survivor['generators'])} geradores, {dbd.number(survivor['healed'])} curas, "
+                 f"{dbd.number(survivor['perfect'])} partidas perfeitas"]
+        if source != "steam" and stats["updated"]:
+            when = datetime.fromtimestamp(stats["updated"], ZoneInfo(config.timezone)).strftime("%d/%m")
+            parts.append(f"dados de {when}")
+        return await ctx.reply(" | ".join(parts))
+
+    def dbd_period(self, found: dict, raw: dict, view: str) -> str:
+        """"Fulano no DBD hoje: ..." com a diferença entre agora e a foto do começo do período."""
+        local_start = day_start(config.timezone) if view == "hoje" else week_start(config.timezone)
+        label = "hoje" if view == "hoje" else "na semana (desde segunda)"
+        start = local_start.astimezone(timezone.utc).replace(tzinfo=None)
+        base = dbd_snapshot.baseline(found["id"], start)
+        if not base:
+            return f"{found['name']} no DBD {label}: ainda sem dados, o bot começou a acompanhar agora"
+        taken_on, before, complete = base
+        diff = dbd.difference(dbd.summary(raw), dbd.summary(before))
+        since = ""
+        if not complete:
+            when = taken_on.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(config.timezone))
+            since = f" (contando desde {when:%d/%m às %Hh%M}, quando o bot começou a acompanhar)"
+        killer, survivor = diff["killer"], diff["survivor"]
+        if not any([diff["bloodpoints"], killer["sacrificed"], killer["killed"], survivor["escaped"], survivor["generators"], survivor["healed"]]):
+            return f"{found['name']} não jogou DBD {label}{since}"
+        plural = lambda n, one, many: f"{dbd.number(n)} {one if n == 1 else many}"
+        parts = [f"{found['name']} no DBD {label}{since}"]
+        if killer["sacrificed"] or killer["killed"] or killer["perfect"]:
+            line = f"assassino: {plural(killer['sacrificed'], 'sacrifício', 'sacrifícios')}, {plural(killer['killed'], 'morte', 'mortes')}"
+            if killer["perfect"]:
+                line += f", {plural(killer['perfect'], 'partida perfeita', 'partidas perfeitas')}"
+            parts.append(line)
+        if survivor["escaped"] or survivor["generators"] or survivor["healed"]:
+            line = (f"sobrevivente: {plural(survivor['escaped'], 'fuga', 'fugas')}, "
+                    f"{plural(survivor['generators'], 'gerador', 'geradores')}, {plural(survivor['healed'], 'cura', 'curas')}")
+            if survivor["perfect"]:
+                line += f", {plural(survivor['perfect'], 'partida perfeita', 'partidas perfeitas')}"
+            parts.append(line)
+        extra = f"+{dbd.millions(diff['bloodpoints'])} de bloodpoints"
+        if diff["hours"] >= 0.1:
+            hours = f"{diff['hours']:.1f}".replace(".", ",")
+            extra += f", {hours} h jogadas"
+        parts.append(extra)
+        return " | ".join(parts)
+
+    @routine(delta=timedelta(minutes=15), wait_first=True)
+    async def routine_dbd(self) -> None:
+        await self.snapshot_dbd_profiles()
+
+    async def snapshot_dbd_profiles(self) -> None:
+        """Guarda a foto dos números dos perfis salvos nos canais (e dos já acompanhados), para o hoje e a semana."""
+        if not config.steam_key:
+            return
+        self.dbd_api.steam_key = config.steam_key
+        ids = {c.dbd_steam_id for c in self.bot.channels.values() if getattr(c, "dbd_steam_id", None)}
+        ids |= set(dbd_snapshot.tracked())
+        for steam_id in ids:
+            try:
+                dbd_snapshot.save(steam_id, await self.dbd_api.steam_stats(steam_id))
+            except Exception:
+                continue
+            await asyncio.sleep(1)
+
+    @helper("salve o perfil da Steam do streamer para o %dbd mostrar as estatísticas dele (só moderadores)")
+    @usage("para usar: %setdbd <link ou nome do perfil da Steam>, ou %setdbd remover")
+    @examples(
+        ("%setdbd https://steamcommunity.com/id/nome/", "salva o perfil: depois é só digitar %dbd"),
+        ("%setdbd", "mostra o perfil salvo"),
+        ("%setdbd remover", "apaga o perfil salvo"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["savedbd", "salvardbd"])
+    async def setdbd(self, ctx: Context, *, profile: str = "") -> None:
+        channel = self.bot.channels.get(ctx.channel.name)
+        if not channel:
+            return await ctx.reply("não consegui achar este canal, tente de novo daqui a pouco")
+        profile = profile.strip()
+        if not profile:
+            if channel.dbd_steam_id:
+                return await ctx.reply(f"o perfil salvo é steamcommunity.com/profiles/{channel.dbd_steam_id} (veja com {ctx.prefix}dbd)")
+            return await ctx.reply(f"nenhum perfil salvo. Moderadores: {ctx.prefix}setdbd <link do perfil da Steam>")
+        author = ctx.author
+        if not (getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False) or author.name == config.dev):
+            return await ctx.reply("só os moderadores do canal podem trocar o perfil")
+        if profile.lower() in ("remover", "limpar", "apagar", "nenhum"):
+            channel.dbd_steam_id = None
+            channel.save()
+            return await ctx.reply("o perfil do Dead by Daylight foi removido")
+        try:
+            found = await self.dbd_api.profile(profile)
+        except dbd.NotFound:
+            return await ctx.reply("não achei esse perfil na Steam (mande o link, ex: steamcommunity.com/id/nome)")
+        except Exception:
+            return await ctx.reply("não consegui falar com a Steam agora, tente de novo daqui a pouco")
+        channel.dbd_steam_id = found["id"]
+        channel.save()
+        warning = " (o perfil está privado: deixe-o público na Steam para as estatísticas aparecerem)" if not found["public"] else ""
+        return await ctx.reply(f"perfil salvo: {found['name']}! Agora qualquer um pode digitar {ctx.prefix}dbd{warning}")
 
 async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Extras(bot))

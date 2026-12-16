@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 9
+SCHEMA_VERSION = 10
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -236,6 +236,14 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS chat_messages_day ON chat_messages (channel_id, day);
 
 -- centímetros comprados na %loja (v0.46.0), somados ao %penis, %biceps e %boga de cada um
+-- %dbd (v0.50.0): fotos das estatísticas da Steam de cada perfil, guardadas quando mudam, para o hoje e a semana
+CREATE TABLE IF NOT EXISTS dbd_snapshots (
+    steam_id  TEXT NOT NULL,
+    taken_on  TEXT NOT NULL,
+    stats     TEXT NOT NULL,
+    PRIMARY KEY (steam_id, taken_on)
+);
+
 CREATE TABLE IF NOT EXISTS size_bonus (
     user_id  TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     kind     TEXT NOT NULL,
@@ -352,6 +360,7 @@ class Database:
             ("channels", "games_everyone", "INTEGER NOT NULL DEFAULT 0"),
             ("channels", "valorant_id", "TEXT"),  # Riot ID do streamer para o %valorant (v0.48.0)
             ("channels", "valorant_smurf_id", "TEXT"),  # conta secundária, para o %valorantsmurf (v0.49.0)
+            ("channels", "dbd_steam_id", "TEXT"),  # Steam ID do streamer para o %dbd (v0.50.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
