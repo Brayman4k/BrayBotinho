@@ -73,6 +73,39 @@ def parse_mc_server(host: str, edition: str = "") -> str | None:
     return f"{host} bedrock" if bedrock else host
 
 
+# %valorant: palavras que escolhem o que mostrar (no começo ou no fim, junto ou não do Riot ID)
+VALORANT_VIEWS = {
+    "semana": "semana", "semanal": "semana", "week": "semana",
+    "kda": "desempenho", "kd": "desempenho", "hs": "desempenho", "hs%": "desempenho", "headshot": "desempenho",
+    "stats": "desempenho", "desempenho": "desempenho",
+}
+
+
+def valorant_view(text: str) -> tuple[str, str]:
+    """("nome#tag", "semana") a partir de "nome#tag semana", "semana nome#tag" ou só "semana"."""
+    words = (text or "").split()
+    if words and words[-1].lower() in VALORANT_VIEWS:
+        return " ".join(words[:-1]), VALORANT_VIEWS[words[-1].lower()]
+    if words and words[0].lower() in VALORANT_VIEWS:
+        return " ".join(words[1:]), VALORANT_VIEWS[words[0].lower()]
+    return (text or "").strip(), "geral"
+
+
+def decimal(value: float) -> str:
+    return f"{value:.2f}".replace(".", ",")
+
+
+def scoreline(score: dict) -> str:
+    """"3 vitórias e 1 derrota, +38 RR"."""
+    plural = lambda n, one, many: f"{n} {one if n == 1 else many}"
+    line = f"{plural(score['wins'], 'vitória', 'vitórias')} e {plural(score['losses'], 'derrota', 'derrotas')}"
+    if score["draws"]:
+        line += f" ({plural(score['draws'], 'empate', 'empates')})"
+    if score["rr"] is not None:
+        line += f", {score['rr']:+d} RR"
+    return line
+
+
 class Extras(Cog):
     """Extras
 
@@ -231,24 +264,28 @@ class Extras(Cog):
         channel.save()
         return await ctx.reply(f"servidor salvo: {channel.mc_server}! Agora qualquer um pode digitar {ctx.prefix}mc para ver se está online ⛏️")
 
-    @helper("veja o rank do Valorant de alguém (ou do streamer), com o RR, as vitórias e derrotas do dia e a última competitiva")
-    @usage("para usar: %valorant <nome#tag>, ou só %valorant para o Riot ID salvo no canal (%setvalorant)")
+    @helper("veja o rank do Valorant de alguém (ou do streamer), com o RR, o placar do dia, a semana e o K/D, KDA e HS%")
+    @usage("para usar: %valorant <nome#tag> <semana|kda|hs>, ou sem o nome para o Riot ID salvo no canal (%setvalorant)")
     @examples(
-        ("%valorant tisora#zzz", "o rank de um jogador"),
-        ("%valorant", "o rank do streamer, se o canal salvou o Riot ID com %setvalorant"),
+        ("%valorant tisora#zzz", "rank, RR, vitórias e derrotas de hoje e a última competitiva"),
+        ("%valorant", "o mesmo para o streamer, se o canal salvou o Riot ID com %setvalorant"),
+        ("%valorant semana", "vitórias, derrotas e RR desde segunda-feira"),
+        ("%valorant kda", "K/D, KDA, média por partida e HS% nas últimas 20 competitivas (o mesmo que %valorant hs)"),
+        ("%valorant tisora#zzz semana", "a semana de outro jogador"),
     )
     @cooldown(rate=2, per=15, bucket=Bucket.member)
     @command(aliases=["valo", "val", "rankvalorant", "rankvalo"])
     async def valorant(self, ctx: Context, *, riot_id: str = "") -> None:
         if not config.henrik_key:
             return await ctx.reply("o %valorant ainda não está ligado neste bot")
+        riot_id, view = valorant_view(riot_id)
         channel = self.bot.channels.get(ctx.channel.name)
-        riot_id = riot_id.strip() or (channel.valorant_id if channel else "") or ""
+        riot_id = riot_id or (channel.valorant_id if channel else "") or ""
         if not riot_id:
             return await ctx.reply(f"para usar: {ctx.prefix}valorant nome#tag (os mods podem salvar o do streamer com {ctx.prefix}setvalorant nome#tag)")
         parsed = parse_riot_id(riot_id)
         if not parsed:
-            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}valorant nome#tag")
+            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}valorant nome#tag (e depois semana, kda ou hs, se quiser)")
         name, tag = parsed
         self.valorant_api.key = config.henrik_key
         try:
@@ -257,28 +294,38 @@ class Extras(Cog):
             return await ctx.reply(f"não achei {name}#{tag} no Valorant (confira o nome e a tag)")
         except Exception:
             return await ctx.reply("não consegui ver o rank do Valorant agora, tente de novo daqui a pouco")
+        who = f"{p['name']}#{p['tag']}"
         rank = p["tier"]
         if rank != "sem rank":
             rank += f" com {p['rr']} RR"
-            if p["last_change"]:
+            if p["last_change"] and view == "geral":
                 rank += f" ({p['last_change']:+d} na última)"
         if p["leaderboard"]:
             rank += f", #{p['leaderboard']} do ranking"
-        parts = [f"{p['name']}#{p['tag']} está {rank}"]
-        if t := p["today"]:
-            plural = lambda n, one, many: f"{n} {one if n == 1 else many}"
-            day = f"hoje: {plural(t['wins'], 'vitória', 'vitórias')} e {plural(t['losses'], 'derrota', 'derrotas')}"
-            if t["draws"]:
-                day += f" ({plural(t['draws'], 'empate', 'empates')})"
-            if t["rr"] is not None:
-                day += f", {t['rr']:+d} RR"
-            parts.append(day)
-        if p["peak"] and p["peak"] != p["tier"] and p["peak"] != "sem rank":
-            parts.append(f"maior rank: {p['peak']}")
-        if m := p["match"]:
-            where = f" em {m['map']}" if m["map"] else ""
-            agent = f" de {m['agent']}" if m["agent"] else ""
-            parts.append(f"última competitiva: {m['result']} {m['score']}{agent}{where} ({m['kda']})".replace("  ", " "))
+        if view == "semana":
+            week = scoreline(p["week"]) if p["week"] else "nenhuma competitiva desde segunda"
+            parts = [f"{who} na semana (desde segunda): {week}", f"está {rank}"]
+        elif view == "desempenho":
+            perf = p["performance"]
+            if not perf:
+                return await ctx.reply(f"{who} não tem competitivas recentes para calcular o K/D e o HS%")
+            games = perf["games"]
+            line = (f"{who} nas últimas {games} competitivas: K/D {decimal(perf['kd'])}, KDA {decimal(perf['kda'])} "
+                    f"({perf['average']} por partida)")
+            if perf["hs"] is not None:
+                line += f", HS {perf['hs']}%"
+            line += f", {round(100 * perf['wins'] / games)}% de vitórias"
+            parts = [line, f"está {rank}"]
+        else:
+            parts = [f"{who} está {rank}"]
+            if p["today"]:
+                parts.append(f"hoje: {scoreline(p['today'])}")
+            if p["peak"] and p["peak"] != p["tier"] and p["peak"] != "sem rank":
+                parts.append(f"maior rank: {p['peak']}")
+            if m := p["match"]:
+                where = f" em {m['map']}" if m["map"] else ""
+                agent = f" de {m['agent']}" if m["agent"] else ""
+                parts.append(f"última competitiva: {m['result']} {m['score']}{agent}{where} ({m['kda']})".replace("  ", " "))
         parts.append(tracker_link(p["name"], p["tag"]))
         return await ctx.reply(" | ".join(parts))
 

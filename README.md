@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.49.0 (16/12/2026): %valorant semana, kda e hs
+
+- **%valorant semana:** vitórias, derrotas e o RR ganho ou perdido desde segunda-feira (horário de Brasília), junto do rank atual.
+- **%valorant kda** (ou **hs**): K/D, KDA, a média de abates, mortes e assistências por partida, a porcentagem de tiros na cabeça (HS%) e a taxa de vitórias nas últimas 20 competitivas.
+- As palavras valem com o Riot ID salvo do canal (`%valorant semana`) ou com outro jogador, antes ou depois do nome (`%valorant nome#tag kda`). O bot agora olha as últimas 50 competitivas, e trocar de `%valorant` para `semana` ou `kda` no mesmo jogador não gasta consulta nova da API por 5 minutos.
+
 ### v0.48.0 (16/12/2026): %valorant com o rank, o placar do dia e a última competitiva
 
 - **%valorant nome#tag:** mostra o rank do Valorant em português (ex.: Imortal 2), o RR, quanto ganhou ou perdeu na última partida, a posição no ranking (para quem está lá), o maior rank, as vitórias e derrotas do dia com o RR ganho ou perdido desde a meia-noite (horário de Brasília) e a última competitiva (vitória ou derrota, placar, agente, mapa e K/D/A), com o link do perfil no tracker.gg. Procura primeiro no servidor do Brasil e, se não achar, na região da conta.

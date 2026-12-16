@@ -13,8 +13,10 @@ MMR = {"status": 200, "data": {
 }}
 MATCHES = {"status": 200, "data": [{
     "meta": {"map": {"name": "Ascent"}}, "teams": {"red": 13, "blue": 9},
-    "stats": {"team": "Red", "character": {"name": "Jett"}, "kills": 20, "deaths": 12, "assists": 4},
+    "stats": {"team": "Red", "character": {"name": "Jett"}, "kills": 20, "deaths": 12, "assists": 4,
+              "shots": {"head": 10, "body": 28, "leg": 2}},
 }]}
+NO_HISTORY = {"status": 200, "data": []}
 
 
 @pytest.fixture
@@ -40,6 +42,7 @@ def test_tier_names_in_portuguese():
 async def test_valorant_shows_rank_and_last_match(bot, http, ligado):
     http.add("v3/mmr/br/pc/tisora/zzz", MMR)
     http.add("v1/stored-matches/br/tisora/zzz", MATCHES)
+    http.add("v2/stored-mmr-history/br/pc/tisora/zzz", NO_HISTORY)
     [reply] = await run(bot, "valorant", riot_id="tisora#zzz")
     assert reply == ("tisora#zzz está Imortal 2 com 60 RR (-18 na última) | maior rank: Radiante | "
                      "última competitiva: vitória 13-9 de Jett em Ascent (20/12/4) | "
@@ -61,7 +64,7 @@ async def test_valorant_unknown_account_and_bad_input(bot, http, ligado):
     http.add("v3/mmr/br/pc/ninguem/000", {"errors": [{"code": 22}]}, status=404)
     http.add("v2/account/ninguem/000", {"errors": [{"code": 22}]}, status=404)
     assert await run(bot, "valorant", riot_id="ninguem#000") == ["não achei ninguem#000 no Valorant (confira o nome e a tag)"]
-    assert await run(bot, "valorant", riot_id="semtag") == ["use o Riot ID com a tag, ex: %valorant nome#tag"]
+    assert await run(bot, "valorant", riot_id="semtag") == ["use o Riot ID com a tag, ex: %valorant nome#tag (e depois semana, kda ou hs, se quiser)"]
     assert (await run(bot, "valorant", riot_id=""))[0].startswith("para usar: %valorant nome#tag")
 
 
@@ -82,6 +85,7 @@ async def test_setvalorant_saves_the_streamer_id(bot, http, ligado):
         assert ChannelModel.get("8801").valorant_id == "tisora#zzz"
         http.add("v3/mmr/br/pc/tisora/zzz", MMR)
         http.add("v1/stored-matches/br/tisora/zzz", MATCHES)
+        http.add("v2/stored-mmr-history/br/pc/tisora/zzz", NO_HISTORY)
         [reply] = await run(bot, "valorant", riot_id="", channel="valocanal")
         assert reply.startswith("tisora#zzz está Imortal 2")
         assert await run(bot, "setvalorant", riot_id="remover", channel="valocanal", mod=True) == ["o Riot ID do canal foi removido"]
@@ -113,3 +117,34 @@ async def test_wins_and_losses_of_the_day(bot, http, ligado, monkeypatch):
                         lambda tz, now=None: real_day_start(tz, datetime(2026, 12, 16, 23, 0, tzinfo=timezone.utc)))
     [reply] = await run(bot, "valorant", riot_id="dia#123")
     assert "| hoje: 2 vitórias e 1 derrota, +23 RR |" in reply
+
+
+
+async def test_week_and_performance_views(bot, http, ligado, monkeypatch):
+    from datetime import datetime, timezone
+
+    def match(when, red, blue, team, k, d, a, head, body):
+        return {"meta": {"started_at": when, "map": {"name": "Bind"}}, "teams": {"red": red, "blue": blue},
+                "stats": {"team": team, "character": {"name": "Omen"}, "kills": k, "deaths": d, "assists": a,
+                          "shots": {"head": head, "body": body, "leg": 0}}}
+    http.add("v3/mmr/br/pc/semana/123", MMR)
+    http.add("v1/stored-matches/br/semana/123", {"status": 200, "data": [
+        match("2026-12-16T22:00:00Z", 13, 5, "Red", 20, 10, 5, 10, 30),   # quarta: vitória
+        match("2026-12-14T20:00:00Z", 13, 11, "Blue", 10, 15, 5, 5, 35),  # segunda: derrota
+        match("2026-12-13T20:00:00Z", 13, 2, "Red", 30, 5, 10, 15, 25),   # domingo: semana passada
+    ]})
+    http.add("v2/stored-mmr-history/br/pc/semana/123", {"status": 200, "data": [
+        {"date": "2026-12-16T22:00:00Z", "last_change": 21}, {"date": "2026-12-14T20:00:00Z", "last_change": -17},
+        {"date": "2026-12-13T20:00:00Z", "last_change": 30},
+    ]})
+    service = bot.get_command("valorant")._callback.__globals__["HenrikDev"].profile.__globals__
+    real_day_start = service["day_start"]
+    monkeypatch.setitem(service, "day_start", lambda tz, now=None: real_day_start(tz, datetime(2026, 12, 16, 23, 0, tzinfo=timezone.utc)))
+
+    [reply] = await run(bot, "valorant", riot_id="semana#123 semana")
+    assert reply.startswith("tisora#zzz na semana (desde segunda): 1 vitória e 1 derrota, +4 RR | está Imortal 2 com 60 RR |")
+
+    [reply] = await run(bot, "valorant", riot_id="kda semana#123")  # a palavra pode vir antes do Riot ID
+    # 60 abates, 30 mortes, 20 assistências em 3 partidas; 30 tiros na cabeça de 120
+    assert reply.startswith("tisora#zzz nas últimas 3 competitivas: K/D 2,00, KDA 2,67 (20/10/7 por partida), HS 25%, 67% de vitórias |")
+    assert sum("semana/123" in call.url for call in http.calls) == 3  # o kda veio do que já estava guardado

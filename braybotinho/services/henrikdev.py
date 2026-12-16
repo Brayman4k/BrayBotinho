@@ -3,14 +3,15 @@
 
 A Riot não libera a API oficial do Valorant para bots; a da HenrikDev é a que os bots de Twitch usam.
 Precisa de uma chave básica e grátis (HENRIK_KEY no .env), com limite de 30 consultas por minuto:
-cada %valorant gasta 3 (rank, últimas competitivas e histórico de RR; 4 se precisar procurar outra
-região), e o resultado fica guardado por alguns minutos.
+cada jogador gasta 3 (rank, últimas competitivas e histórico de RR; 4 se precisar procurar outra
+região), e o resultado fica guardado por alguns minutos: trocar de %valorant para %valorant semana ou kda
+no mesmo jogador não gasta consulta nova.
 """
 from __future__ import annotations
 
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
@@ -20,7 +21,8 @@ __all__ = ("HenrikDev", "NotFound", "parse_riot_id", "TIERS")
 
 API = "https://api.henrikdev.xyz/valorant"
 CACHE_SECONDS = 300
-RECENT = 20  # competitivas olhadas para o placar do dia
+RECENT = 50  # competitivas olhadas para o placar do dia e da semana (cobre a semana até de quem joga muito)
+PERFORMANCE = 20  # competitivas usadas no K/D, KDA e HS%
 RIOT_ID = re.compile(r"^\s*@?(?P<name>[^#]{3,16})\s*#\s*(?P<tag>[^#\s]{3,5})\s*$")
 
 TIERS = {
@@ -52,11 +54,53 @@ def day_start(tz: str, now: datetime | None = None) -> datetime:
     return now.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
+def week_start(tz: str, now: datetime | None = None) -> datetime:
+    """Segunda-feira, meia-noite, no fuso `tz`."""
+    start = day_start(tz, now)
+    return start - timedelta(days=start.weekday())
+
+
 def match_result(match: dict) -> str:
     stats, teams = match.get("stats") or {}, match.get("teams") or {}
     mine = (stats.get("team") or "").lower()
     won, lost = teams.get(mine) or 0, teams.get("red" if mine == "blue" else "blue") or 0
     return "vitória" if won > lost else "derrota" if won < lost else "empate"
+
+
+def period(matches: list[dict], history: list[dict] | None, start: datetime) -> dict | None:
+    """Vitórias, derrotas, empates e o RR somado das competitivas desde `start` (None se não jogou)."""
+    played = [m for m in matches if (date := parse_date((m.get("meta") or {}).get("started_at"))) and date >= start]
+    if not played:
+        return None
+    results = [match_result(m) for m in played]
+    rr = None
+    if history is not None:
+        rr = sum(h.get("last_change") or 0 for h in history if (date := parse_date(h.get("date"))) and date >= start)
+    return {"wins": results.count("vitória"), "losses": results.count("derrota"), "draws": results.count("empate"), "rr": rr}
+
+
+def performance(matches: list[dict]) -> dict | None:
+    """K/D, KDA, médias por partida, HS% e vitórias nas competitivas dadas."""
+    if not matches:
+        return None
+    total = {"kills": 0, "deaths": 0, "assists": 0, "head": 0, "shots": 0}
+    for match in matches:
+        stats = match.get("stats") or {}
+        shots = stats.get("shots") or {}
+        for field in ("kills", "deaths", "assists"):
+            total[field] += stats.get(field) or 0
+        total["head"] += shots.get("head") or 0
+        total["shots"] += (shots.get("head") or 0) + (shots.get("body") or 0) + (shots.get("leg") or 0)
+    games = len(matches)
+    deaths = total["deaths"] or 1
+    return {
+        "games": games,
+        "wins": [match_result(m) for m in matches].count("vitória"),
+        "kd": total["kills"] / deaths,
+        "kda": (total["kills"] + total["assists"]) / deaths,
+        "average": f"{round(total['kills'] / games)}/{round(total['deaths'] / games)}/{round(total['assists'] / games)}",
+        "hs": round(100 * total["head"] / total["shots"]) if total["shots"] else None,
+    }
 
 
 def tier_pt(name: str) -> str:
@@ -85,7 +129,8 @@ class HenrikDev:
                 raise NotFound(path)
             if response.status != 200:
                 raise LookupError(f"HenrikDev respondeu {response.status}")
-        return data.get("data") or {}
+        result = data.get("data")
+        return {} if result is None else result  # lista vazia continua lista
 
     async def profile(self, name: str, tag: str, *, now: datetime | None = None) -> dict:
         """Rank atual, RR, último ganho/perda, maior rank, posição no ranking e a última competitiva.
@@ -117,24 +162,23 @@ class HenrikDev:
             "peak": tier_pt((peak.get("tier") or {}).get("name", "")) if peak else "",
             "match": None,
             "today": None,
+            "week": None,
+            "performance": None,
         }
         try:
             matches = await self.get(f"v1/stored-matches/{region}/{path_id}", mode="competitive", size=str(RECENT))
         except LookupError:
             matches = []
-        start = day_start(self.tz, now)
-        today = [m for m in matches if (date := parse_date((m.get("meta") or {}).get("started_at"))) and date >= start]
-        if today:
-            results = [match_result(m) for m in today]
-            rr = None
+        history = None
+        if matches:
             try:
                 history = await self.get(f"v2/stored-mmr-history/{region}/pc/{path_id}", size=str(RECENT))
                 history = history if isinstance(history, list) else history.get("history", [])
-                rr = sum(h.get("last_change") or 0 for h in history if (date := parse_date(h.get("date"))) and date >= start)
-            except LookupError:
-                pass
-            result["today"] = {"wins": results.count("vitória"), "losses": results.count("derrota"),
-                               "draws": results.count("empate"), "rr": rr}
+            except Exception:  # sem o histórico, o placar sai sem o RR
+                history = None
+        result["today"] = period(matches, history, day_start(self.tz, now))
+        result["week"] = period(matches, history, week_start(self.tz, now))
+        result["performance"] = performance(matches[:PERFORMANCE])
         if matches:
             match = matches[0]
             stats, teams = match.get("stats") or {}, match.get("teams") or {}
