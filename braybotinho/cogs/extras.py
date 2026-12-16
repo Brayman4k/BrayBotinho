@@ -276,16 +276,32 @@ class Extras(Cog):
     @cooldown(rate=2, per=15, bucket=Bucket.member)
     @command(aliases=["valo", "val", "rankvalorant", "rankvalo"])
     async def valorant(self, ctx: Context, *, riot_id: str = "") -> None:
+        await self.show_valorant(ctx, riot_id, saved="valorant_id", command="valorant")
+
+    @helper("o mesmo do %valorant, para a conta secundária (smurf) do streamer salva com %setvalorantsmurf")
+    @usage("para usar: %valorantsmurf <semana|kda|hs>, ou %valorantsmurf <nome#tag>")
+    @examples(
+        ("%valorantsmurf", "rank, RR, vitórias e derrotas de hoje e a última competitiva da smurf do streamer"),
+        ("%valorantsmurf semana", "a semana da smurf"),
+        ("%valorantsmurf kda", "K/D, KDA e HS% da smurf"),
+    )
+    @cooldown(rate=2, per=15, bucket=Bucket.member)
+    @command(aliases=["valsmurf", "valosmurf"])
+    async def valorantsmurf(self, ctx: Context, *, riot_id: str = "") -> None:
+        await self.show_valorant(ctx, riot_id, saved="valorant_smurf_id", command="valorantsmurf")
+
+    async def show_valorant(self, ctx: Context, riot_id: str, *, saved: str, command: str) -> None:
+        """Responde o %valorant (ou o %valorantsmurf): `saved` é o campo do canal com o Riot ID salvo."""
         if not config.henrik_key:
-            return await ctx.reply("o %valorant ainda não está ligado neste bot")
+            return await ctx.reply(f"o {ctx.prefix}{command} ainda não está ligado neste bot")
         riot_id, view = valorant_view(riot_id)
         channel = self.bot.channels.get(ctx.channel.name)
-        riot_id = riot_id or (channel.valorant_id if channel else "") or ""
+        riot_id = riot_id or (getattr(channel, saved, None) if channel else "") or ""
         if not riot_id:
-            return await ctx.reply(f"para usar: {ctx.prefix}valorant nome#tag (os mods podem salvar o do streamer com {ctx.prefix}setvalorant nome#tag)")
+            return await ctx.reply(f"para usar: {ctx.prefix}{command} nome#tag (os mods podem salvar o do streamer com {ctx.prefix}set{command} nome#tag)")
         parsed = parse_riot_id(riot_id)
         if not parsed:
-            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}valorant nome#tag (e depois semana, kda ou hs, se quiser)")
+            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}{command} nome#tag (e depois semana, kda ou hs, se quiser)")
         name, tag = parsed
         self.valorant_api.key = config.henrik_key
         try:
@@ -310,7 +326,8 @@ class Extras(Cog):
             if not perf:
                 return await ctx.reply(f"{who} não tem competitivas recentes para calcular o K/D e o HS%")
             games = perf["games"]
-            line = (f"{who} nas últimas {games} competitivas: K/D {decimal(perf['kd'])}, KDA {decimal(perf['kda'])} "
+            recent = "na última competitiva" if games == 1 else f"nas últimas {games} competitivas"
+            line = (f"{who} {recent}: K/D {decimal(perf['kd'])}, KDA {decimal(perf['kda'])} "
                     f"({perf['average']} por partida)")
             if perf["hs"] is not None:
                 line += f", HS {perf['hs']}%"
@@ -339,27 +356,44 @@ class Extras(Cog):
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["savevalorant", "salvarvalorant", "setvalo"])
     async def setvalorant(self, ctx: Context, *, riot_id: str = "") -> None:
+        await self.save_valorant(ctx, riot_id, saved="valorant_id", command="valorant", what="o Riot ID do canal")
+
+    @helper("salve o Riot ID da conta secundária (smurf) do streamer para o %valorantsmurf (só moderadores)")
+    @usage("para usar: %setvalorantsmurf <nome#tag>, ou %setvalorantsmurf remover")
+    @examples(
+        ("%setvalorantsmurf nome#tag", "salva a smurf: depois é só digitar %valorantsmurf"),
+        ("%setvalorantsmurf", "mostra a smurf salva"),
+        ("%setvalorantsmurf remover", "apaga a smurf salva"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["setvalsmurf", "setvalosmurf"])
+    async def setvalorantsmurf(self, ctx: Context, *, riot_id: str = "") -> None:
+        await self.save_valorant(ctx, riot_id, saved="valorant_smurf_id", command="valorantsmurf", what="o Riot ID da smurf")
+
+    async def save_valorant(self, ctx: Context, riot_id: str, *, saved: str, command: str, what: str) -> None:
+        """%setvalorant e %setvalorantsmurf: mostra, salva ou apaga o Riot ID guardado no campo `saved` do canal."""
         channel = self.bot.channels.get(ctx.channel.name)
         if not channel:
             return await ctx.reply("não consegui achar este canal, tente de novo daqui a pouco")
         riot_id = riot_id.strip()
+        current = getattr(channel, saved, None)
         if not riot_id:
-            if channel.valorant_id:
-                return await ctx.reply(f"o Riot ID do canal é {channel.valorant_id} (veja com {ctx.prefix}valorant)")
-            return await ctx.reply(f"nenhum Riot ID salvo. Moderadores: {ctx.prefix}setvalorant nome#tag")
+            if current:
+                return await ctx.reply(f"{what} é {current} (veja com {ctx.prefix}{command})")
+            return await ctx.reply(f"nenhum Riot ID salvo. Moderadores: {ctx.prefix}set{command} nome#tag")
         author = ctx.author
         if not (getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False) or author.name == config.dev):
             return await ctx.reply("só os moderadores do canal podem trocar o Riot ID")
         if riot_id.lower() in ("remover", "limpar", "apagar", "nenhum"):
-            channel.valorant_id = None
+            setattr(channel, saved, None)
             channel.save()
-            return await ctx.reply("o Riot ID do canal foi removido")
+            return await ctx.reply(f"{what} foi removido")
         parsed = parse_riot_id(riot_id)
         if not parsed:
-            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}setvalorant nome#tag")
-        channel.valorant_id = f"{parsed[0]}#{parsed[1]}"
+            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}set{command} nome#tag")
+        setattr(channel, saved, f"{parsed[0]}#{parsed[1]}")
         channel.save()
-        return await ctx.reply(f"Riot ID salvo: {channel.valorant_id}! Agora qualquer um pode digitar {ctx.prefix}valorant para ver o rank")
+        return await ctx.reply(f"Riot ID salvo: {getattr(channel, saved)}! Agora qualquer um pode digitar {ctx.prefix}{command} para ver o rank")
 
 async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Extras(bot))

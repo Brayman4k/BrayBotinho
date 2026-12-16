@@ -148,3 +148,36 @@ async def test_week_and_performance_views(bot, http, ligado, monkeypatch):
     # 60 abates, 30 mortes, 20 assistências em 3 partidas; 30 tiros na cabeça de 120
     assert reply.startswith("tisora#zzz nas últimas 3 competitivas: K/D 2,00, KDA 2,67 (20/10/7 por partida), HS 25%, 67% de vitórias |")
     assert sum("semana/123" in call.url for call in http.calls) == 3  # o kda veio do que já estava guardado
+
+
+async def test_smurf_has_its_own_saved_id(bot, http, ligado):
+    from braybotinho.models.channel import ChannelModel
+
+    channel = ChannelModel(id="8802", name="smurfcanal", valorant_id="principal#br1")
+    channel.save()
+    bot.channels["smurfcanal"] = channel
+    try:
+        assert (await run(bot, "valorantsmurf", riot_id="", channel="smurfcanal"))[0].startswith("para usar: %valorantsmurf nome#tag")
+        assert await run(bot, "setvalorantsmurf", riot_id="tisora#zzz", channel="smurfcanal") == ["só os moderadores do canal podem trocar o Riot ID"]
+        [reply] = await run(bot, "setvalorantsmurf", riot_id="tisora#zzz", channel="smurfcanal", mod=True)
+        assert reply == "Riot ID salvo: tisora#zzz! Agora qualquer um pode digitar %valorantsmurf para ver o rank"
+        saved = ChannelModel.get("8802")
+        assert saved.valorant_smurf_id == "tisora#zzz" and saved.valorant_id == "principal#br1"  # a principal continua
+        assert await run(bot, "setvalorantsmurf", riot_id="", channel="smurfcanal") == ["o Riot ID da smurf é tisora#zzz (veja com %valorantsmurf)"]
+        http.add("v3/mmr/br/pc/tisora/zzz", MMR)
+        http.add("v1/stored-matches/br/tisora/zzz", MATCHES)
+        http.add("v2/stored-mmr-history/br/pc/tisora/zzz", NO_HISTORY)
+        [reply] = await run(bot, "valorantsmurf", riot_id="kda", channel="smurfcanal")
+        assert reply.startswith("tisora#zzz na última competitiva: K/D 1,67, KDA 2,00 (20/12/4 por partida), HS 25%")
+        assert await run(bot, "setvalorantsmurf", riot_id="remover", channel="smurfcanal", mod=True) == ["o Riot ID da smurf foi removido"]
+        assert ChannelModel.get("8802").valorant_smurf_id is None and ChannelModel.get("8802").valorant_id == "principal#br1"
+    finally:
+        bot.channels.pop("smurfcanal", None)
+
+
+
+def test_smurf_aliases(bot):
+    for alias in ("valorantsmurf", "valsmurf", "valosmurf"):
+        assert bot.get_command(alias).name == "valorantsmurf"
+    for alias in ("setvalorantsmurf", "setvalsmurf", "setvalosmurf"):
+        assert bot.get_command(alias).name == "setvalorantsmurf"

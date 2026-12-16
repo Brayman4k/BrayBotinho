@@ -351,6 +351,7 @@ class Database:
             ("channels", "mc_server", "TEXT"),
             ("channels", "games_everyone", "INTEGER NOT NULL DEFAULT 0"),
             ("channels", "valorant_id", "TEXT"),  # Riot ID do streamer para o %valorant (v0.48.0)
+            ("channels", "valorant_smurf_id", "TEXT"),  # conta secundária, para o %valorantsmurf (v0.49.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
