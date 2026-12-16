@@ -347,9 +347,10 @@ class Extras(Cog):
         return await ctx.reply(" | ".join(parts))
 
     @helper("salve o Riot ID do streamer para o %valorant mostrar o rank dele (só moderadores)")
-    @usage("para usar: %setvalorant <nome#tag>, ou %setvalorant remover")
+    @usage("para usar: %setvalorant <nome#tag ou link do tracker.gg>, ou %setvalorant remover")
     @examples(
         ("%setvalorant nome#tag", "salva o Riot ID: depois é só digitar %valorant"),
+        ("%setvalorant https://tracker.gg/valorant/profile/riot/nome%23tag/overview", "também aceita o link do perfil no tracker.gg"),
         ("%setvalorant", "mostra o Riot ID salvo"),
         ("%setvalorant remover", "apaga o Riot ID salvo"),
     )
@@ -359,14 +360,14 @@ class Extras(Cog):
         await self.save_valorant(ctx, riot_id, saved="valorant_id", command="valorant", what="o Riot ID do canal")
 
     @helper("salve o Riot ID da conta secundária (smurf) do streamer para o %valorantsmurf (só moderadores)")
-    @usage("para usar: %setvalorantsmurf <nome#tag>, ou %setvalorantsmurf remover")
+    @usage("para usar: %setvalorantsmurf <nome#tag ou link do tracker.gg>, ou %setvalorantsmurf remover")
     @examples(
         ("%setvalorantsmurf nome#tag", "salva a smurf: depois é só digitar %valorantsmurf"),
         ("%setvalorantsmurf", "mostra a smurf salva"),
         ("%setvalorantsmurf remover", "apaga a smurf salva"),
     )
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["setvalsmurf", "setvalosmurf"])
+    @command(aliases=["setvalsmurf", "setvalosmurf", "setsmurf"])
     async def setvalorantsmurf(self, ctx: Context, *, riot_id: str = "") -> None:
         await self.save_valorant(ctx, riot_id, saved="valorant_smurf_id", command="valorantsmurf", what="o Riot ID da smurf")
 

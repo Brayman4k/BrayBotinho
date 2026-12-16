@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.49.1 (16/12/2026): links do tracker.gg e nomes com caracteres especiais no %valorant
+
+- **Links do tracker.gg:** `%setvalorant`, `%setvalorantsmurf` (agora também `%setsmurf`) e o próprio `%valorant` aceitam o link do perfil (`tracker.gg/valorant/profile/riot/nome%23tag/overview`) no lugar do `nome#tag`.
+- **Caracteres invisíveis:** o Chatterino e o 7TV põem um caractere invisível no fim de uma mensagem repetida, e ele grudava na tag, fazendo o bot não achar a conta. O bot agora tira esses caracteres antes de procurar. Nomes com letras de outras línguas (como `CRT SraShigure愛#CRT`) já funcionavam e continuam funcionando.
+
 ### v0.49.0 (16/12/2026): %valorant semana, kda e hs, e o %valorantsmurf
 
 - **%valorant semana:** vitórias, derrotas e o RR ganho ou perdido desde segunda-feira (horário de Brasília), junto do rank atual.

@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import re
 import time
+import unicodedata
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
 
 from aiohttp import ClientSession, ClientTimeout
@@ -35,9 +36,21 @@ class NotFound(LookupError):
     pass
 
 
+TRACKER_LINK = re.compile(r"/profile/riot/(?P<id>[^/?#\s]+)", re.I)
+
+
+def visible(text: str) -> str:
+    """Tira os caracteres invisíveis, como o que o Chatterino e o 7TV põem no fim de uma mensagem repetida."""
+    return "".join(ch for ch in text if unicodedata.category(ch) not in ("Cf", "Cn", "Co", "Cc") or ch in "\t\n")
+
+
 def parse_riot_id(text: str) -> tuple[str, str] | None:
-    """("tisora", "zzz") a partir de "tisora#zzz" (o nome pode ter espaços)."""
-    match = RIOT_ID.match(text or "")
+    """("tisora", "zzz") a partir de "tisora#zzz" (o nome pode ter espaços e qualquer letra, como 愛)
+    ou de um link do perfil no tracker.gg (tracker.gg/valorant/profile/riot/tisora%23zzz/overview)."""
+    text = visible(text or "")
+    if link := TRACKER_LINK.search(text):
+        text = unquote(link["id"])
+    match = RIOT_ID.match(text)
     return (match["name"].strip(), match["tag"].strip()) if match else None
 
 

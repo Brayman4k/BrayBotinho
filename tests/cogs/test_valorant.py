@@ -28,6 +28,12 @@ def ligado(monkeypatch):
     ("tisora#zzz", ("tisora", "zzz")),
     ("MIBR kringv1 # jska", ("MIBR kringv1", "jska")),
     ("@nome#BR1", ("nome", "BR1")),
+    ("CRT SraShigure愛#CRT", ("CRT SraShigure愛", "CRT")),
+    ("CRT SraShigure愛#CRT \U000E0000", ("CRT SraShigure愛", "CRT")),  # o caractere invisível do Chatterino/7TV
+    ("tisora#zzz\u200b", ("tisora", "zzz")),
+    ("https://tracker.gg/valorant/profile/riot/CRT%20SraShigure%E6%84%9B%23CRT/overview", ("CRT SraShigure愛", "CRT")),
+    ("tracker.gg/valorant/profile/riot/tisora%23zzz/overview?platform=pc", ("tisora", "zzz")),
+    ("https://tracker.gg/valorant/profile/riot/tisora%23zzz", ("tisora", "zzz")),
     ("semtag", None),
     ("a#b", None),
 ])
@@ -181,3 +187,22 @@ def test_smurf_aliases(bot):
         assert bot.get_command(alias).name == "valorantsmurf"
     for alias in ("setvalorantsmurf", "setvalsmurf", "setvalosmurf"):
         assert bot.get_command(alias).name == "setvalorantsmurf"
+
+
+
+async def test_setvalorant_accepts_a_tracker_link(bot, ligado):
+    from braybotinho.models.channel import ChannelModel
+
+    channel = ChannelModel(id="8803", name="linkcanal")
+    channel.save()
+    bot.channels["linkcanal"] = channel
+    try:
+        link = "https://tracker.gg/valorant/profile/riot/CRT%20SraShigure%E6%84%9B%23CRT/overview"
+        [reply] = await run(bot, "setvalorant", riot_id=link, channel="linkcanal", mod=True)
+        assert reply.startswith("Riot ID salvo: CRT SraShigure愛#CRT!")
+        [reply] = await run(bot, "setsmurf", riot_id="tracker.gg/valorant/profile/riot/tisora%23zzz/overview", channel="linkcanal", mod=True)
+        assert reply.startswith("Riot ID salvo: tisora#zzz!")
+        saved = ChannelModel.get("8803")
+        assert (saved.valorant_id, saved.valorant_smurf_id) == ("CRT SraShigure愛#CRT", "tisora#zzz")
+    finally:
+        bot.channels.pop("linkcanal", None)
