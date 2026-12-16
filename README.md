@@ -32,6 +32,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 ### v0.49.1 (16/12/2026): links do tracker.gg e nomes com caracteres especiais no %valorant
 
 - **Links do tracker.gg:** `%setvalorant`, `%setvalorantsmurf` (agora também `%setsmurf`) e o próprio `%valorant` aceitam o link do perfil (`tracker.gg/valorant/profile/riot/nome%23tag/overview`) no lugar do `nome#tag`.
+- **RR da semana e do dia:** saía +0 RR para quem a HenrikDev não guarda o histórico (a maioria das contas). Agora o bot soma o RR de cada partida pelo histórico ao vivo das 10 últimas competitivas e, se precisar, completa com o guardado; se ainda faltar o RR de alguma partida do período, mostra só vitórias e derrotas, sem um número errado.
 - **Caracteres invisíveis:** o Chatterino e o 7TV põem um caractere invisível no fim de uma mensagem repetida, e ele grudava na tag, fazendo o bot não achar a conta. O bot agora tira esses caracteres antes de procurar. Nomes com letras de outras línguas (como `CRT SraShigure愛#CRT`) já funcionavam e continuam funcionando.
 
 ### v0.49.0 (16/12/2026): %valorant semana, kda e hs, e o %valorantsmurf

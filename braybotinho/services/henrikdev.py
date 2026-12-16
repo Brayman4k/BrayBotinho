@@ -3,8 +3,8 @@
 
 A Riot não libera a API oficial do Valorant para bots; a da HenrikDev é a que os bots de Twitch usam.
 Precisa de uma chave básica e grátis (HENRIK_KEY no .env), com limite de 30 consultas por minuto:
-cada jogador gasta 3 (rank, últimas competitivas e histórico de RR; 4 se precisar procurar outra
-região), e o resultado fica guardado por alguns minutos: trocar de %valorant para %valorant semana ou kda
+cada jogador gasta de 2 a 5 (rank, últimas competitivas e, se jogou na semana, o histórico de RR
+ao vivo e às vezes o guardado; mais 1 se precisar procurar outra região), e o resultado fica guardado por alguns minutos: trocar de %valorant para %valorant semana ou kda
 no mesmo jogador não gasta consulta nova.
 """
 from __future__ import annotations
@@ -80,15 +80,25 @@ def match_result(match: dict) -> str:
     return "vitória" if won > lost else "derrota" if won < lost else "empate"
 
 
-def period(matches: list[dict], history: list[dict] | None, start: datetime) -> dict | None:
-    """Vitórias, derrotas, empates e o RR somado das competitivas desde `start` (None se não jogou)."""
-    played = [m for m in matches if (date := parse_date((m.get("meta") or {}).get("started_at"))) and date >= start]
+def played_since(matches: list[dict], start: datetime) -> list[dict]:
+    return [m for m in matches if (date := parse_date((m.get("meta") or {}).get("started_at"))) and date >= start]
+
+
+def match_id(match: dict) -> str:
+    return (match.get("meta") or {}).get("id") or ""
+
+
+def period(matches: list[dict], rr_by_match: dict[str, int], start: datetime) -> dict | None:
+    """Vitórias, derrotas, empates e o RR somado das competitivas desde `start` (None se não jogou).
+
+    O RR é a soma do ganho ou perda de cada partida, achada pelo id dela no histórico de RR; se faltar
+    alguma, o RR fica de fora (None) em vez de sair uma soma errada."""
+    played = played_since(matches, start)
     if not played:
         return None
     results = [match_result(m) for m in played]
-    rr = None
-    if history is not None:
-        rr = sum(h.get("last_change") or 0 for h in history if (date := parse_date(h.get("date"))) and date >= start)
+    ids = [match_id(m) for m in played]
+    rr = sum(rr_by_match[i] for i in ids) if all(i in rr_by_match for i in ids) else None
     return {"wins": results.count("vitória"), "losses": results.count("derrota"), "draws": results.count("empate"), "rr": rr}
 
 
@@ -145,6 +155,28 @@ class HenrikDev:
         result = data.get("data")
         return {} if result is None else result  # lista vazia continua lista
 
+    async def rr_by_match(self, region: str, path_id: str, needed: list[dict]) -> dict[str, int]:
+        """{id da partida: RR ganho ou perdido} para as competitivas em `needed`.
+
+        Primeiro o histórico ao vivo (as 10 últimas competitivas, para qualquer conta); se faltar alguma,
+        o histórico guardado pela HenrikDev (mais longo, mas só existe para algumas contas)."""
+        found: dict[str, int] = {}
+        if not needed:
+            return found
+        for path, params in ((f"v2/mmr-history/{region}/pc/{path_id}", {}),
+                             (f"v2/stored-mmr-history/{region}/pc/{path_id}", {"size": str(RECENT)})):
+            try:
+                history = await self.get(path, **params)
+            except Exception:  # sem o histórico, o placar sai sem o RR
+                continue
+            history = history if isinstance(history, list) else (history or {}).get("history", [])
+            for entry in history:
+                if entry.get("match_id") and entry.get("last_change") is not None:
+                    found.setdefault(entry["match_id"], entry["last_change"])
+            if all(match_id(m) in found for m in needed):
+                break
+        return found
+
     async def profile(self, name: str, tag: str, *, now: datetime | None = None) -> dict:
         """Rank atual, RR, último ganho/perda, maior rank, posição no ranking e a última competitiva.
 
@@ -182,15 +214,9 @@ class HenrikDev:
             matches = await self.get(f"v1/stored-matches/{region}/{path_id}", mode="competitive", size=str(RECENT))
         except LookupError:
             matches = []
-        history = None
-        if matches:
-            try:
-                history = await self.get(f"v2/stored-mmr-history/{region}/pc/{path_id}", size=str(RECENT))
-                history = history if isinstance(history, list) else history.get("history", [])
-            except Exception:  # sem o histórico, o placar sai sem o RR
-                history = None
-        result["today"] = period(matches, history, day_start(self.tz, now))
-        result["week"] = period(matches, history, week_start(self.tz, now))
+        rr_by_match = await self.rr_by_match(region, path_id, played_since(matches, week_start(self.tz, now)))
+        result["today"] = period(matches, rr_by_match, day_start(self.tz, now))
+        result["week"] = period(matches, rr_by_match, week_start(self.tz, now))
         result["performance"] = performance(matches[:PERFORMANCE])
         if matches:
             match = matches[0]

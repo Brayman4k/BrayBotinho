@@ -104,7 +104,7 @@ async def test_wins_and_losses_of_the_day(bot, http, ligado, monkeypatch):
     """Só contam as competitivas desde a meia-noite de Brasília; o RR do dia é a soma do histórico."""
     from datetime import datetime, timezone
 
-    match = lambda when, red, blue, team: {"meta": {"started_at": when, "map": {"name": "Bind"}}, "teams": {"red": red, "blue": blue},
+    match = lambda when, red, blue, team: {"meta": {"id": when, "started_at": when, "map": {"name": "Bind"}}, "teams": {"red": red, "blue": blue},
                                            "stats": {"team": team, "character": {"name": "Omen"}, "kills": 1, "deaths": 2, "assists": 3}}
     http.add("v3/mmr/br/pc/dia/123", MMR)
     http.add("v1/stored-matches/br/dia/123", {"status": 200, "data": [
@@ -113,10 +113,10 @@ async def test_wins_and_losses_of_the_day(bot, http, ligado, monkeypatch):
         match("2026-12-16T04:00:00Z", 13, 2, "Red"),    # 1h da manhã de hoje: vitória
         match("2026-12-16T02:00:00Z", 13, 2, "Red"),    # 23h de ontem: não conta
     ]})
-    http.add("v2/stored-mmr-history/br/pc/dia/123", {"status": 200, "data": [
-        {"date": "2026-12-16T22:00:00Z", "last_change": 21}, {"date": "2026-12-16T20:00:00Z", "last_change": -17},
-        {"date": "2026-12-16T04:00:00Z", "last_change": 19}, {"date": "2026-12-16T02:00:00Z", "last_change": 30},
-    ]})
+    http.add("v2/mmr-history/br/pc/dia/123", {"status": 200, "data": {"history": [
+        {"match_id": "2026-12-16T22:00:00Z", "last_change": 21}, {"match_id": "2026-12-16T20:00:00Z", "last_change": -17},
+        {"match_id": "2026-12-16T04:00:00Z", "last_change": 19}, {"match_id": "2026-12-16T02:00:00Z", "last_change": 30},
+    ]}})
     extras = bot.get_command("valorant")._callback.__globals__
     real_day_start = extras["HenrikDev"].profile.__globals__["day_start"]
     monkeypatch.setitem(extras["HenrikDev"].profile.__globals__, "day_start",
@@ -130,7 +130,7 @@ async def test_week_and_performance_views(bot, http, ligado, monkeypatch):
     from datetime import datetime, timezone
 
     def match(when, red, blue, team, k, d, a, head, body):
-        return {"meta": {"started_at": when, "map": {"name": "Bind"}}, "teams": {"red": red, "blue": blue},
+        return {"meta": {"id": when, "started_at": when, "map": {"name": "Bind"}}, "teams": {"red": red, "blue": blue},
                 "stats": {"team": team, "character": {"name": "Omen"}, "kills": k, "deaths": d, "assists": a,
                           "shots": {"head": head, "body": body, "leg": 0}}}
     http.add("v3/mmr/br/pc/semana/123", MMR)
@@ -139,9 +139,13 @@ async def test_week_and_performance_views(bot, http, ligado, monkeypatch):
         match("2026-12-14T20:00:00Z", 13, 11, "Blue", 10, 15, 5, 5, 35),  # segunda: derrota
         match("2026-12-13T20:00:00Z", 13, 2, "Red", 30, 5, 10, 15, 25),   # domingo: semana passada
     ]})
+    # o histórico ao vivo só tem a partida de quarta; a de segunda vem do histórico guardado
+    http.add("v2/mmr-history/br/pc/semana/123", {"status": 200, "data": {"history": [
+        {"match_id": "2026-12-16T22:00:00Z", "last_change": 21},
+    ]}})
     http.add("v2/stored-mmr-history/br/pc/semana/123", {"status": 200, "data": [
-        {"date": "2026-12-16T22:00:00Z", "last_change": 21}, {"date": "2026-12-14T20:00:00Z", "last_change": -17},
-        {"date": "2026-12-13T20:00:00Z", "last_change": 30},
+        {"match_id": "2026-12-16T22:00:00Z", "last_change": 21}, {"match_id": "2026-12-14T20:00:00Z", "last_change": -17},
+        {"match_id": "2026-12-13T20:00:00Z", "last_change": 30},
     ]})
     service = bot.get_command("valorant")._callback.__globals__["HenrikDev"].profile.__globals__
     real_day_start = service["day_start"]
@@ -153,7 +157,7 @@ async def test_week_and_performance_views(bot, http, ligado, monkeypatch):
     [reply] = await run(bot, "valorant", riot_id="kda semana#123")  # a palavra pode vir antes do Riot ID
     # 60 abates, 30 mortes, 20 assistências em 3 partidas; 30 tiros na cabeça de 120
     assert reply.startswith("tisora#zzz nas últimas 3 competitivas: K/D 2,00, KDA 2,67 (20/10/7 por partida), HS 25%, 67% de vitórias |")
-    assert sum("semana/123" in call.url for call in http.calls) == 3  # o kda veio do que já estava guardado
+    assert sum("semana/123" in call.url for call in http.calls) == 4  # o kda veio do que já estava guardado
 
 
 async def test_smurf_has_its_own_saved_id(bot, http, ligado):
@@ -206,3 +210,21 @@ async def test_setvalorant_accepts_a_tracker_link(bot, ligado):
         assert (saved.valorant_id, saved.valorant_smurf_id) == ("CRT SraShigure愛#CRT", "tisora#zzz")
     finally:
         bot.channels.pop("linkcanal", None)
+
+
+
+async def test_week_rr_left_out_when_a_match_is_missing(bot, http, ligado, monkeypatch):
+    """Sem o RR de todas as partidas, mostra só vitórias e derrotas (antes saía +0 RR)."""
+    from datetime import datetime, timezone
+
+    played = lambda mid, when: {"meta": {"id": mid, "started_at": when, "map": {"name": "Bind"}}, "teams": {"red": 13, "blue": 5},
+                                "stats": {"team": "Red", "character": {"name": "Omen"}, "kills": 1, "deaths": 1, "assists": 1}}
+    http.add("v3/mmr/br/pc/falta/123", MMR)
+    http.add("v1/stored-matches/br/falta/123", {"status": 200, "data": [played("a", "2026-12-16T22:00:00Z"), played("b", "2026-12-15T22:00:00Z")]})
+    http.add("v2/mmr-history/br/pc/falta/123", {"status": 200, "data": {"history": [{"match_id": "a", "last_change": 20}]}})
+    http.add("v2/stored-mmr-history/br/pc/falta/123", {"status": 200, "data": []})
+    service = bot.get_command("valorant")._callback.__globals__["HenrikDev"].profile.__globals__
+    real_day_start = service["day_start"]
+    monkeypatch.setitem(service, "day_start", lambda tz, now=None: real_day_start(tz, datetime(2026, 12, 16, 23, 0, tzinfo=timezone.utc)))
+    [reply] = await run(bot, "valorant", riot_id="falta#123 semana")
+    assert reply.startswith("tisora#zzz na semana (desde segunda): 2 vitórias e 0 derrotas | está")
