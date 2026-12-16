@@ -56,3 +56,30 @@ async def test_check_channels_survives_errors(bot, monkeypatch):
         await bot.check_channels()  # não pode levantar erro (a rotina pararia de rodar)
     finally:
         bot.joined.pop("fantasma", None)
+
+
+def test_closing_the_old_socket_keeps_the_new_one_after_a_reconnect():
+    """A troca de conexão da Twitch mantém o ID da sessão: fechar a antiga não pode apagar a nova (16/12/2026)."""
+    from collections import defaultdict
+    from twitchio.eventsub.websockets import Websocket
+
+    client = SimpleNamespace(_websockets=defaultdict(dict))
+    old, new = (Websocket.__new__(Websocket) for _ in range(2))
+    for socket in (old, new):
+        socket._shard_id, socket._client, socket._token_for, socket._session_id = None, client, "bot", "sessao"
+    client._websockets["bot"]["sessao"] = new  # a nova já tomou o lugar da antiga
+    old._cleanup()
+    assert client._websockets["bot"]["sessao"] is new and old._closed
+    new._cleanup()
+    assert "sessao" not in client._websockets["bot"]
+
+
+def test_the_same_message_is_handled_once(bot):
+    bot._seen_messages.clear()
+    assert not bot.already_seen("m1")
+    assert bot.already_seen("m1")
+    assert not bot.already_seen(None) and not bot.already_seen(None)
+    for i in range(3000):
+        bot.already_seen(f"x{i}")
+    assert len(bot._seen_messages) == 2000 and not bot.already_seen("m1")
+    bot._seen_messages.clear()

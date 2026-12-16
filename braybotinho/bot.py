@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import asyncio
+from collections import OrderedDict
 from datetime import timedelta
 from typing import Any, Callable, Coroutine, Optional
 
@@ -25,6 +26,7 @@ from braybotinho.ext.exceptions import (
     CommandOnCooldown,
     InvalidArgument,
 )
+from braybotinho.ext import twitchio_fix
 from braybotinho.ext.database import db
 from braybotinho.ext.usage import usage
 from braybotinho.models.channel import ChannelModel
@@ -44,6 +46,9 @@ BOT_SCOPES = " ".join([
 # Caracteres invisíveis/de largura zero inseridos por clientes de chat (U+034F, U+200B-U+200D, U+2060, U+FEFF, U+E0000)
 INVISIBLE = re.compile("[" + "".join(map(chr, (0x034F, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xE0000))) + "]")
 DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
+SEEN_MESSAGES = 2000  # IDs de mensagens recentes guardados para não tratar a mesma mensagem duas vezes
+
+twitchio_fix.apply()
 RECENT_CHATTERS_MAX = 500  # por canal
 NO_BADGE_RETRY = 3600  # depois de a Twitch recusar o token do app num canal, quanto tempo esperar para tentar de novo
 ACTIVITY_FLUSH_SECONDS = 5  # de quanto em quanto tempo a atividade do chat é gravada no banco
@@ -79,6 +84,8 @@ class BrayBotinho(Bot):
         self.joined: dict[str, str] = {}
         self._check_channels_started = False
         self._chat_dead_checks = 0  # verificações seguidas sem conexão com o chat
+        # se duas conexões entregarem a mesma mensagem, ela só é tratada uma vez (ver ext/twitchio_fix.py)
+        self._seen_messages: OrderedDict[str, None] = OrderedDict()
         self._flush_activity_started = False
         # Fila de envio por canal: a Twitch devolve 429 se o bot (sem moderador) fala rápido demais.
         self._send_locks: dict[str, asyncio.Lock] = {}
@@ -481,10 +488,23 @@ class BrayBotinho(Bot):
     async def global_guard(self, ctx: Context) -> bool:
         return self.is_enabled(ctx) and await self.within_limits(ctx)
 
+    def already_seen(self, message_id: Optional[str]) -> bool:
+        """Se esta mensagem já foi tratada (a Twitch entregou de novo, por outra conexão)."""
+        if not message_id:
+            return False
+        if message_id in self._seen_messages:
+            return True
+        self._seen_messages[message_id] = None
+        if len(self._seen_messages) > SEEN_MESSAGES:
+            self._seen_messages.popitem(last=False)
+        return False
+
     async def event_message(self, payload: twitchio.ChatMessage) -> None:
         if payload.chatter.id == self.bot_id:
             return None
         if payload.source_broadcaster is not None:  # mensagem vinda de "chat compartilhado"
+            return None
+        if self.already_seen(payload.id):
             return None
         message = Message(payload)
         self.remember_chatter(payload)

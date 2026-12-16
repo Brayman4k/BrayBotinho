@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.50.1 (16/12/2026): comandos respondidos duas vezes
+
+- **Correção:** depois que a Twitch pedia para o bot trocar a conexão do chat, uma falha da TwitchIO fazia o bot achar que tinha ficado sem conexão e entrar de novo em todos os canais por uma segunda conexão, enquanto a primeira continuava viva. Cada mensagem chegava duas vezes e cada comando era respondido duas vezes. Agora a troca de conexão não perde a conexão nova, e o bot ignora uma mensagem que já tratou, mesmo que ela chegue de novo.
+
 ### v0.50.0 (16/12/2026): %dbd com as estatísticas do Dead by Daylight
 
 - **%dbd perfil:** horas jogadas, bloodpoints e, como assassino e como sobrevivente, sacrifícios, mortes, fugas (e quantas pelo alçapão), geradores, curas e partidas perfeitas. O perfil pode ser o link da Steam (`steamcommunity.com/id/nome`), o nome do link ou o número (Steam ID). Também funciona como `%deadbydaylight` e `%dbdstats`.
