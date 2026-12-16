@@ -6,6 +6,7 @@ from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.services.deezer import Deezer
+from braybotinho.services.henrikdev import HenrikDev, NotFound, parse_riot_id, tracker_link
 from braybotinho.services.mcstatus import MinecraftStatus
 from braybotinho.services.steam import Steam
 
@@ -75,7 +76,7 @@ def parse_mc_server(host: str, edition: str = "") -> str | None:
 class Extras(Cog):
     """Extras
 
-    Música, Steam e Minecraft
+    Música, Steam, Minecraft e Valorant
     """
 
     def __init__(self, bot: BrayBotinho) -> None:
@@ -83,8 +84,10 @@ class Extras(Cog):
         self.deezer_api = Deezer()
         self.steam_api = Steam()
         self.minecraft_api = MinecraftStatus()
+        self.valorant_api = HenrikDev(config.henrik_key)
 
     async def component_teardown(self) -> None:
+        await self.valorant_api.close()
         await self.deezer_api.close()
         await self.steam_api.close()
         await self.minecraft_api.close()
@@ -227,6 +230,81 @@ class Extras(Cog):
         channel.mc_server = server
         channel.save()
         return await ctx.reply(f"servidor salvo: {channel.mc_server}! Agora qualquer um pode digitar {ctx.prefix}mc para ver se está online ⛏️")
+
+    @helper("veja o rank do Valorant de alguém (ou do streamer), com o RR e a última competitiva")
+    @usage("para usar: %valorant <nome#tag>, ou só %valorant para o Riot ID salvo no canal (%setvalorant)")
+    @examples(
+        ("%valorant tisora#zzz", "o rank de um jogador"),
+        ("%valorant", "o rank do streamer, se o canal salvou o Riot ID com %setvalorant"),
+    )
+    @cooldown(rate=2, per=15, bucket=Bucket.member)
+    @command(aliases=["valo", "val", "rankvalorant", "rankvalo"])
+    async def valorant(self, ctx: Context, *, riot_id: str = "") -> None:
+        if not config.henrik_key:
+            return await ctx.reply("o %valorant ainda não está ligado neste bot")
+        channel = self.bot.channels.get(ctx.channel.name)
+        riot_id = riot_id.strip() or (channel.valorant_id if channel else "") or ""
+        if not riot_id:
+            return await ctx.reply(f"para usar: {ctx.prefix}valorant nome#tag (os mods podem salvar o do streamer com {ctx.prefix}setvalorant nome#tag)")
+        parsed = parse_riot_id(riot_id)
+        if not parsed:
+            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}valorant nome#tag")
+        name, tag = parsed
+        self.valorant_api.key = config.henrik_key
+        try:
+            p = await self.valorant_api.profile(name, tag)
+        except NotFound:
+            return await ctx.reply(f"não achei {name}#{tag} no Valorant (confira o nome e a tag)")
+        except Exception:
+            return await ctx.reply("não consegui ver o rank do Valorant agora, tente de novo daqui a pouco")
+        rank = p["tier"]
+        if rank != "sem rank":
+            rank += f" com {p['rr']} RR"
+            if p["last_change"]:
+                rank += f" ({p['last_change']:+d} na última)"
+        if p["leaderboard"]:
+            rank += f", #{p['leaderboard']} do ranking"
+        parts = [f"{p['name']}#{p['tag']} está {rank}"]
+        if p["peak"] and p["peak"] != p["tier"] and p["peak"] != "sem rank":
+            parts.append(f"maior rank: {p['peak']}")
+        if m := p["match"]:
+            where = f" em {m['map']}" if m["map"] else ""
+            agent = f" de {m['agent']}" if m["agent"] else ""
+            parts.append(f"última competitiva: {m['result']} {m['score']}{agent}{where} ({m['kda']})".replace("  ", " "))
+        parts.append(tracker_link(p["name"], p["tag"]))
+        return await ctx.reply(" | ".join(parts))
+
+    @helper("salve o Riot ID do streamer para o %valorant mostrar o rank dele (só moderadores)")
+    @usage("para usar: %setvalorant <nome#tag>, ou %setvalorant remover")
+    @examples(
+        ("%setvalorant nome#tag", "salva o Riot ID: depois é só digitar %valorant"),
+        ("%setvalorant", "mostra o Riot ID salvo"),
+        ("%setvalorant remover", "apaga o Riot ID salvo"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["savevalorant", "salvarvalorant", "setvalo"])
+    async def setvalorant(self, ctx: Context, *, riot_id: str = "") -> None:
+        channel = self.bot.channels.get(ctx.channel.name)
+        if not channel:
+            return await ctx.reply("não consegui achar este canal, tente de novo daqui a pouco")
+        riot_id = riot_id.strip()
+        if not riot_id:
+            if channel.valorant_id:
+                return await ctx.reply(f"o Riot ID do canal é {channel.valorant_id} (veja com {ctx.prefix}valorant)")
+            return await ctx.reply(f"nenhum Riot ID salvo. Moderadores: {ctx.prefix}setvalorant nome#tag")
+        author = ctx.author
+        if not (getattr(author, "is_mod", False) or getattr(author, "is_broadcaster", False) or author.name == config.dev):
+            return await ctx.reply("só os moderadores do canal podem trocar o Riot ID")
+        if riot_id.lower() in ("remover", "limpar", "apagar", "nenhum"):
+            channel.valorant_id = None
+            channel.save()
+            return await ctx.reply("o Riot ID do canal foi removido")
+        parsed = parse_riot_id(riot_id)
+        if not parsed:
+            return await ctx.reply(f"use o Riot ID com a tag, ex: {ctx.prefix}setvalorant nome#tag")
+        channel.valorant_id = f"{parsed[0]}#{parsed[1]}"
+        channel.save()
+        return await ctx.reply(f"Riot ID salvo: {channel.valorant_id}! Agora qualquer um pode digitar {ctx.prefix}valorant para ver o rank")
 
 async def setup(bot: BrayBotinho) -> None:
     await bot.add_component(Extras(bot))

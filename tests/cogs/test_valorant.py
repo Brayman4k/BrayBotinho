@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""%valorant e %setvalorant (API da HenrikDev simulada)."""
+import pytest
+
+from braybotinho import config
+from braybotinho.services.henrikdev import parse_riot_id, tier_pt
+from tests.conftest import run
+
+MMR = {"status": 200, "data": {
+    "account": {"name": "tisora", "tag": "zzz"},
+    "peak": {"tier": {"id": 27, "name": "Radiant"}},
+    "current": {"tier": {"id": 22, "name": "Immortal 2"}, "rr": 60, "last_change": -18, "leaderboard_placement": None},
+}}
+MATCHES = {"status": 200, "data": [{
+    "meta": {"map": {"name": "Ascent"}}, "teams": {"red": 13, "blue": 9},
+    "stats": {"team": "Red", "character": {"name": "Jett"}, "kills": 20, "deaths": 12, "assists": 4},
+}]}
+
+
+@pytest.fixture
+def ligado(monkeypatch):
+    monkeypatch.setattr(config, "henrik_key", "HDEV-teste")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("tisora#zzz", ("tisora", "zzz")),
+    ("MIBR kringv1 # jska", ("MIBR kringv1", "jska")),
+    ("@nome#BR1", ("nome", "BR1")),
+    ("semtag", None),
+    ("a#b", None),
+])
+def test_parse_riot_id(text, expected):
+    assert parse_riot_id(text) == expected
+
+
+def test_tier_names_in_portuguese():
+    assert tier_pt("Immortal 3") == "Imortal 3" and tier_pt("Radiant") == "Radiante" and tier_pt("") == "sem rank"
+
+
+async def test_valorant_shows_rank_and_last_match(bot, http, ligado):
+    http.add("v3/mmr/br/pc/tisora/zzz", MMR)
+    http.add("v1/stored-matches/br/tisora/zzz", MATCHES)
+    [reply] = await run(bot, "valorant", riot_id="tisora#zzz")
+    assert reply == ("tisora#zzz está Imortal 2 com 60 RR (-18 na última) | maior rank: Radiante | "
+                     "última competitiva: vitória 13-9 de Jett em Ascent (20/12/4) | "
+                     "tracker.gg/valorant/profile/riot/tisora%23zzz/overview")
+    assert http.calls[0].headers["Authorization"] == "HDEV-teste"
+
+
+async def test_valorant_falls_back_to_the_account_region(bot, http, ligado):
+    http.add("v3/mmr/br/pc/euro/eu1", {"errors": [{"code": 22}]}, status=404)
+    http.add("v2/account/euro/eu1", {"status": 200, "data": {"region": "eu"}})
+    http.add("v3/mmr/eu/pc/euro/eu1", {"status": 200, "data": {"account": {"name": "euro", "tag": "eu1"},
+                                                                "current": {"tier": {"name": "Gold 1"}, "rr": 5}}})
+    http.add("v1/stored-matches/eu/euro/eu1", {"status": 200, "data": []})
+    [reply] = await run(bot, "valorant", riot_id="euro#eu1")
+    assert reply.startswith("euro#eu1 está Ouro 1 com 5 RR | tracker.gg")
+
+
+async def test_valorant_unknown_account_and_bad_input(bot, http, ligado):
+    http.add("v3/mmr/br/pc/ninguem/000", {"errors": [{"code": 22}]}, status=404)
+    http.add("v2/account/ninguem/000", {"errors": [{"code": 22}]}, status=404)
+    assert await run(bot, "valorant", riot_id="ninguem#000") == ["não achei ninguem#000 no Valorant (confira o nome e a tag)"]
+    assert await run(bot, "valorant", riot_id="semtag") == ["use o Riot ID com a tag, ex: %valorant nome#tag"]
+    assert (await run(bot, "valorant", riot_id=""))[0].startswith("para usar: %valorant nome#tag")
+
+
+async def test_valorant_off_without_key(bot):
+    assert await run(bot, "valorant", riot_id="tisora#zzz") == ["o %valorant ainda não está ligado neste bot"]
+
+
+async def test_setvalorant_saves_the_streamer_id(bot, http, ligado):
+    from braybotinho.models.channel import ChannelModel
+
+    channel = ChannelModel(id="8801", name="valocanal")
+    channel.save()
+    bot.channels["valocanal"] = channel
+    try:
+        assert await run(bot, "setvalorant", riot_id="tisora#zzz", channel="valocanal") == ["só os moderadores do canal podem trocar o Riot ID"]
+        [reply] = await run(bot, "setvalorant", riot_id="tisora # zzz", channel="valocanal", mod=True)
+        assert reply.startswith("Riot ID salvo: tisora#zzz!")
+        assert ChannelModel.get("8801").valorant_id == "tisora#zzz"
+        http.add("v3/mmr/br/pc/tisora/zzz", MMR)
+        http.add("v1/stored-matches/br/tisora/zzz", MATCHES)
+        [reply] = await run(bot, "valorant", riot_id="", channel="valocanal")
+        assert reply.startswith("tisora#zzz está Imortal 2")
+        assert await run(bot, "setvalorant", riot_id="remover", channel="valocanal", mod=True) == ["o Riot ID do canal foi removido"]
+        assert ChannelModel.get("8801").valorant_id is None
+    finally:
+        bot.channels.pop("valocanal", None)

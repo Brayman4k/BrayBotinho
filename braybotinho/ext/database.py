@@ -345,11 +345,12 @@ class Database:
                 "JOIN users u ON u.id = r.user_id WHERE u.last_channel != ''"
             )
         # colunas novas: o time do %saveteam e o servidor de Minecraft do %setmc (v0.27.0);
-        # quem pode começar jogos no canal (v0.38.0)
+        # quem pode começar jogos no canal (v0.38.0); o Riot ID do %setvalorant (v0.48.0)
         for table, column, definition in (
             ("user_settings", "team", "TEXT"),
             ("channels", "mc_server", "TEXT"),
             ("channels", "games_everyone", "INTEGER NOT NULL DEFAULT 0"),
+            ("channels", "valorant_id", "TEXT"),  # Riot ID do streamer para o %valorant (v0.48.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")

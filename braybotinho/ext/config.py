@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.47.0")
+    version = (os.environ.get("VERSION") or "0.48.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -68,6 +68,8 @@ class Config:
     support_url = (os.environ.get("SUPPORT_URL") or "").strip()
     # página /apoiar: Pix pelo Mercado Pago que vira cookies de presente sozinho (sem o token, a página fica desligada)
     mp_access_token = (os.environ.get("MP_ACCESS_TOKEN") or "").strip()
+    # %valorant: chave grátis da API da HenrikDev (api.henrikdev.xyz); sem ela, o comando avisa que está desligado
+    henrik_key = (os.environ.get("HENRIK_KEY") or "").strip()
     # selo de Chat Bot: envia com o token do app onde a Twitch deixa (CHAT_BADGE=0 desliga)
     chat_badge = (os.environ.get("CHAT_BADGE") or "1").strip() not in ("0", "false", "nao", "não")
     # link ou e-mail de contato que a Wikimedia exige na identificação do bot (%wiki, %hoje)

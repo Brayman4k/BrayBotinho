@@ -75,15 +75,17 @@ Participe de um mini RPG com os outros usuários, escolha sua classe e aumente s
 
 ## Extras
 
-Música, Steam e Minecraft
+Música, Steam, Minecraft e Valorant
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%mc` | `%minecraft`, `%servidormc` | veja se um servidor de Minecraft está online e quantos jogadores tem <br>_uso: %mc <endereço do servidor>, ex: %mc mc.hypixel.net (servidor Bedrock: %mc <endereço> bedrock)_ <br>exemplos: `%mc` (sem nada: o servidor do canal, salvo pelos moderadores com %setmc); `%mc mc.hypixel.net` (status de um servidor Java); `%mc play.cubecraft.net bedrock` (status de um servidor Bedrock) |
 | `%musica` | `%música`, `%som`, `%song` | procure uma música: artista, álbum, duração e link para ouvir <br>_uso: %musica <nome da música ou artista>_ |
 | `%setmc` | `%salvarmc`, `%savemc`, `%saveminecraft`, `%setminecraft` | moderadores: salve o servidor de Minecraft do canal, para todos verem com %mc <br>_uso: %setmc <endereço do servidor> (Bedrock: %setmc <endereço> bedrock; para remover: %setmc remover)_ <br>exemplos: `%setmc mc.meuservidor.com` (salva o servidor do canal: depois é só digitar %mc); `%setmc play.meuservidor.com bedrock` (salva um servidor Bedrock); `%setmc` (mostra o servidor salvo); `%setmc remover` (apaga o servidor salvo) |
+| `%setvalorant` | `%salvarvalorant`, `%savevalorant`, `%setvalo` | salve o Riot ID do streamer para o %valorant mostrar o rank dele (só moderadores) <br>_uso: %setvalorant <nome#tag>, ou %setvalorant remover_ <br>exemplos: `%setvalorant nome#tag` (salva o Riot ID: depois é só digitar %valorant); `%setvalorant` (mostra o Riot ID salvo); `%setvalorant remover` (apaga o Riot ID salvo) |
 | `%steam` | `%preco`, `%preço` | veja o preço de um jogo na Steam, em reais <br>_uso: %steam <nome do jogo>_ |
 | `%topmusicas` | `%hits`, `%paradas`, `%rankmusicas`, `%topmúsicas` | veja as músicas mais tocadas agora no Brasil, no mundo ou em outro país (Deezer) <br>_uso: %topmusicas <mundo\|país\|mulheres\|ano>, ex: %topmusicas mundo, %topmusicas japão, %topmusicas 2025_ <br>exemplos: `%topmusicas` (as mais tocadas no Brasil agora); `%topmusicas mundo` (as mais tocadas no mundo); `%topmusicas coreia` (de outro país (eua, japão, portugal, argentina, méxico, frança, uk...)); `%topmusicas mulheres` (as mais tocadas de artistas mulheres no Brasil (ou: mulheres mundo)); `%topmusicas 2025` (as mais tocadas do ano no Brasil (ou: mundo 2025)); `%topmusicas paises` (a lista de países) |
+| `%valorant` | `%rankvalo`, `%rankvalorant`, `%val`, `%valo` | veja o rank do Valorant de alguém (ou do streamer), com o RR e a última competitiva <br>_uso: %valorant <nome#tag>, ou só %valorant para o Riot ID salvo no canal (%setvalorant)_ <br>exemplos: `%valorant tisora#zzz` (o rank de um jogador); `%valorant` (o rank do streamer, se o canal salvou o Riot ID com %setvalorant) |
 
 ## Fandoms
 
