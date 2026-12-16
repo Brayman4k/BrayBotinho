@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -188,6 +188,20 @@ CREATE TABLE IF NOT EXISTS supports (
     created_on    TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS supports_created ON supports (created_on);
+
+-- Pix da página /apoiar (v0.47.0): cada cobrança do Mercado Pago e se os cookies de presente já foram dados
+CREATE TABLE IF NOT EXISTS pix_payments (
+    ref          TEXT PRIMARY KEY,
+    mp_id        TEXT,
+    user_id      TEXT NOT NULL,
+    login        TEXT NOT NULL,
+    cents        INTEGER NOT NULL,
+    cookies      INTEGER NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'pending',
+    created_on   TEXT NOT NULL,
+    credited_on  TEXT
+);
+CREATE INDEX IF NOT EXISTS pix_payments_user ON pix_payments (user_id, created_on);
 
 -- painel do streamer (v0.38.0): categorias desligadas, limites por comando e uso diário de cada comando
 CREATE TABLE IF NOT EXISTS channel_disabled_categories (

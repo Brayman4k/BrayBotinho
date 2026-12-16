@@ -33,6 +33,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 - **%redflag:** agora sorteia uma red flag nova a cada uso (antes era uma por pessoa por dia) e não repete as 40 últimas do canal. A lista passou de 20 para 90 frases, e saiu a do áudio de bicicleta.
 
+### v0.47.0 (16/12/2026): página /apoiar, Pix que vira cookies de presente
+
+- **Página /apoiar:** quem apoia o bot por Pix ganha 10 cookies de presente por real, direto na conta. A pessoa entra com a Twitch (um login que não pede permissão nenhuma, só para saber em qual conta pôr os cookies), escolhe o valor (de R$ 1 a R$ 500), e a página mostra o QR Code e o Pix copia e cola. Quando o pagamento cai, os cookies chegam sozinhos e o apoio entra no ranking de apoiadores.
+- **Como o pagamento é conferido:** o Pix passa pelo Mercado Pago. O bot só dá os cookies depois de consultar o próprio Mercado Pago e ver que aquela cobrança foi paga com o valor certo, e cada cobrança credita uma vez só, mesmo com aviso repetido. Cada pessoa pode pedir até 5 Pix por hora.
+- **Liga com o .env:** a página só funciona com `MP_ACCESS_TOKEN` no `.env`; sem ele, mostra "em breve" e o link do pixgg.
+- **Site:** as cores de erro e de sucesso passam a existir também no modo claro (os erros do painel apareciam na cor do texto).
+
 ### v0.46.0 (15/12/2026): %loja de centímetros, forca mostra a palavra e %ed mais firme
 
 - **%loja e %comprar:** uma loja de cookies (também como `%lojinha` e `%shop`), 100 cookies por 1cm, só para você mesmo: aumentar ou diminuir o `%penis`, o `%biceps` e a `%boga` (`%comprar penis+`, `%comprar biceps+ 3`, `%comprar diminuir boga`). A medida comprada aparece no comando (com "+3cm da loja") e conta nos rankings do chat e do site. Há limites: %penis de 1 a 40cm, %biceps de 15 a 70cm e %boga de 1 a 20cm. Como `%loja` agora é do bot, o exemplo de comando personalizado do `%addcmd` e do painel passou a ser `%agenda`.

@@ -26,6 +26,13 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - GET  /painel/api/estatisticas  ?dias=7|30|90[&canal=<id>|todos]: uso dos comandos e do chat (outros canais e o total: só o dono do bot)
 - GET  /painel/api/sugestoes   ?todas=1: sugestões e bugs enviados no chat (só o dono do bot)
 - POST /painel/api/sugestao    {"id": int, "lida": bool}: marca uma sugestão como lida (só o dono do bot)
+
+Página /apoiar (Pix pelo Mercado Pago que vira cookies de presente; o login aqui não pede permissão nenhuma na Twitch):
+- GET  /painel/entrar?para=apoio  login só para saber quem é, e volta para a página /apoiar
+- GET  /painel/api/apoio          se a página está ligada, quem está logado e quantos cookies vale cada real
+- POST /painel/api/apoio/pix      {"valor": "5,00"}: cria a cobrança e devolve o QR Code e o copia e cola
+- GET  /painel/api/apoio/pix/<ref>  situação da cobrança (confere no Mercado Pago e dá os cookies quando pagar)
+- POST /painel/api/apoio/aviso    aviso do Mercado Pago (sem login: só serve para conferir o pagamento lá)
 """
 import asyncio
 import base64
@@ -34,6 +41,7 @@ import hmac
 import json
 import secrets
 import time
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from aiohttp import ClientSession, web
@@ -46,12 +54,19 @@ from braybotinho.ext.usage import channel_stats, usage
 from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
 from braybotinho.models.timer import INTERVALS, MAX_LINES, MAX_MESSAGE as TIMER_MAX_MESSAGE, MAX_PER_CHANNEL as TIMER_MAX, timers
 from braybotinho.models.suggestion import list_suggestions, mark_suggestion
+from braybotinho.models import pix_payment, support
+from braybotinho.models.mixins import utcnow
+from braybotinho.models.user import UserModel
+from braybotinho.ext.database import to_db_datetime
+from braybotinho.services.mercadopago import MercadoPago
 
 SESSION_COOKIE = "painel"
 STATE_COOKIE = "painel_estado"
 SESSION_SECONDS = 30 * 24 * 60 * 60
 MAX_COOLDOWN = 3600  # uma hora
 MAX_DAILY = 10000
+PIX_CHECK_EVERY = 4  # segundos entre consultas ao Mercado Pago para a mesma cobrança, quando a página pergunta
+PIX_CLOSED = ("rejected", "cancelled", "refunded", "charged_back")
 
 
 def sign(data: dict, secret: str) -> str:
@@ -80,6 +95,8 @@ class Painel:
         self.port = port
         self.redirect_uri = f"{self.site}/painel/callback"
         self.runner: web.AppRunner | None = None
+        self._mp: MercadoPago | None = None
+        self._pix_checked: dict[str, float] = {}
         app = web.Application()
         app.add_routes([
             web.get("/painel/entrar", self.entrar),
@@ -102,6 +119,10 @@ class Painel:
             web.get("/painel/api/estatisticas", self.estatisticas),
             web.get("/painel/api/sugestoes", self.sugestoes),
             web.post("/painel/api/sugestao", self.sugestao),
+            web.get("/painel/api/apoio", self.apoio),
+            web.post("/painel/api/apoio/pix", self.apoio_pix),
+            web.get("/painel/api/apoio/pix/{ref}", self.apoio_situacao),
+            web.post("/painel/api/apoio/aviso", self.apoio_aviso),
         ])
         self.app = app
 
@@ -112,6 +133,9 @@ class Painel:
         logger.info(f"painel do site em 127.0.0.1:{self.port}")
 
     async def stop(self) -> None:
+        if self._mp:
+            await self._mp.close()
+            self._mp = None
         if self.runner:
             await self.runner.cleanup()
             self.runner = None
@@ -203,12 +227,14 @@ class Painel:
     # ------------------------------------------------------------------ #
 
     async def entrar(self, request: web.Request) -> web.Response:
-        state = secrets.token_urlsafe(24)
+        # ?para=apoio: login da página /apoiar, que só precisa saber quem é (não pede permissão nenhuma)
+        apoio = request.query.get("para") == "apoio"
+        state = secrets.token_urlsafe(24) + ("-apoio" if apoio else "")
         url = "https://id.twitch.tv/oauth2/authorize?" + urlencode({
             "client_id": config.client_id,
             "redirect_uri": self.redirect_uri,
             "response_type": "code",
-            "scope": " ".join(PAINEL_SCOPES),
+            "scope": "" if apoio else " ".join(PAINEL_SCOPES),
             "state": state,
         })
         response = web.HTTPFound(url)
@@ -233,12 +259,24 @@ class Painel:
                     logger.error(f"painel: a Twitch recusou o código ({resp.status})")
                     raise web.HTTPFound(f"{self.site}/painel?erro=twitch")
                 tokens = await resp.json()
-        # a TwitchIO passa a cuidar do token (renova sozinha); gravar já evita perder se o bot cair
-        validated = await self.bot.add_token(tokens["access_token"], tokens["refresh_token"])
-        await self.bot.save_tokens()
-        user_id, login = str(validated.user_id), validated.login
-        logger.info(f"painel: {login} entrou")
-        response = web.HTTPFound(f"{self.site}/painel")
+            if state.endswith("-apoio"):
+                # login da página /apoiar: o token sem permissões só serve para saber quem é, e não é guardado
+                async with session.get("https://id.twitch.tv/oauth2/validate",
+                                       headers={"Authorization": f"OAuth {tokens['access_token']}"}) as resp:
+                    if resp.status != 200:
+                        raise web.HTTPFound(f"{self.site}/apoiar?erro=twitch")
+                    who = await resp.json()
+                user_id, login, destination = str(who["user_id"]), who["login"], "/apoiar"
+            else:
+                user_id = login = None
+                destination = "/painel"
+        if user_id is None:
+            # a TwitchIO passa a cuidar do token (renova sozinha); gravar já evita perder se o bot cair
+            validated = await self.bot.add_token(tokens["access_token"], tokens["refresh_token"])
+            await self.bot.save_tokens()
+            user_id, login = str(validated.user_id), validated.login
+        logger.info(f"painel: {login} entrou{' (apoio)' if destination == '/apoiar' else ''}")
+        response = web.HTTPFound(f"{self.site}{destination}")
         self.cookie(response, SESSION_COOKIE, sign({"id": user_id, "login": login, "exp": int(time.time()) + SESSION_SECONDS}, self.secret), SESSION_SECONDS)
         response.del_cookie(STATE_COOKIE, path="/painel")
         return response
@@ -533,3 +571,132 @@ class Painel:
             logger.error(f"painel presentes de {data['login']}: {error}")
             raise web.HTTPBadGateway()
         return web.json_response({"autorizado": True, "lista": gifters, "total": total})
+
+    # ------------------------------------------------------------------ #
+    # página /apoiar: Pix pelo Mercado Pago que vira cookies de presente
+    # ------------------------------------------------------------------ #
+
+    def mercadopago(self) -> MercadoPago | None:
+        if not config.mp_access_token:
+            return None
+        if self._mp is None:
+            self._mp = MercadoPago(config.mp_access_token)
+        return self._mp
+
+    async def apoio(self, request: web.Request) -> web.Response:
+        data = self.session(request)
+        return web.json_response({
+            "ativo": bool(config.mp_access_token),
+            "logado": bool(data),
+            "login": data["login"] if data else None,
+            "cookies_por_real": pix_payment.COOKIES_PER_REAL,
+            "minimo": pix_payment.MIN_CENTS / 100,
+            "maximo": pix_payment.MAX_CENTS / 100,
+        })
+
+    async def apoio_pix(self, request: web.Request) -> web.Response:
+        if not self.same_origin(request):
+            raise web.HTTPForbidden()
+        data = self.session(request)
+        if not data:
+            raise web.HTTPUnauthorized()
+        mp = self.mercadopago()
+        if not mp:
+            raise web.HTTPServiceUnavailable(text="o apoio por Pix ainda não está ligado")
+        try:
+            body = await request.json()
+        except Exception:
+            raise web.HTTPBadRequest()
+        cents = support.parse_reais(str(body.get("valor", ""))) if isinstance(body, dict) else None
+        if not cents or not pix_payment.MIN_CENTS <= cents <= pix_payment.MAX_CENTS:
+            minimo, maximo = support.reais(pix_payment.MIN_CENTS), support.reais(pix_payment.MAX_CENTS)
+            return web.json_response({"erro": f"escolha um valor de {minimo} a {maximo}"}, status=400)
+        hour_ago = to_db_datetime(utcnow() - timedelta(hours=1))
+        if await asyncio.to_thread(pix_payment.recent_count, data["id"], hour_ago) >= pix_payment.MAX_OPEN_PER_HOUR:
+            return web.json_response({"erro": "muitos Pix pedidos na última hora, espere um pouco"}, status=429)
+        ref = await asyncio.to_thread(pix_payment.create, data["id"], data["login"], cents)
+        cookies = pix_payment.cookies_for(cents)
+        try:
+            pix = await mp.create_pix(
+                ref=ref, cents=cents, description=f"Apoio ao BrayBotinho ({cookies} cookies de presente)",
+                payer_email=f"twitch-{data['id']}@braybotinho.com.br",
+                notification_url=f"{self.site}/painel/api/apoio/aviso",
+            )
+        except Exception as error:
+            logger.error(f"apoio: não deu para criar o Pix de {data['login']}: {error}")
+            await asyncio.to_thread(pix_payment.forget, ref)
+            raise web.HTTPBadGateway()
+        await asyncio.to_thread(pix_payment.set_mp_id, ref, pix["id"])
+        logger.info(f"apoio: {data['login']} pediu um Pix de {support.reais(cents)}")
+        return web.json_response({"ref": ref, "valor": support.reais(cents), "cookies": cookies, "copia_e_cola": pix["qr_code"],
+                                  "qr": pix["qr_code_base64"], "expira": pix["expires"]})
+
+    async def settle(self, ref: str, payment: dict) -> str:
+        """Confere o pagamento do Mercado Pago com a cobrança guardada e dá os cookies uma vez só. Devolve a situação."""
+        row = await asyncio.to_thread(pix_payment.get, ref)
+        if not row:
+            return "desconhecido"
+        if row["credited_on"]:
+            return "pago"
+        if payment["status"] == "approved":
+            if payment["ref"] != ref or payment["cents"] != row["cents"] or payment["id"] != row["mp_id"]:
+                logger.error(f"apoio: pagamento {payment['id']} não bate com a cobrança {ref}")
+                return "pendente"
+            if await asyncio.to_thread(pix_payment.mark_credited, ref):
+                def credit() -> None:
+                    user = UserModel.get_or_create(row["user_id"], name=row["login"])
+                    user.update_cookie(earnings=row["cookies"])
+                    support.add(row["login"], row["cents"])
+                await asyncio.to_thread(credit)
+                logger.info(f"apoio: {row['login']} pagou {support.reais(row['cents'])} e ganhou {row['cookies']} cookies")
+            return "pago"
+        if payment["status"] in PIX_CLOSED:
+            await asyncio.to_thread(pix_payment.set_status, ref, payment["status"])
+            return "cancelado"
+        return "pendente"
+
+    async def apoio_situacao(self, request: web.Request) -> web.Response:
+        data = self.session(request)
+        if not data:
+            raise web.HTTPUnauthorized()
+        ref = request.match_info["ref"]
+        row = await asyncio.to_thread(pix_payment.get, ref)
+        if not row or row["user_id"] != str(data["id"]):
+            raise web.HTTPNotFound()
+        if row["credited_on"]:
+            return web.json_response({"situacao": "pago", "cookies": row["cookies"]})
+        if row["status"] in PIX_CLOSED:
+            return web.json_response({"situacao": "cancelado"})
+        mp = self.mercadopago()
+        now = time.monotonic()
+        if not mp or not row["mp_id"] or now - self._pix_checked.get(ref, float("-inf")) < PIX_CHECK_EVERY:
+            return web.json_response({"situacao": "pendente"})
+        self._pix_checked[ref] = now
+        try:
+            situation = await self.settle(ref, await mp.payment(row["mp_id"]))
+        except Exception as error:
+            logger.error(f"apoio: não deu para conferir o Pix {ref}: {error}")
+            situation = "pendente"
+        return web.json_response({"situacao": situation, "cookies": row["cookies"]})
+
+    async def apoio_aviso(self, request: web.Request) -> web.Response:
+        """Aviso do Mercado Pago. Qualquer um pode chamar este endereço, por isso ele só dispara uma consulta ao
+        Mercado Pago com o token do bot: os cookies só saem se o próprio Mercado Pago disser que o Pix foi pago."""
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        kind = body.get("type") or request.query.get("type") or request.query.get("topic") or ""
+        payment_id = str((body.get("data") or {}).get("id") or request.query.get("data.id") or request.query.get("id") or "")
+        mp = self.mercadopago()
+        if kind != "payment" or not payment_id.isdigit() or not mp:
+            return web.json_response({"ok": True})
+        try:
+            payment = await mp.payment(payment_id)
+        except Exception as error:
+            logger.error(f"apoio: aviso do pagamento {payment_id} sem consulta: {error}")
+            raise web.HTTPBadGateway()  # o Mercado Pago tenta de novo depois
+        if payment["ref"].startswith("apoio-"):
+            await self.settle(payment["ref"], payment)
+        return web.json_response({"ok": True})

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apoie o BrayBotinho e ganhe cookies</title>
+<meta name="description" content="Mande um Pix para o BrayBotinho e ganhe 10 cookies de presente por real, direto na sua conta.">
+<meta property="og:title" content="BrayBotinho">
+<meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
+<meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" href="/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.mode=t}catch(e){}</script>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<header class="topo">
+  <p class="faixa"><span class="container">É de graça e sem cadastro: digite <code>%join</code> no chat do braybotinho.</span></p>
+  <nav class="barra" aria-label="Principal">
+    <div class="container barra__dentro">
+      <a class="marca" href="/" aria-label="BrayBotinho, voltar ao início"><img src="/img/favicon.png" width="36" height="36" alt=""><span class="marca__nome">Bray<span>Botinho</span></span></a>
+      <ul class="barra__links">
+        <li><a href="/comandos">Comandos</a></li>
+        <li><a href="/ranking/cookies">Rankings</a></li>
+        <li><a href="/lancamentos/jogos">Lançamentos</a></li>
+        <li><a href="/fortnite">Fortnite</a></li>
+        <li><a href="/gratis">Jogos grátis</a></li>
+        <li><a href="/#apoiar">Apoiar</a></li>
+      </ul>
+      <button class="tema" id="tema" type="button" aria-label="Mudar o tema" title="Mudar o tema">
+        <svg class="tema__lua" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+        <svg class="tema__sol" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      </button>
+      <a class="btn btn--fantasma btn--curto" href="https://www.twitch.tv/popout/braybotinho/chat" target="_blank" rel="noopener"><span>Adicionar<span class="so-largo"> ao meu canal</span></span></a>
+    </div>
+  </nav>
+</header>
+
+<main class="pagina container apoiar" aria-labelledby="pagina-titulo">
+  <div class="pagina__cabeca">
+    <h1 id="pagina-titulo">Apoie o bot e ganhe cookies</h1>
+    <p class="lead">Cada R$&nbsp;1 de apoio vira 10 cookies de presente na sua conta. O dinheiro paga o servidor do bot.</p>
+  </div>
+
+  <div class="apoiar__cartao diecut">
+    <p class="apoiar__carregando" id="apoiar-carregando">Carregando…</p>
+
+    <div id="apoiar-desligado" hidden>
+      <h2>Em breve</h2>
+      <p>O apoio com cookies de presente ainda não está ligado. Por enquanto, dá para apoiar pelo pixgg.</p>
+      <div class="acoes"><a class="btn btn--fantasma" href="https://pixgg.com/brayman4k" target="_blank" rel="noopener">Mandar um Pix com mensagem</a></div>
+    </div>
+
+    <div id="apoiar-entrar" hidden>
+      <h2>Entre com a Twitch</h2>
+      <p>É só para saber em qual conta colocar os cookies. O login não pede nenhuma permissão na sua conta.</p>
+      <div class="acoes"><a class="btn btn--primario" href="/painel/entrar?para=apoio">Entrar com a Twitch</a></div>
+    </div>
+
+    <form id="apoiar-form" hidden>
+      <p class="apoiar__quem">Os cookies vão para <strong id="apoiar-login"></strong></p>
+      <fieldset class="apoiar__valores">
+        <legend>Valor do apoio</legend>
+        <button class="chip" type="button" data-valor="2">R$ 2</button>
+        <button class="chip" type="button" data-valor="5">R$ 5</button>
+        <button class="chip" type="button" data-valor="10">R$ 10</button>
+        <button class="chip" type="button" data-valor="20">R$ 20</button>
+      </fieldset>
+      <label class="apoiar__campo">Ou outro valor, em reais
+        <input id="apoiar-valor" name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="15,00" required>
+      </label>
+      <p class="apoiar__previa" id="apoiar-previa" aria-live="polite"></p>
+      <div class="acoes"><button class="btn btn--primario" type="submit" id="apoiar-gerar">Gerar o Pix</button></div>
+      <p class="apoiar__erro" id="apoiar-erro" role="alert"></p>
+    </form>
+
+    <div id="apoiar-pix" hidden>
+      <h2 id="apoiar-pix-titulo">Pix de <span id="apoiar-pix-valor"></span></h2>
+      <div id="apoiar-qr-caixa"></div>
+      <label class="apoiar__campo">Pix copia e cola
+        <textarea id="apoiar-copia" rows="3" readonly></textarea>
+      </label>
+      <div class="acoes"><button class="btn btn--fantasma" type="button" id="apoiar-copiar">Copiar o código</button></div>
+      <p class="apoiar__situacao" id="apoiar-situacao" role="status">Esperando o pagamento. Esta página avisa quando cair.</p>
+      <div class="acoes" id="apoiar-outro" hidden><button class="btn btn--fantasma" type="button" id="apoiar-novo">Fazer outro apoio</button></div>
+    </div>
+  </div>
+
+  <p class="apoiar__letra">O Pix é processado pelo Mercado Pago e o código vale por 30 minutos. Os cookies são um presente de agradecimento: não valem dinheiro e não voltam a ser reais.</p>
+  <noscript><p class="aviso">Ative o JavaScript para apoiar por aqui.</p></noscript>
+</main>
+
+<footer class="rodape">
+  <div class="container">
+    <p class="rodape__marca">Bray<span>Botinho</span></p>
+    <ul class="rodape__links">
+      <li><a href="https://www.twitch.tv/braybotinho" target="_blank" rel="noopener">twitch.tv/braybotinho</a></li>
+      <li><a href="https://github.com/Brayman4k/BrayBotinho" target="_blank" rel="noopener">Código no GitHub</a></li>
+      <li><a href="/painel">Painel do streamer</a></li>
+      <li><a href="https://www.twitch.tv/brayman4k" target="_blank" rel="noopener">Feito por Brayman4k</a></li>
+    </ul>
+    <p class="rodape__legal">Continuação do Bobotinho. Não é afiliado à Twitch.</p>
+  </div>
+</footer>
+
+<script src="/apoiar.js" defer></script>
+<script src="/join.js" defer></script>
+<script src="/tema.js" defer></script>
+</body>
+</html>
