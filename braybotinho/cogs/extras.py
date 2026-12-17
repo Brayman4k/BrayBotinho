@@ -96,6 +96,7 @@ def valorant_view(text: str) -> tuple[str, str]:
     return (text or "").strip(), "geral"
 
 
+WEEKDAYS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
 DBD_VIEWS = {"hoje": "hoje", "dia": "hoje", "today": "hoje", "semana": "semana", "semanal": "semana", "week": "semana"}
 
 
@@ -419,6 +420,27 @@ class Extras(Cog):
         setattr(channel, saved, f"{parsed[0]}#{parsed[1]}")
         channel.save()
         return await ctx.reply(f"Riot ID salvo: {getattr(channel, saved)}! Agora qualquer um pode digitar {ctx.prefix}{command} para ver o rank")
+
+    @helper("veja as 4 perks do santuário de segredos do Dead by Daylight desta semana e quando ele troca")
+    @cooldown(rate=2, per=15, bucket=Bucket.member)
+    @command(aliases=["santuário", "shrine", "dbdsantuario", "dbdshrine", "santuariodbd"])
+    async def santuario(self, ctx: Context) -> None:
+        try:
+            shrine = await self.dbd_api.shrine()
+        except Exception:
+            return await ctx.reply("não consegui ver o santuário agora, tente daqui a pouco")
+        if not shrine["perks"]:
+            return await ctx.reply("o santuário desta semana ainda não apareceu, tente daqui a pouco")
+        perks = " | ".join(
+            f"{perk['name']} ({perk['character']})" if perk["character"] else perk["name"] for perk in shrine["perks"]
+        )
+        shards = {perk["shards"] for perk in shrine["perks"]}
+        price = f", {dbd.number(shards.pop())} fragmentos cada" if len(shards) == 1 and 0 not in shards else ""
+        when = ""
+        if shrine["end"]:
+            end = datetime.fromtimestamp(shrine["end"] + 1, ZoneInfo(config.timezone))
+            when = f" (troca {WEEKDAYS[end.weekday()]} {end:%d/%m} às {end:%H}h)"
+        return await ctx.reply(f"santuário de segredos{when}: {perks}{price} 🛐")
 
     @helper("veja as estatísticas do Dead by Daylight de alguém (ou do streamer), no total, hoje ou na semana. Só para quem joga na Steam, com o perfil público: Epic Games, PlayStation, Xbox e Switch não funcionam")
     @usage("para usar: %dbd <link ou nome do perfil da Steam> <hoje|semana>, ou sem o perfil para o salvo no canal (%setdbd)")

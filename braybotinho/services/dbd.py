@@ -18,6 +18,7 @@ from aiohttp import ClientSession, ClientTimeout
 __all__ = ("DeadByDaylight", "NotFound", "PrivateProfile", "parse_profile")
 
 TRICKY = "https://dbd.tricky.lol/api"
+CATALOG_SECONDS = 24 * 3600  # perks e personagens
 STEAM_API = "https://api.steampowered.com"
 APP_ID = "381210"
 
@@ -153,6 +154,47 @@ class DeadByDaylight:
             raise NotFound(steam_id)
         self._cache[steam_id] = (time.monotonic(), data)
         return data
+
+
+    async def _tricky(self, path: str) -> dict:
+        async with self._session().get(f"{TRICKY}/{path}") as response:
+            if response.status != 200:
+                raise LookupError(f"dbd.tricky.lol respondeu {response.status}")
+            data = await response.json(content_type=None)
+        if not isinstance(data, dict) or not data:
+            raise LookupError(f"dbd.tricky.lol mandou {path} vazio")
+        return data
+
+    async def _catalog(self, path: str) -> dict:
+        """Lista de perks ou de personagens, guardada por um dia (mudam só com capítulo novo)."""
+        cached = self._cache.get(f"/{path}")
+        if cached and time.monotonic() - cached[0] < CATALOG_SECONDS:
+            return cached[1]
+        data = await self._tricky(path)
+        self._cache[f"/{path}"] = (time.monotonic(), data)
+        return data
+
+    async def shrine(self) -> dict:
+        """O santuário de segredos da semana: {"end": timestamp, "perks": [{name, character, role, shards}]}."""
+        cached = self._cache.get("/shrine")
+        if cached and time.time() < cached[1]["end"]:
+            return cached[1]
+        data = await self._tricky("shrine")
+        perks, characters = await self._catalog("perks"), await self._catalog("characters")
+        found = []
+        for item in data.get("perks") or []:
+            perk = perks.get(item.get("id")) or {}
+            character = characters.get(str(perk.get("character"))) or {}
+            found.append({
+                "name": perk.get("name") or item.get("id"),
+                "character": character.get("name") or "",
+                "role": perk.get("role") or "",
+                "shards": item.get("shards") or 0,
+            })
+        result = {"end": int(data.get("end") or 0), "perks": found}
+        if found:
+            self._cache["/shrine"] = (time.monotonic(), result)
+        return result
 
 
 def number(value: float) -> str:

@@ -179,3 +179,38 @@ async def test_routine_saves_the_channels_profiles(bot, steam):
         assert dbd_snapshot.latest(STEAM_ID)[1] == steam_stats()
     finally:
         bot.channels.pop("rotinadbd", None)
+
+
+SHRINE = {"id": 623, "start": 1797346800, "end": 1797951599, "perks": [
+    {"id": "Coulrophobia", "bloodpoints": 100000, "shards": 2000},
+    {"id": "K42P02", "bloodpoints": 100000, "shards": 2000},
+    {"id": "S30P02", "bloodpoints": 100000, "shards": 2000},
+    {"id": "Desconhecida", "bloodpoints": 100000, "shards": 2000},
+]}
+PERKS = {
+    "Coulrophobia": {"name": "Coulrophobia", "role": "killer", "character": 268435467},
+    "K42P02": {"name": "Secret Project", "role": "killer", "character": 268435497},
+    "S30P02": {"name": "Empathic Connection", "role": "survivor", "character": 29},
+}
+CHARACTERS = {"268435467": {"name": "The Clown"}, "268435497": {"name": "The First"}, "29": {"name": "Yoichi Asakawa"}}
+
+
+async def test_santuario_shows_the_weekly_perks(bot, http):
+    bot.get_command("santuario").component.dbd_api._cache.clear()
+    http.add("dbd.tricky.lol/api/shrine", SHRINE)
+    http.add("dbd.tricky.lol/api/perks", PERKS)
+    http.add("dbd.tricky.lol/api/characters", CHARACTERS)
+    replies = await run(bot, "santuario")
+    assert replies == [
+        "santuário de segredos (troca ter 22/12 às 12h): Coulrophobia (The Clown) | Secret Project (The First) | "
+        "Empathic Connection (Yoichi Asakawa) | Desconhecida, 2.000 fragmentos cada 🛐"
+    ]
+    calls = len(http.calls)
+    await run(bot, "santuario")  # guardado até a troca
+    assert len(http.calls) == calls
+
+
+async def test_santuario_when_the_site_fails(bot, http):
+    bot.get_command("santuario").component.dbd_api._cache.clear()
+    http.add("dbd.tricky.lol/api/shrine", {}, status=503)
+    assert await run(bot, "santuario") == ["não consegui ver o santuário agora, tente daqui a pouco"]
