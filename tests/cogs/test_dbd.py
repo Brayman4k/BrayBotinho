@@ -202,8 +202,8 @@ async def test_santuario_shows_the_weekly_perks(bot, http):
     http.add("dbd.tricky.lol/api/characters", CHARACTERS)
     replies = await run(bot, "santuario")
     assert replies == [
-        "santuário de segredos (troca ter 22/12 às 12h): Coulrophobia (The Clown) | Secret Project (The First) | "
-        "Empathic Connection (Yoichi Asakawa) | Desconhecida, 2.000 fragmentos cada 🛐"
+        "santuário de segredos (troca ter 22/12 às 12h): Coulrofobia (The Clown) | Secret Project (The First) | "
+        "Ligação Empática (Yoichi Asakawa) | Desconhecida, 2.000 fragmentos cada 🛐"
     ]
     calls = len(http.calls)
     await run(bot, "santuario")  # guardado até a troca
@@ -214,3 +214,11 @@ async def test_santuario_when_the_site_fails(bot, http):
     bot.get_command("santuario").component.dbd_api._cache.clear()
     http.add("dbd.tricky.lol/api/shrine", {}, status=503)
     assert await run(bot, "santuario") == ["não consegui ver o santuário agora, tente daqui a pouco"]
+
+
+def test_perks_in_portuguese():
+    from braybotinho.services.dbd import perks_pt
+
+    names = perks_pt()
+    assert names["S33P02"] == "Reconforto" and names["BBQAndChilli"] == "Churrasco com Chili"
+    assert len(names) > 250 and "K42P02" not in names  # perk nova, ainda sem nome na wiki: fica em inglês

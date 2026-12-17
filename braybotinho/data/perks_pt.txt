@@ -1,0 +1,271 @@
+# perks do Dead by Daylight em português (id do dbd.tricky.lol|nome em inglês|nome em português)
+# fonte: deadbydaylight.fandom.com/pt/wiki/Vantagens, 17/12/2026; as perks que faltam aparecem em inglês
+NurseCalling|A Nurse's Calling|Chamado da Enfermeira
+Ace_In_The_Hole|Ace in the Hole|Ás na Manga
+Adrenaline|Adrenaline|Adrenalina
+Aftercare|Aftercare|Cuidados
+Agitation|Agitation|Agitação
+Alert|Alert|Em Alerta
+K33P03|Alien Instinct|Instinto Alienígena
+AnyMeansNecessary|Any Means Necessary|Custe o Que Custar
+S24P01|Appraisal|Avaliação
+Autodidact|Autodidact|Autodidata
+K29P02|Awakened Awareness|Percepção Refinada
+Babysitter|Babysitter|Babá
+S36P01|Background Player|Jogador Tático
+Balanced_Landing|Balanced Landing|Queda Equilibrada
+Bamboozle|Bamboozle|Enganei Você!
+BBQAndChilli|Barbecue & Chili|Churrasco com Chili
+S42P02|Bardic Inspiration|Inspiração de Bardo
+K34P03|Batteries Included|Pilhas Inclusas
+BeastOfPrey|Beast of Prey|Besta da Caça
+S33P01|Better Than New|Novinhos em Folha
+BetterTogether|Better Together|Melhor Juntos
+S27P01|Bite the Bullet|Matar no Peito
+Bitter_Murmur|Bitter Murmur|Murmúrio Amargo
+S26P03|Blast Mine|Mina Explosiva
+BloodEcho|Blood Echo|Eco Sanguíneo
+BloodPact|Blood Pact|Pacto de Sangue
+S36P02|Blood Rush|Disparada Sangrenta
+BloodWarden|Blood Warden|Guardião Sanguinário
+BloodHound|Bloodhound|Cão de Caça
+BoilOver|Boil Over|Superação
+Bond|Bond|Vínculo
+S28P02|Boon: Circle of Healing|Bênção: Círculo Curativo
+S30P03|Boon: Dark Theory|Bênção: Teoria das Trevas
+S29P03|Boon: Exponential|Bênção: Exponencial
+S40P02|Boon: Illumination|Bênção: Iluminação
+S28P03|Boon: Shadow Step|Bênção: Passo Sombrio
+BorrowedTime|Borrowed Time|Tempo Precioso
+Botany_Knowledge|Botany Knowledge|Conhecimento Botânico
+Breakdown|Breakdown|Quebrar
+Breakout|Breakout|Fuga
+Brutal_Strength|Brutal Strength|Força Brutal
+BuckleUp|Buckle Up|Apertando os Cintos
+BuiltToLast|Built to Last|Construído para Durar
+K27P02|Call of Brine|Chamado do Mar
+Calm_Spirit|Calm Spirit|Espírito Calmo
+Camaraderie|Camaraderie|Camaradagem
+S40P01|Champion of Light|Campeão da Luz
+S39P02|Chemical Trap|Armadilha Química
+S28P01|Clairvoyance|Clarividência
+S29P02|Corrective Action|Ação Corretiva
+CorruptIntervention|Corrupt Intervention|Intervenção Corrompida
+Coulrophobia|Coulrophobia|Coulrofobia
+S26P01|Counterforce|Contraforça
+K22P03|Coup de Grâce|Coup de Grâce
+CruelConfinement|Cruel Limits|Limite Cruel
+S35P01|Cut Loose|Sem Restrições
+Dance_with_me|Dance With Me|Dance Comigo
+K36P03|Dark Arrogance|Arrogância Sombria
+DarkDevotion|Dark Devotion|Devoção Sombria
+Dark_Sense|Dark Sense|Sentido Obscuro
+K28P02|Darkness Revealed|Escuridão Revelada
+DeadHard|Dead Hard|Duro na Queda
+DeadMansSwitch|Dead Man’s Switch|Garantia do Morto
+S40P03|Deadline|Prazo Final
+K25P01|Deadlock|Impasse
+Deathbound|Deathbound|Letalidade
+S24P02|Deception|Artimanha
+DecisiveStrike|Decisive Strike|Ataque Decisivo
+Deerstalker|Deerstalker|Caçador de Cervos
+Deja_Vu|Deja Vu|Déjà Vu
+Deliverance|Deliverance|Libertação
+DesperateMeasures|Desperate Measures|Medidas Desesperadas
+DetectivesHunch|Detective's Hunch|Intuição do Detetive
+Discordance|Discordance|Discordância
+K28P01|Dissolution|Dissolução
+Distressing|Distressing|Angustiante
+Diversion|Diversion|Distração
+K37P03|Dominance|Domínio
+DragonsGrip|Dragon’s Grip|Garra do Dragão
+S38P01|Dramaturgy|Dramaturgia
+Dying_Light|Dying Light|Perdendo a Esperança
+S30P02|Empathic Connection|Ligação Empática
+Empathy|Empathy|Empatia
+Enduring|Enduring|Resistência
+K24P03|Eruption|Erupção
+S44P02|Exultation|Exultação
+S44P01|Eyes of Belmont|Olhos de Belmont
+S25P01|Fast Track|Fama Acelerada
+S43P01|Finesse|Finesse
+FireUp|Fire Up|Motivação
+Fixated|Fixated|Ideia Fixa
+S27P02|Flashbang|Granada de Luz
+FlipFlop|Flip-Flop|Bate e Volta
+S34P02|Fogwise|Sabedoria da Névoa
+ForThePeople|For the People|Pelo Povo
+K32P02|Forced Hesitation|Hesitação Forçada
+ForcedPenance|Forced Penance|Penitência Forçada
+FranklinsLoss|Franklin's Demise|A Morte de Franklin
+S35P02|Friendly Competition|Competição Amigável
+K34P02|Friends ‘Til the End|Amigos Até o Fim
+FurtiveChase|Furtive Chase|Perseguição Furtiva
+K31P01|Game Afoot|O Jogo Começou
+Gearhead|Gearhead|Coroa Dentada
+K32P01|Genetic Limits|Limites Genéticos
+K26P01|Grim Embrace|Abraço Sinistro
+S43P02|Hardened|Enrijecido
+HeadOn|Head On|De Cabeça
+HexBloodFavor|Hex: Blood Favor|Feitiço: Graça do Sangue
+K23P02|Hex: Crowd Control|Feitiço: Controle da Plateia
+Hex_Devour_Hope|Hex: Devour Hope|Feitiço: Devorar Esperança
+K30P02|Hex: Face the Darkness|Feitiço: Enfrentar a Escuridão
+Hex_HauntedGround|Hex: Haunted Ground|Feitiço: Terreno Assombrado
+Hex_HuntressLullaby|Hex: Huntress Lullaby|Feitiço: Canção de Ninar da Caçadora
+No_One_Escapes_Death|Hex: No One Escapes Death|Feitiço: Ninguém Escapa da Morte
+K26P03|Hex: Pentimento|Feitiço: Pentimento
+K25P02|Hex: Plaything|Feitiço: Brinquedinho
+HexRetribution|Hex: Retribution|Feitiço: Retribuição
+Hex_Ruin|Hex: Ruin|Feitiço: Arruinar
+Hex_The_Third_Seal|Hex: The Third Seal|Feitiço: O Terceiro Selo
+Hex_Thrill_Of_The_Hunt|Hex: Thrill of the Hunt|Feitiço: Emoção da Caçada
+K34P01|Hex: Two Can Play|Feitiço: Dois Podem Jogar
+HexUndying|Hex: Undying|Feitiço: Imortal
+K37P01|Hex: Wretched Fate|Feitiço: Destino Miserável
+K22P01|Hoarder|Acumulador
+Hope|Hope|Esperança
+K30P03|Hubris|Soberba
+K37P02|Human Greed|Ganância Humana
+S33P03|Hyperfocus|Hiperfoco
+K24P02|Hysteria|Histeria
+ImAllEars|I'm All Ears|Sou Todo Ouvidos
+InfectiousFright|Infectious Fright|Pavor Contagiante
+S31P01|Inner Focus|Foco Interno
+InnerStrength|Inner Strength|Força Interior
+Insidious|Insidious|Insidioso
+S41P01|Invocation: Weaving Spiders|Invocação: Aranhas Tecelãs
+Iron_Grasp|Iron Grasp|Pegada de Ferro
+Ironmaiden|Iron Maiden|Dama de Ferro
+Iron_Will|Iron Will|Vontade de Ferro
+Kindred|Kindred|Parentesco
+InTheDark|Knock Out|Nocaute
+K36P02|Languid Touch|Toque Mórbido
+Leader|Leader|Líder
+LeftBehind|Left Behind|Deixado para Trás
+K24P01|Lethal Pursuer|Perseguidor Mortífero
+K31P03|Leverage|Alavancar
+S39P03|Light-footed|Pés Leves
+Lightborn|Lightborn|Nascido da Luz
+Lightweight|Lightweight|Peso Leve
+Lithe|Lithe|Agilidade
+S32P03|Low Profile|Discrição
+LuckyBreak|Lucky Break|Golpe de Sorte
+S39P01|Lucky Star|Estrela da Sorte
+K32P03|Machine Learning|Aprendizado de Máquina
+MadGrit|Mad Grit|Persistência Insana
+S37P02|Made for This|Feito para Isso
+MakeYourChoice|Make your Choice|Faça a Sua Escolha
+K27P03|Merciless Storm|Tormenta Implacável
+TheMettleOfMan|Mettle of Man|Fervor Humano
+Mindbreaker|Mindbreaker|Invasor Mental
+S42P01|Mirrored Illusion|Ilusão Espelhada
+S44P03|Moment of Glory|Momento de Glória
+MonitorAndAbuse|Monitor & Abuse|Monitore & Abuse
+Nemesis|Nemesis|Nêmesis
+NoMither|No Mither|Sem Incômodos
+No_One_Left_Behind|No One Left Behind|Ninguém Fica para Trás
+K23P03|No Way Out|Sem Saída
+K30P01|Nowhere to Hide|Não Há Onde se Esconder
+ObjectOfObsession|Object of Obsession|Objeto de Obsessão
+OffTheRecord|Off the Record|Extraoficialmente
+Open_Handed|Open-Handed|Mão Aberta
+K22P02|Oppression|Opressão
+GeneratorOvercharge|Overcharge|Sobrecarga
+S29P01|Overcome|Superar
+OverwhelmingPresence|Overwhelming Presence|Presença Esmagadora
+S31P03|Overzealous|Zelosa ao Extremo
+S30P01|Parental Guidance|Orientação Paterna
+Pharmacy|Pharmacy|Farmácia
+Play_With_Your_Food|Play With Your Food|Brinque com a Sua Comida
+S38P03|Plot Twist|Reviravolta
+Plunderers_Instinct|Plunderer's Instinct|Instinto do Saqueador
+Poised|Poised|Firmeza
+pop_goes_the_weasel|Pop Goes the Weasel|E Assim Gira o Carrossel
+S34P01|Potential Energy|Energia Potencial
+S24P03|Power Struggle|Disputa de Forças
+Predator|Predator|Predador
+Premonition|Premonition|Premonição
+Prove_Thyself|Prove Thyself|Prove-se
+QuickQuiet|Quick & Quiet|Rápida e Silenciosa
+S34P03|Quick Gambit|Gambito Rápido
+Rancor|Rancor|Rancor
+K33P02|Rapid Brutality|Brutalidade Veloz
+S32P02|Reactive Healing|Cura Reativa
+S33P02|Reassurance|Reconforto
+RedHerring|Red Herring|Alarme Falso
+RememberMe|Remember Me|Lembre-se de Mim
+RepressedAlliance|Repressed Alliance |Aliança Reprimida
+S31P02|Residual Manifest|Manifesto Residual
+Resilience|Resilience|Resiliência
+S26P02|Resurgence|Ressurgimento
+S27P03|Rookie Spirit|Espírito de Recruta
+Saboteur|Saboteur|Sabotador
+Save_The_Best_For_Last|Save the best for last|Deixe o Melhor para o Final
+S37P03|Scavenger|Sucateiro
+S38P02|Scene Partner|Parceiro de Cena
+K27P01|Scourge Hook: Floods of Rage|Gancho do Tormento: Enchente de Fúria
+K25P03|Scourge Hook: Gift of Pain|Gancho do Tormento: Presente da Dor
+HangmansTrick|Scourge Hook: Hangman's Trick|Gancho do Tormento: Truque do Carrasco
+Monstrous_Shrine|Scourge Hook: Monstrous Shrine|Gancho do Tormento: Santuário Monstruoso
+K26P02|Scourge Hook: Pain Resonance|Gancho do Tormento: Ressonância da Dor
+SecondWind|Second Wind|Segundo Fôlego
+Self_Care|Self-Care|Autocura
+S25P03|Self-Preservation|Autopreservação
+K28P03|Septic Touch|Toque Séptico
+Shadowborn|Shadowborn|Nascido das Sombras
+BoonDestroyer|Shattered Hope|Esperança Despedaçada
+Slippery_Meat|Slippery Meat|Carne Escorregadia
+Sloppy_Butcher|Sloppy Butcher|Açougueiro Desleixado
+Small_Game|Small Game|Pequena Caça
+S25P02|Smash Hit|Hit de Sucesso
+SoleSurvivor|Sole Survivor|Sobrevivente Único
+Solidarity|Solidarity|Solidariedade
+SoulGuard|Soul Guard|Proteção de Alma
+S43P03|Specialist|Especialista
+Spies_From_The_Shadows|Spies from the Shadows|Espiões das Sombras
+Spine_Chill|Spine Chill|Frio na Espinha
+SpiritFury|Spirit Fury|Fúria Espiritual
+Sprint_Burst|Sprint Burst|Arrancada Explosiva
+StakeOut|Stake Out|Tocaia
+K23P01|Starstruck|Deslumbre
+S42P03|Still Sight|Visão Estática
+Streetwise|Streetwise|Conhecimento Urbano
+S41P02|Strength in Shadows|Força nas Sombras
+Stridor|Stridor|Estridor
+K29P01|Superior Anatomy|Anatomia Superior
+Surge|Surge|Pico de Tensão
+Surveillance|Surveillance|Vigilância
+S36P03|Teamwork: Collective Stealth|Trabalho em Equipe: Furtividade Coletiva
+S35P03|Teamwork: Power of Two|Trabalho em Equipe: Poder de Dois
+Technician|Technician|Técnico
+Tenacity|Tenacity|Tenacidade
+K29P03|Terminus|Portões de Saída
+TerritorialImperative|Territorial Imperative|Imperatriz Territorial
+Thanatophobia|Thanatophobia|Tanatofobia
+This_Is_Not_Happening|This Is Not Happening|Isso Não Está Acontecendo
+ThrillingTremors|Thrilling Tremors|Tremores de Terror
+K31P02|THWACK!|POF!
+Tinkerer|Tinkerer|Aprimorador
+TrailofTorment|Trail of Torment|Trilha do Tormento
+S37P01|Troubleshooter|Solução de Problemas
+K33P01|Ultimate Weapon|Arma Suprema
+K35P01|Unbound|Liberto
+SelfSufficient|Unbreakable|Inquebrável
+K35P03|Undone|Invalidação
+K35P02|Unforeseen|Imprevisto
+Unnerving_Presence|Unnerving Presence|Presença Desconcertante
+Unrelenting|Unrelenting|Implacável
+Up_The_Ante|Up the Ante|Aumentar as Apostas
+Urban_Evasion|Urban Evasion|Evasão Urbana
+Vigil|Vigil|Vigília
+Visionary|Visionary|Visionário
+WakeUp|Wake Up!|Acorde!
+WellMakeIt|We'll make it|Conseguiremos
+WereGonnaLiveForever|We're Gonna Live Forever|Nós Vamos Viver para Sempre
+K36P01|Weave Attunement|Sintonia Tecida
+Whispers|Whispers|Sussurros
+S41P03|Wicked|Perversidade
+WindowsOfOpportunity|Windows of Opportunity|Janelas de Oportunidades
+S32P01|Wiretap|Escuta
+ZanshinTactics|Zanshin Tactics|Táticas Zanshin

@@ -34,7 +34,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 - **%fãs** (também `%fas`, `%fans`, `%topfãs` e `%rankfãs`): o top 5 das pessoas que mais usaram comandos do BrayBotinho, somando todos os canais.
 - **%fãs canal** mostra só o canal onde o comando foi usado; **%fãs semana**, só os últimos 7 dias (dá para juntar: `%fãs canal semana`); **%fãs @nome**, a posição da pessoa e quantos comandos ela já usou.
 - Conta cada comando que o bot respondeu, incluindo os comandos personalizados dos canais; não contam os comandos bloqueados, os barrados pelo tempo de espera, o dono do bot nem o próprio bot. A contagem começa nesta versão.
-- **%santuario** (também `%santuário` e `%shrine`): as 4 perks do santuário de segredos do Dead by Daylight da semana, com o personagem de cada uma, o preço em fragmentos e quando ele troca. Os dados vêm do dbd.tricky.lol, com os nomes em inglês.
+- **%santuario** (também `%santuário` e `%shrine`): as 4 perks do santuário de segredos do Dead by Daylight da semana, com o personagem de cada uma, o preço em fragmentos e quando ele troca. As perks vêm do dbd.tricky.lol, com os nomes em português da wiki oficial (`braybotinho/data/perks_pt.txt`, 269 perks; as mais novas, que a wiki ainda não traduziu, aparecem em inglês). Os assassinos aparecem pelo título em inglês, como no `%killer`.
 
 ### v0.50.1 (16/12/2026): comandos respondidos duas vezes
 

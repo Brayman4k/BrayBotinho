@@ -11,6 +11,8 @@
 """
 import re
 import time
+from functools import lru_cache
+from pathlib import Path
 from html import unescape
 
 from aiohttp import ClientSession, ClientTimeout
@@ -19,6 +21,18 @@ __all__ = ("DeadByDaylight", "NotFound", "PrivateProfile", "parse_profile")
 
 TRICKY = "https://dbd.tricky.lol/api"
 CATALOG_SECONDS = 24 * 3600  # perks e personagens
+PERKS_PT = Path(__file__).resolve().parent.parent / "data" / "perks_pt.txt"
+
+
+@lru_cache(maxsize=1)
+def perks_pt() -> dict[str, str]:
+    """id da perk no dbd.tricky.lol -> nome em português (da wiki oficial; as que faltam ficam em inglês)."""
+    names = {}
+    for line in PERKS_PT.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            perk_id, _, name = line.split("|", 2)
+            names[perk_id] = name
+    return names
 STEAM_API = "https://api.steampowered.com"
 APP_ID = "381210"
 
@@ -186,7 +200,7 @@ class DeadByDaylight:
             perk = perks.get(item.get("id")) or {}
             character = characters.get(str(perk.get("character"))) or {}
             found.append({
-                "name": perk.get("name") or item.get("id"),
+                "name": perks_pt().get(item.get("id")) or perk.get("name") or item.get("id"),
                 "character": character.get("name") or "",
                 "role": perk.get("role") or "",
                 "shards": item.get("shards") or 0,
