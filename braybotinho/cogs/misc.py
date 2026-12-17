@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
 import asyncio
+from datetime import date, timedelta
 
 from braybotinho import config, logger
 from braybotinho.bot import MIN_FOLLOWERS, BrayBotinho
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.cogs.interact import with_badge
+from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
+from braybotinho.ext.usage import CommandUsage, fan_rank, top_fans
+from braybotinho.models.user import UserModel
 from braybotinho.ext.pyramid import Pyramid
 from braybotinho.models.suggestion import add_suggestion
 from braybotinho.services.discord import Discord
@@ -45,6 +49,48 @@ class Misc(Cog):
             f"estou conectado em {channels} {'canal' if channels == 1 else 'canais'}, "
             f"com {commands} comandos, feito por @{config.dev} com TwitchIO"
         )
+
+    @helper("veja quem mais usa o BrayBotinho: os comandos que cada pessoa usou, somando todos os canais")
+    @usage("para usar: %fãs [canal] [semana] [@nome]")
+    @examples(
+        ("%fãs", "as 5 pessoas que mais usaram o bot, em todos os canais"),
+        ("%fãs canal", "as 5 que mais usaram o bot neste canal"),
+        ("%fãs semana", "as 5 que mais usaram o bot nos últimos 7 dias"),
+        ("%fãs @fulano", "a posição de fulano e quantos comandos ele já usou"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["fãs", "fans", "topfãs", "topfas", "rankfãs", "rankfas"])
+    async def fas(self, ctx: Context, *, args: str = "") -> None:
+        words = [word.lower() for word in args.split()]
+        here = "canal" in words or "aqui" in words
+        week = "semana" in words or "semanal" in words
+        names = [word.lstrip("@") for word in words if word not in ("canal", "aqui", "semana", "semanal")]
+        channel = self.bot.channels.get(ctx.channel.name)
+        channel_id = str(channel.id) if here and channel else None
+        since = None
+        if week:
+            since = (date.fromisoformat(CommandUsage.today()) - timedelta(days=6)).isoformat()
+        exclude = (str(config.bot_id), str(config.dev_id or ""))
+        where = (" neste canal" if channel_id else "") + (" nos últimos 7 dias" if week else "")
+        if names:
+            name = names[0]
+            found = await asyncio.to_thread(fan_rank, name, channel_id, since, exclude)
+            if not found:
+                return await ctx.reply(f"{name} ainda não usou nenhum comando do bot{where}")
+            position, total, people = found
+            return await ctx.reply(
+                f"{name} está em {position}º entre {people} fãs do BrayBotinho{where}, "
+                f"com {total} {'comando usado' if total == 1 else 'comandos usados'}"
+            )
+        top = await asyncio.to_thread(top_fans, channel_id, since, exclude)
+        if not top:
+            return await ctx.reply(f"ninguém usou comandos do bot{where} ainda")
+        # sem "@" para não notificar todo mundo do ranking
+        badges = await asyncio.to_thread(UserModel.badges, [name for name, _ in top])
+        entries = " | ".join(
+            f"{i}º {with_badge(name, badges)} ({total})" for i, (name, total) in enumerate(top, start=1)
+        )
+        return await ctx.reply(f"fãs do BrayBotinho{where} (comandos usados): {entries} 🤖")
 
     @helper("reporte um bug que está ocorrendo no Bot")
     @usage("para usar: %bug <mensagem>")

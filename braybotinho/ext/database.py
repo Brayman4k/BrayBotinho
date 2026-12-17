@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -236,6 +236,17 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS chat_messages_day ON chat_messages (channel_id, day);
 
 -- centímetros comprados na %loja (v0.46.0), somados ao %penis, %biceps e %boga de cada um
+-- comandos usados por pessoa, por canal e por dia (v0.51.0), para o ranking de fãs (%fãs)
+CREATE TABLE IF NOT EXISTS fan_uses (
+    channel_id  TEXT NOT NULL,
+    user_id     TEXT NOT NULL,
+    day         TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    count       INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (channel_id, user_id, day)
+);
+CREATE INDEX IF NOT EXISTS fan_uses_day ON fan_uses (day);
+
 -- %dbd (v0.50.0): fotos das estatísticas da Steam de cada perfil, guardadas quando mudam, para o hoje e a semana
 CREATE TABLE IF NOT EXISTS dbd_snapshots (
     steam_id  TEXT NOT NULL,

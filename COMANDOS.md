@@ -181,6 +181,7 @@ Comandos gerais que contém informações básicas sobre o bot
 | `%apoiar` | `%apoie`, `%apoio`, `%contribuir`, `%doacao`, `%doação`, `%doar`, `%donate`, `%pix` | saiba como apoiar o projeto do bot com uma doação |
 | `%botinfo` | `%bot`, `%info` | veja as principais informações sobre o bot |
 | `%bug` | - | reporte um bug que está ocorrendo no Bot <br>_uso: %bug <mensagem>_ |
+| `%fas` | `%fans`, `%fãs`, `%rankfãs`, `%rankfas`, `%topfãs`, `%topfas` | veja quem mais usa o BrayBotinho: os comandos que cada pessoa usou, somando todos os canais <br>_uso: %fãs [canal] [semana] [@nome]_ <br>exemplos: `%fãs` (as 5 pessoas que mais usaram o bot, em todos os canais); `%fãs canal` (as 5 que mais usaram o bot neste canal); `%fãs semana` (as 5 que mais usaram o bot nos últimos 7 dias); `%fãs @fulano` (a posição de fulano e quantos comandos ele já usou) |
 | `%help` | `%ajuda`, `%comandos`, `%commands` | receba o link da lista de comandos ou veja como utilizar um comando específico <br>_uso: %help <nome_do_comando>_ |
 | `%invite` | - | receba o link para adicionar o bot no seu chat |
 | `%join` | `%connect` | me adicione no seu chat |

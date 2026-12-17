@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 from braybotinho.ext.config import config
 from braybotinho.ext.database import db
 
-__all__ = ("CommandUsage", "usage", "channel_stats")
+__all__ = ("CommandUsage", "usage", "channel_stats", "top_fans", "fan_rank")
 
 
 class CommandUsage:
@@ -23,6 +23,7 @@ class CommandUsage:
         self._counts: dict[tuple[str, str], int] = {}  # (canal, comando) -> usos de hoje
         self._pending: dict[tuple[str, str, str], int] = {}  # (canal, comando, dia) -> usos ainda não gravados
         self._messages: dict[tuple[str, str, str], list] = {}  # (canal, pessoa, dia) -> [nome, mensagens ainda não gravadas]
+        self._fans: dict[tuple[str, str, str], list] = {}  # (canal, pessoa, dia) -> [nome, comandos ainda não gravados]
 
     @staticmethod
     def today() -> str:
@@ -66,11 +67,20 @@ class CommandUsage:
             entry[0] = name
             entry[1] += 1
 
+    def record_fan(self, channel_id: str, user_id: str, name: str) -> None:
+        """Um comando usado por alguém (para o %fãs); gravado em lote no `flush`."""
+        key = (str(channel_id), str(user_id), self.today())
+        with self._lock:
+            entry = self._fans.setdefault(key, [name, 0])
+            entry[0] = name
+            entry[1] += 1
+
     def flush(self) -> None:
         with self._lock:
             pending, self._pending = self._pending, {}
             messages, self._messages = self._messages, {}
-        if not pending and not messages:
+            fans, self._fans = self._fans, {}
+        if not pending and not messages and not fans:
             return
         try:
             with db.transaction() as conn:
@@ -84,12 +94,20 @@ class CommandUsage:
                     "ON CONFLICT(channel_id, user_id, day) DO UPDATE SET count = count + excluded.count, name = excluded.name",
                     [(channel, user, day, name, amount) for (channel, user, day), (name, amount) in messages.items()],
                 )
+                conn.executemany(
+                    "INSERT INTO fan_uses (channel_id, user_id, day, name, count) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT(channel_id, user_id, day) DO UPDATE SET count = count + excluded.count, name = excluded.name",
+                    [(channel, user, day, name, amount) for (channel, user, day), (name, amount) in fans.items()],
+                )
         except Exception:
             with self._lock:  # tenta de novo no próximo lote
                 for key, amount in pending.items():
                     self._pending[key] = self._pending.get(key, 0) + amount
                 for key, (name, amount) in messages.items():
                     entry = self._messages.setdefault(key, [name, 0])
+                    entry[1] += amount
+                for key, (name, amount) in fans.items():
+                    entry = self._fans.setdefault(key, [name, 0])
                     entry[1] += amount
             raise
 
@@ -138,6 +156,44 @@ def channel_stats(channel_id: str | None, days: int, today: str) -> dict:
             per_channel.setdefault(row["channel_id"], {"usos": 0, "mensagens": 0})["mensagens"] = row["n"]
         result["por_canal"] = per_channel
     return result
+
+
+def _fan_totals(channel_id: str | None, since: str | None, exclude: tuple[str, ...]) -> tuple[str, tuple]:
+    """A consulta com o total de comandos de cada pessoa (nome mais recente), já filtrada."""
+    where, args = ["1 = 1"], []
+    if channel_id is not None:
+        where.append("channel_id = ?"); args.append(str(channel_id))
+    if since:
+        where.append("day >= ?"); args.append(since)
+    ids = [i for i in exclude if i]
+    if ids:
+        where.append(f"user_id NOT IN ({', '.join('?' * len(ids))})"); args.extend(ids)
+    query = (
+        "SELECT user_id, SUM(count) AS n, "
+        "(SELECT f2.name FROM fan_uses f2 WHERE f2.user_id = f.user_id ORDER BY f2.day DESC LIMIT 1) AS name "
+        f"FROM fan_uses f WHERE {' AND '.join(where)} GROUP BY user_id"
+    )
+    return query, tuple(args)
+
+
+def top_fans(channel_id: str | None, since: str | None, exclude: tuple[str, ...] = (), limit: int = 5) -> list[tuple[str, int]]:
+    """Quem mais usou o bot: [(nome, comandos)], em todos os canais (`channel_id=None`) ou num só."""
+    usage.flush()
+    query, args = _fan_totals(channel_id, since, exclude)
+    rows = db.fetchall(f"SELECT name, n FROM ({query}) ORDER BY n DESC, name LIMIT ?", (*args, limit))
+    return [(row["name"], row["n"]) for row in rows]
+
+
+def fan_rank(name: str, channel_id: str | None, since: str | None, exclude: tuple[str, ...] = ()) -> tuple[int, int, int] | None:
+    """(posição, comandos, total de pessoas) de quem tem esse nome, ou None se a pessoa não usou o bot."""
+    usage.flush()
+    query, args = _fan_totals(channel_id, since, exclude)
+    row = db.fetchone(f"SELECT n FROM ({query}) WHERE LOWER(name) = ?", (*args, name.lower()))
+    if not row:
+        return None
+    above = db.fetchone(f"SELECT COUNT(*) AS c FROM ({query}) WHERE n > ?", (*args, row["n"]))["c"]
+    people = db.fetchone(f"SELECT COUNT(*) AS c FROM ({query})", args)["c"]
+    return above + 1, row["n"], people
 
 
 usage = CommandUsage()

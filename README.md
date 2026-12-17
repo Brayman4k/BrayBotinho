@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.51.0 (16/12/2026): %fãs, o ranking de quem mais usa o bot
+
+- **%fãs** (também `%fas`, `%fans`, `%topfãs` e `%rankfãs`): o top 5 das pessoas que mais usaram comandos do BrayBotinho, somando todos os canais.
+- **%fãs canal** mostra só o canal onde o comando foi usado; **%fãs semana**, só os últimos 7 dias (dá para juntar: `%fãs canal semana`); **%fãs @nome**, a posição da pessoa e quantos comandos ela já usou.
+- Conta cada comando que o bot respondeu, incluindo os comandos personalizados dos canais; não contam os comandos bloqueados, os barrados pelo tempo de espera, o dono do bot nem o próprio bot. A contagem começa nesta versão.
+
 ### v0.50.1 (16/12/2026): comandos respondidos duas vezes
 
 - **Correção:** depois que a Twitch pedia para o bot trocar a conexão do chat, uma falha da TwitchIO fazia o bot achar que tinha ficado sem conexão e entrar de novo em todos os canais por uma segunda conexão, enquanto a primeira continuava viva. Cada mensagem chegava duas vezes e cada comando era respondido duas vezes. Agora a troca de conexão não perde a conexão nova, e o bot ignora uma mensagem que já tratou, mesmo que ela chegue de novo.

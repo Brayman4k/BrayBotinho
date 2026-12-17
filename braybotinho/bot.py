@@ -299,6 +299,7 @@ class BrayBotinho(Bot):
             return
         self._last_use[(channel.id, ctx.command.name)] = asyncio.get_running_loop().time()
         usage.record(channel.id, ctx.command.name)
+        usage.record_fan(channel.id, ctx.author.id, ctx.author.name)
 
     def _channel_ids(self) -> set[str]:
         return {str(channel.id) for channel in self.channels.values()}
@@ -353,6 +354,7 @@ class BrayBotinho(Bot):
         self._last_use[key] = now
         await asyncio.to_thread(custom_commands.count_use, command)
         usage.record(channel.id, name)
+        usage.record_fan(channel.id, ctx.author.id, ctx.author.name)
         await ctx.send(render(command, user=ctx.author.name, channel=channel.name, text=parts[1] if len(parts) > 1 else ""))
         return True
 
