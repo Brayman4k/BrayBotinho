@@ -83,3 +83,41 @@ def test_the_same_message_is_handled_once(bot):
         bot.already_seen(f"x{i}")
     assert len(bot._seen_messages) == 2000 and not bot.already_seen("m1")
     bot._seen_messages.clear()
+
+
+async def test_a_reconnect_in_progress_gets_more_time(bot, monkeypatch):
+    """Conexão aberta e ainda sem inscrições: a TwitchIO está refazendo as inscrições (18/12/2026)."""
+    from braybotinho.bot import CHAT_RECONNECTING_CHECKS
+    from braybotinho.models.channel import ChannelModel
+
+    joins = []
+
+    async def fake_join(channel):
+        joins.append(channel.name)
+        bot.joined[channel.name] = "sub"
+        return True
+
+    monkeypatch.setattr(bot, "join_channel", fake_join)
+    saved = dict(bot.channels), dict(bot.joined), {k: dict(v) for k, v in bot._websockets.items()}
+    bot.channels.clear(); bot.joined.clear(); bot._websockets.clear()
+    try:
+        bot.channels["ana"] = ChannelModel(id="ana", name="ana")
+        bot.joined["ana"] = "sub"
+        resubscribing = FakeSocket(connected=True, subs=0)
+        bot._websockets["bot"]["s2"] = resubscribing
+        for _ in range(CHAT_RECONNECTING_CHECKS - 1):
+            await bot.check_channels()
+        assert joins == [] and not resubscribing.closed  # ainda dentro do prazo: não derruba a reconexão
+        resubscribing.subscription_count = 1  # as inscrições voltaram
+        await bot.check_channels()
+        assert joins == [] and bot._chat_dead_checks == 0
+
+        resubscribing.subscription_count = 0  # e se nunca voltarem, recomeça do zero depois do prazo
+        for _ in range(CHAT_RECONNECTING_CHECKS):
+            await bot.check_channels()
+        assert joins == ["ana"] and resubscribing.closed
+    finally:
+        bot.channels.clear(); bot.channels.update(saved[0])
+        bot.joined.clear(); bot.joined.update(saved[1])
+        bot._websockets.clear(); bot._websockets.update(saved[2])
+        bot._chat_dead_checks = 0

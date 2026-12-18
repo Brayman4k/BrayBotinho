@@ -46,6 +46,8 @@ BOT_SCOPES = " ".join([
 # Caracteres invisíveis/de largura zero inseridos por clientes de chat (U+034F, U+200B-U+200D, U+2060, U+FEFF, U+E0000)
 INVISIBLE = re.compile("[" + "".join(map(chr, (0x034F, 0x200B, 0x200C, 0x200D, 0x2060, 0xFEFF, 0xE0000))) + "]")
 DUPLICATE_BYPASS = chr(0xE0000)  # caractere invisível (tag) aceito pela Twitch
+CHAT_DEAD_CHECKS = 2  # verificações (de 30s) sem conexão com o chat antes de entrar de novo nos canais
+CHAT_RECONNECTING_CHECKS = 6  # o mesmo, com uma conexão aberta que ainda está refazendo as inscrições
 SEEN_MESSAGES = 2000  # IDs de mensagens recentes guardados para não tratar a mesma mensagem duas vezes
 
 twitchio_fix.apply()
@@ -635,6 +637,14 @@ class BrayBotinho(Bot):
         sockets = [socket for pair in self._websockets.values() for socket in pair.values()]
         return any(socket.connected and socket.subscription_count for socket in sockets)
 
+    def chat_reconnecting(self) -> bool:
+        """Se há uma conexão aberta, ainda sem inscrições: a TwitchIO reconectou e está refazendo as inscrições.
+
+        Em 18/12/2026 a conexão caiu, a TwitchIO abriu outra e começou a refazer as inscrições, mas o vigia só
+        esperava 1 minuto, fechou essa conexão no meio do caminho e o bot ficou uns 2 minutos sem ouvir o chat."""
+        sockets = [socket for pair in self._websockets.values() for socket in pair.values()]
+        return any(socket.connected for socket in sockets)
+
     async def reset_chat(self) -> None:
         """Fecha o que sobrou da conexão com o chat e esquece as inscrições, para entrar de novo em todos os canais.
 
@@ -654,7 +664,10 @@ class BrayBotinho(Bot):
         try:
             if self.joined and not self.chat_connected():
                 self._chat_dead_checks += 1
-                if self._chat_dead_checks >= 2:  # 1 minuto sem conexão: não é só uma troca normal em andamento
+                # 1 minuto sem conexão não é só uma troca normal em andamento; com a conexão aberta refazendo as
+                # inscrições, espera até 3 minutos antes de recomeçar do zero
+                limit = CHAT_RECONNECTING_CHECKS if self.chat_reconnecting() else CHAT_DEAD_CHECKS
+                if self._chat_dead_checks >= limit:
                     logger.warning("a conexão com o chat caiu e não voltou sozinha; entrando de novo em todos os canais")
                     await self.reset_chat()
                     self._chat_dead_checks = 0

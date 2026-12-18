@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.51.1 (18/12/2026): reconexão do chat mais rápida
+
+- **Correção:** quando a conexão com o chat cai, a TwitchIO abre outra e refaz as inscrições dos canais. O vigia do bot esperava só 1 minuto e, se as inscrições ainda não tinham voltado, fechava essa conexão no meio do caminho e recomeçava do zero, deixando o bot uns 2 minutos sem ouvir o chat. Agora, com uma conexão aberta, ele espera até 3 minutos; sem conexão nenhuma, continua recomeçando depois de 1 minuto.
+
 ### v0.51.0 (16/12/2026): %fãs, o ranking de quem mais usa o bot, e %santuario do DBD
 
 - **%fãs** (também `%fas`, `%fans`, `%topfãs` e `%rankfãs`): o top 5 das pessoas que mais usaram comandos do BrayBotinho, somando todos os canais.
