@@ -124,6 +124,13 @@ class Painel:
             web.get("/painel/api/apoio/pix/{ref}", self.apoio_situacao),
             web.post("/painel/api/apoio/aviso", self.apoio_aviso),
         ])
+        kick = getattr(bot, "kick", None)
+        if kick is not None:  # Kick (em teste): webhooks do chat e o login da conta do bot
+            app.add_routes([
+                web.post("/kick/webhook", kick.webhook),
+                web.get("/kick/entrar", kick.entrar),
+                web.get("/kick/callback", kick.callback),
+            ])
         self.app = app
 
     async def start(self) -> None:

@@ -16,6 +16,7 @@ python -m braybotinho
         ├─ models/    acesso ao banco: usuário, canal, timers, comandos personalizados, Pix, snapshots do DBD
         ├─ services/  clientes HTTP de APIs externas (HenrikDev, Steam, dbd.tricky.lol, TMDB, Mercado Pago, IA…)
         ├─ web/       painel do streamer (aiohttp em 127.0.0.1, atrás do Caddy)
+        ├─ kick/      ponte com a Kick (em teste): API, webhooks e contexto dos comandos
         ├─ utils/     conversões, sorteio, tempo
         └─ data/      textos e JSON estáticos (cookies, dungeons, perks em português, boatos…)
 site/                 braybotinho.com.br, estático, servido pelo Caddy (dados gerados por scripts/site_data.py)
@@ -95,5 +96,5 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 ## Limites e próximos passos
 
 - **Um processo e um arquivo** dão conta de dezenas ou centenas de canais. Para vários processos (por exemplo, a Kick num processo próprio) seria preciso trocar o SQLite por Postgres e a fila em memória por uma fila de verdade.
-- **Kick:** em estudo. A ideia é uma camada que traduza as mensagens da Kick (webhooks) para o formato que os comandos já entendem, começando por um canal e pelos comandos que não dependem da Twitch.
+- **Kick (fase 1, em teste):** `braybotinho/kick/` recebe os webhooks do chat em `/kick/webhook` (rota do servidor do painel), confere a assinatura, e chama os comandos liberados (`PHASE_ONE_COMMANDS`) com um contexto que imita o da TwitchIO. As respostas saem pela API de chat da Kick, uma de cada vez por canal. Quem usa pela Kick fica no banco como `kick:<id>`. Próximas fases: liberar mais comandos, `%join` pela Kick, canais da Kick no painel.
 - **Ideias guardadas:** cargos de mods no painel, língua por canal.

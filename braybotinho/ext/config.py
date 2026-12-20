@@ -6,7 +6,7 @@ __all__ = ("config",)
 
 class Config:
     stage = (os.environ.get("STAGE") or "dev")
-    version = (os.environ.get("VERSION") or "0.53.0")
+    version = (os.environ.get("VERSION") or "0.54.0")
 
     # App registrado em https://dev.twitch.tv/console/apps
     client_id = os.environ["BOT_CLIENT_ID"]
@@ -48,6 +48,15 @@ class Config:
     # %promo (só no canal do dono): endereço do bot de promoções e convite do canal de ofertas
     promo_url = (os.environ.get("PROMO_URL") or "").strip()
     promo_channel_url = (os.environ.get("PROMO_CHANNEL_URL") or "").strip()
+
+    # Kick (em teste): app criado em kick.com/settings/developer; só liga com KICK_CLIENT_ID, KICK_CLIENT_SECRET e SITE_URL.
+    # KICK_BOT é o nome da conta do bot na Kick (só ela pode autorizar em /kick/entrar) e KICK_CHANNELS os canais
+    # em que o bot entra, separados por vírgula.
+    kick_client_id = (os.environ.get("KICK_CLIENT_ID") or "").strip()
+    kick_client_secret = (os.environ.get("KICK_CLIENT_SECRET") or "").strip()
+    kick_bot = (os.environ.get("KICK_BOT") or "").strip().lower()
+    kick_channels = [c.strip().lower() for c in (os.environ.get("KICK_CHANNELS") or "").split(",") if c.strip()]
+    kick_tokens_path = (os.environ.get("KICK_TOKENS_PATH") or "db/kick_tokens.json")
 
     bugsnag_key = (os.environ.get("BUGSNAG_KEY") or "")
     currency_key = (os.environ.get("CURRENCY_KEY") or "")

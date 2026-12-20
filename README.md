@@ -29,6 +29,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.54.0 (20/12/2026): primeiros passos na Kick (em teste)
+
+- **Ponte com a Kick** (`braybotinho/kick/`), no mesmo processo do bot da Twitch: a Kick manda cada mensagem do chat por webhook para `/kick/webhook`; o bot confere a assinatura RSA da Kick (chave pública buscada na API, nunca fixa no código), responde na hora e trata a mensagem em segundo plano. Mensagens repetidas pela Kick são ignoradas.
+- **Comandos liberados nesta fase:** `%ping`, `%piada`, `%killer`, `%moeda`, `%escolha`, `%roll`, `%santuario` e `%boatos` (que sorteia quem falou no chat da Kick). Os outros chegam aos poucos.
+- **Dados separados:** quem usa pela Kick fica no banco como `kick:<id>`, sem misturar com a conta da Twitch.
+- **Login da conta do bot:** em `/kick/entrar` (OAuth 2.1 com PKCE); só a conta do `KICK_BOT` é aceita. O token fica fora do git e é renovado sozinho.
+- **Configuração:** `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET`, `KICK_BOT` e `KICK_CHANNELS` no `.env`. Sem elas, nada da Kick liga. Erros da Kick só vão para o log e não afetam a Twitch.
+
 ### v0.53.0 (20/12/2026): %boatos também sorteia quem está só assistindo
 
 - **%boatos com o chat quieto:** se ninguém falou nos últimos 10 minutos, o bot sorteia alguém da lista de viewers da Twitch, deixando de fora os bots conhecidos (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot, bots de visualização e qualquer nome terminado em "bot"), o autor e quem usou o `%unmention`. A lista fica guardada por 1 minuto.

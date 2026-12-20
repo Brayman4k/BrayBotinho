@@ -83,6 +83,7 @@ class BrayBotinho(Bot):
         )
         self.channels: dict[str, ChannelModel] = {}
         self.painel = None  # painel do streamer no site (braybotinho.web.painel), se configurado
+        self.kick = None  # ponte com a Kick (braybotinho.kick.bridge), se configurada
         # canal -> ID da inscrição EventSub do chat (equivale a "estar conectado" no IRC)
         self.joined: dict[str, str] = {}
         self._check_channels_started = False
@@ -384,11 +385,26 @@ class BrayBotinho(Bot):
             self._flush_activity_started = True
         channels = await asyncio.to_thread(lambda: list(ChannelModel.all()))
         self.channels = {channel.name: channel for channel in channels}
+        await self._start_kick()
         await self._start_painel()
         if self.bot_id not in self.tokens:
             return self._log_oauth_instructions()
         await self.join_all_channels()
         self._start_check_channels()
+
+    async def _start_kick(self) -> None:
+        """Kick (em teste): a ponte precisa existir antes do painel, que recebe as rotas dela."""
+        from braybotinho.kick.bridge import KickBridge
+
+        if self.kick or not KickBridge.configured():
+            return
+        try:
+            self.kick = KickBridge(self)
+            task = asyncio.create_task(self.kick.start())  # não segura a Twitch esperando a Kick
+            self._kick_start = task
+        except Exception as error:  # o bot da Twitch funciona sem a Kick
+            logger.error(f"não deu para ligar a Kick: {error}")
+            self.kick = None
 
     async def _start_painel(self) -> None:
         if self.painel or not (config.painel_secret and config.site_url):
@@ -449,6 +465,8 @@ class BrayBotinho(Bot):
             self._flush_activity_started = False
         if self.painel:
             await self.painel.stop()
+        if self.kick:
+            await self.kick.close()
         await super().close(**options)
         try:  # o que ainda não foi gravado não se perde ao desligar
             flush_activity()

@@ -1,5 +1,6 @@
 aiohttp>=3.9,<4
 bugsnag>=4.7,<5
+cryptography>=42,<60
 deep-translator>=1.11,<2
 spotipy>=2.24,<3
 twitchio>=3.3,<4

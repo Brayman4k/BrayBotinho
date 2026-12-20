@@ -300,6 +300,8 @@ class Interact(Cog):
     async def channel_viewers(self, ctx: Context) -> dict[str, str]:
         """{id: nome} de quem está conectado ao chat, guardado por 1 minuto; vazio se o bot não for moderador."""
         key = str(ctx.channel.id)
+        if getattr(ctx, "platform", "twitch") != "twitch":  # a lista de viewers da Kick não está na API pública
+            return {}
         cached = self._viewers.get(key)
         now = asyncio.get_running_loop().time()
         if cached and now - cached[0] < VIEWERS_CACHE:
@@ -326,7 +328,7 @@ class Interact(Cog):
     async def boatos(self, ctx: Context, name: Username = "") -> None:
         if name == self.bot.nick:
             return await ctx.reply("dizem que eu sou um bot... mas isso é só boato 🤖")
-        if name and name != ctx.author.name:
+        if name and name != ctx.author.name and getattr(ctx, "platform", "twitch") == "twitch":
             twitch_user = await self.bot.fetch_user(name)
             if not twitch_user:
                 return await ctx.reply(f"não achei ninguém chamado @{name} na Twitch")
