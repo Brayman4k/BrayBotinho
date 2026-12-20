@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import asyncio
 import hashlib
+import json
 import random
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -22,6 +23,11 @@ BOGA_RANKS = [
     (11, "folgado 🍩"),
     (13, "arrombado 🕳️"),
 ]
+
+# %boatos: fonte + fofoca + final, sorteados separadamente (braybotinho/data/boatos.json)
+with open("braybotinho/data/boatos.json", encoding="utf-8") as _file:
+    BOATOS = json.load(_file)
+
 
 def today() -> str:
     """Data de hoje no fuso do bot: o %love e o %hate mudam à meia-noite."""
@@ -255,11 +261,8 @@ class Interact(Cog):
             percentage = 100
         return ship, percentage
 
-    @helper("deslize no chat e veja com quem você dá match")
-    @cooldown(rate=1, per=30, bucket=Bucket.member)
-    @command(aliases=["match", "crush"])
-    async def tinder(self, ctx: Context) -> None:
-        # Candidatos: quem falou neste chat nos últimos 10 minutos, menos o autor e o bot
+    async def random_chatter(self, ctx: Context) -> str:
+        """Alguém que falou neste chat nos últimos 10 minutos, menos o autor, o bot e quem usou o %unmention."""
         recent = self.bot.get_recent_chatters(ctx.channel.id, within=600)
         recent.pop(str(ctx.author.id), None)
         recent.pop(str(self.bot.bot_id), None)
@@ -269,8 +272,41 @@ class Interact(Cog):
             user = await asyncio.to_thread(UserModel.get_or_none, user_id)
             if user and user.settings and not user.settings.mention:
                 continue  # optou por não ser mencionado (%unmention)
-            break
-        else:
+            return name
+        return ""
+
+    @helper("sorteie alguém do chat e espalhe uma fofoca (inventada!) sobre a pessoa")
+    @usage("para usar: %boatos [nome_do_usuario]")
+    @examples(
+        ("%boatos", "uma fofoca sobre alguém que falou no chat nos últimos 10 minutos"),
+        ("%boatos @fulano", "uma fofoca sobre fulano"),
+    )
+    @cooldown(rate=1, per=30, bucket=Bucket.member)
+    @command(aliases=["boato", "fofoca", "fofocas", "rumor"])
+    async def boatos(self, ctx: Context, name: Username = "") -> None:
+        if name == self.bot.nick:
+            return await ctx.reply("dizem que eu sou um bot... mas isso é só boato 🤖")
+        if name and name != ctx.author.name:
+            twitch_user = await self.bot.fetch_user(name)
+            if not twitch_user:
+                return await ctx.reply(f"não achei ninguém chamado @{name} na Twitch")
+            user = await asyncio.to_thread(UserModel.get_or_none, twitch_user.id)
+            if user and user.settings and not user.settings.mention:
+                return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+        name = name or await self.random_chatter(ctx)
+        if not name:
+            return await ctx.reply("o chat está quieto demais, não tem ninguém para virar fofoca agora 🤫")
+        source = random.choice(BOATOS["fontes"])
+        fact = random.choice(BOATOS["fatos"]).format(nome=name)
+        ending = random.choice(BOATOS["finais"])
+        return await ctx.reply(f"{source} {fact}{ending}")
+
+    @helper("deslize no chat e veja com quem você dá match")
+    @cooldown(rate=1, per=30, bucket=Bucket.member)
+    @command(aliases=["match", "crush"])
+    async def tinder(self, ctx: Context) -> None:
+        name = await self.random_chatter(ctx)
+        if not name:
             return await ctx.reply("não tem ninguém no chat para dar match agora... tente quando o chat estiver mais animado 🥲")
 
         ship, percentage = self.ship(ctx.author.name, name)

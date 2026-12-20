@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.52.0 (20/12/2026): %boatos
+
+- **%boatos** (também `%boato`, `%fofoca` e `%rumor`): sorteia alguém que falou no chat nos últimos 10 minutos e espalha uma fofoca inventada e bem-humorada sobre a pessoa, juntando uma fonte ("o porteiro viu tudo e disse que"), a fofoca e às vezes um final ("(não fui eu que disse)"). São 30 fontes, 70 fofocas e 16 finais em `braybotinho/data/boatos.json`.
+- **%boatos @nome** inventa a fofoca sobre uma pessoa escolhida.
+- Quem usou o `%unmention` nunca é sorteado nem pode ser escolhido, e o autor do comando não sorteia a si mesmo.
+
 ### v0.51.1 (18/12/2026): reconexão do chat mais rápida
 
 - **Correção:** quando a conexão com o chat cai, a TwitchIO abre outra e refaz as inscrições dos canais. O vigia do bot esperava só 1 minuto e, se as inscrições ainda não tinham voltado, fechava essa conexão no meio do caminho e recomeçava do zero, deixando o bot uns 2 minutos sem ouvir o chat. Agora, com uma conexão aberta, ele espera até 3 minutos; sem conexão nenhuma, continua recomeçando depois de 1 minuto.
