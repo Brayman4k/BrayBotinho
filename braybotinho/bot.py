@@ -40,6 +40,7 @@ BOT_SCOPES = " ".join([
     "user:write:chat",          # enviar mensagens via API
     "user:bot",                 # aparecer como bot nos canais
     "moderator:read:followers", # followage, quando o bot é moderador do canal
+    "moderator:read:chatters",  # lista de viewers (%boatos com o chat quieto), quando o bot é moderador
 ])
 
 

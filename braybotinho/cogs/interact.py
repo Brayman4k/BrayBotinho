@@ -29,6 +29,21 @@ with open("braybotinho/data/boatos.json", encoding="utf-8") as _file:
     BOATOS = json.load(_file)
 
 
+# bots comuns na lista de viewers, que nunca são sorteados (além de qualquer nome terminado em "bot")
+KNOWN_BOTS = {
+    "nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "soundalerts", "sery_bot",
+    "commanderroot", "pokemoncommunitygame", "kofistreambot", "botrixoficial", "blerp", "lurxx", "tangiabot",
+    "streamstickers", "frostytoolsdotcom", "own3d", "creatisbot", "anotherttvviewer", "streamholics",
+    "lolrankbot", "stay_hydrated_bot",
+}
+VIEWERS_CACHE = 60  # segundos com a lista de viewers de cada canal guardada
+
+
+def is_known_bot(name: str) -> bool:
+    name = (name or "").lower()
+    return name in KNOWN_BOTS or name.endswith("bot") or name.endswith("_bot")
+
+
 def today() -> str:
     """Data de hoje no fuso do bot: o %love e o %hate mudam à meia-noite."""
     return datetime.now(ZoneInfo(config.timezone)).date().isoformat()
@@ -136,6 +151,7 @@ class Interact(Cog):
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
         self.fights = {}
+        self._viewers: dict[str, tuple[float, dict[str, str]]] = {}  # canal -> (quando, {id: nome}), do %boatos
 
     @helper("desafie alguém para lutar")
     @usage("para usar: %fight <nome_do_usuario>")
@@ -261,12 +277,18 @@ class Interact(Cog):
             percentage = 100
         return ship, percentage
 
-    async def random_chatter(self, ctx: Context) -> str:
-        """Alguém que falou neste chat nos últimos 10 minutos, menos o autor, o bot e quem usou o %unmention."""
+    async def random_chatter(self, ctx: Context, *, viewers: bool = False) -> str:
+        """Alguém que falou neste chat nos últimos 10 minutos, menos o autor, o bot e quem usou o %unmention.
+
+        Com `viewers=True`, se ninguém falou, sorteia entre quem está assistindo (lista de viewers da Twitch, que só
+        vem quando o bot é moderador do canal), sem os bots conhecidos."""
         recent = self.bot.get_recent_chatters(ctx.channel.id, within=600)
-        recent.pop(str(ctx.author.id), None)
-        recent.pop(str(self.bot.bot_id), None)
         candidates = list(recent.items())
+        if viewers and not any(user_id not in (str(ctx.author.id), str(self.bot.bot_id)) for user_id, _ in candidates):
+            candidates = [(user_id, name) for user_id, name in (await self.channel_viewers(ctx)).items()
+                          if not is_known_bot(name)]
+        candidates = [(user_id, name) for user_id, name in candidates
+                      if user_id not in (str(ctx.author.id), str(self.bot.bot_id))]
         random.shuffle(candidates)
         for user_id, name in candidates:
             user = await asyncio.to_thread(UserModel.get_or_none, user_id)
@@ -275,10 +297,28 @@ class Interact(Cog):
             return name
         return ""
 
+    async def channel_viewers(self, ctx: Context) -> dict[str, str]:
+        """{id: nome} de quem está conectado ao chat, guardado por 1 minuto; vazio se o bot não for moderador."""
+        key = str(ctx.channel.id)
+        cached = self._viewers.get(key)
+        now = asyncio.get_running_loop().time()
+        if cached and now - cached[0] < VIEWERS_CACHE:
+            return cached[1]
+        found: dict[str, str] = {}
+        try:
+            broadcaster = self.bot.create_partialuser(ctx.channel.id, ctx.channel.name)
+            chatters = await broadcaster.fetch_chatters(moderator=self.bot.bot_id, token_for=self.bot.bot_id, max_results=1000)
+            async for user in chatters.users:
+                found[str(user.id)] = user.name
+        except Exception:  # sem moderador ou sem a permissão moderator:read:chatters: fica só com o chat
+            found = {}
+        self._viewers[key] = (now, found)
+        return found
+
     @helper("sorteie alguém do chat e espalhe uma fofoca (inventada!) sobre a pessoa")
     @usage("para usar: %boatos [nome_do_usuario]")
     @examples(
-        ("%boatos", "uma fofoca sobre alguém que falou no chat nos últimos 10 minutos"),
+        ("%boatos", "uma fofoca sobre alguém que falou no chat nos últimos 10 minutos; com o chat quieto, sobre alguém que está assistindo (se o bot for moderador)"),
         ("%boatos @fulano", "uma fofoca sobre fulano"),
     )
     @cooldown(rate=1, per=30, bucket=Bucket.member)
@@ -293,7 +333,7 @@ class Interact(Cog):
             user = await asyncio.to_thread(UserModel.get_or_none, twitch_user.id)
             if user and user.settings and not user.settings.mention:
                 return await ctx.reply("esse usuário optou por não permitir ser mencionado")
-        name = name or await self.random_chatter(ctx)
+        name = name or await self.random_chatter(ctx, viewers=True)
         if not name:
             return await ctx.reply("o chat está quieto demais, não tem ninguém para virar fofoca agora 🤫")
         source = random.choice(BOATOS["fontes"])

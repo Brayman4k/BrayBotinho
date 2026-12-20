@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.53.0 (20/12/2026): %boatos também sorteia quem está só assistindo
+
+- **%boatos com o chat quieto:** se ninguém falou nos últimos 10 minutos, o bot sorteia alguém da lista de viewers da Twitch, deixando de fora os bots conhecidos (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot, bots de visualização e qualquer nome terminado em "bot"), o autor e quem usou o `%unmention`. A lista fica guardada por 1 minuto.
+- **Só onde o bot é moderador:** a Twitch só entrega a lista de viewers a moderadores, com a permissão `moderator:read:chatters`, que entrou na lista de permissões do bot (a conta do bot precisa autorizar de novo). Nos outros canais, o comando continua como antes.
+
 ### v0.52.0 (20/12/2026): %boatos
 
 - **%boatos** (também `%boato`, `%fofoca` e `%rumor`): sorteia alguém que falou no chat nos últimos 10 minutos e espalha uma fofoca inventada e bem-humorada sobre a pessoa, juntando uma fonte ("o porteiro viu tudo e disse que"), a fofoca e às vezes um final ("(não fui eu que disse)"). São 30 fontes, 70 fofocas e 16 finais em `braybotinho/data/boatos.json`.
