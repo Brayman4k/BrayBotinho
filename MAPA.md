@@ -1,104 +1,99 @@
 # Mapa do código: BrayBotinho
 
-Último commit: 28/10/2022. São cerca de 2.700 linhas de Python e 7.000 linhas de dados (textos e JSON).
+Atualizado em 20/12/2026 (v0.53.0). São cerca de 13.500 linhas de Python em `braybotinho/`, 22 cogs, 45 clientes de APIs externas e mais de 300 testes. A lista completa de comandos fica no [COMANDOS.md](COMANDOS.md), gerado a partir do código.
 
 ## Arquitetura
 
+O bot é **um único processo Python** (`python -m braybotinho`), rodando como serviço do systemd na VPS em `/opt/braybotinho`. O painel do streamer, as rotinas e o chat dividem o mesmo loop `asyncio`: não há processos separados nem fila externa.
+
 ```
 python -m braybotinho
-  └─ __main__.py      cria o bot, carrega todos os cogs/*.py e inicia o loop
-     └─ bot.py        classe BrayBotinho(twitchio.Bot): eventos, checks, erros, rotina de reconexão
-        ├─ ext/       config (env vars), wrappers do TwitchIO, cache em memória, banco SQLite (`ext/database.py`), logger
-        ├─ models/    ChannelModel, UserModel e ScheduledReminder, sobre SQLite
-        ├─ services/  clientes HTTP de APIs externas
-        ├─ cogs/      os comandos, agrupados por tema
+  └─ __main__.py      cria o bot, carrega os cogs e inicia o loop
+     └─ bot.py        BrayBotinho(twitchio.commands.Bot): conexão com o chat, envio, verificações, rotinas
+        ├─ ext/       config (.env), banco SQLite, contagem de uso (usage.py), cache, logger,
+        │             decorators dos comandos (commands.py), correção da TwitchIO (twitchio_fix.py)
+        ├─ cogs/      os comandos, agrupados por tema (cookie, dungeon, interact, extras, misc…)
+        ├─ models/    acesso ao banco: usuário, canal, timers, comandos personalizados, Pix, snapshots do DBD
+        ├─ services/  clientes HTTP de APIs externas (HenrikDev, Steam, dbd.tricky.lol, TMDB, Mercado Pago, IA…)
+        ├─ web/       painel do streamer (aiohttp em 127.0.0.1, atrás do Caddy)
         ├─ utils/     conversões, sorteio, tempo
-        └─ data/      conteúdo estático: frases dos cookies, piadas, palavras, pets, dungeons
+        └─ data/      textos e JSON estáticos (cookies, dungeons, perks em português, boatos…)
+site/                 braybotinho.com.br, estático, servido pelo Caddy (dados gerados por scripts/site_data.py)
+scripts/              backup do banco, COMANDOS.md, dados do site, preparação do servidor
+tests/                pytest, com o banco em memória e a internet simulada (fixture `http`)
 ```
+
+### Conexão com a Twitch
+
+- **TwitchIO 3**, com o chat lido pelo **EventSub por websocket**. "Estar num canal" é ter a assinatura `channel.chat.message` daquele canal (`bot.joined` guarda o ID de cada assinatura).
+- **Tokens:** o token de usuário da conta do bot fica em `.tio.tokens.json` (nunca vai para o git) e é renovado sozinho. Permissões: `user:read:chat`, `user:write:chat`, `user:bot`, `moderator:read:followers` e `moderator:read:chatters`. Para mudar as permissões, a conta do bot autoriza de novo em `http://localhost:4343/oauth?scopes=...`, que no servidor só responde em localhost (acesso por túnel SSH).
+- **Envio:** tenta primeiro o token do app, que dá o selo de Chat Bot; se a Twitch recusar, usa o token de usuário do bot e só tenta o do app de novo naquele canal depois de 1 hora.
+- **Vigia do chat** (`check_channels`, a cada 30s): entra nos canais que faltam e, se a conexão morrer, recomeça do zero (depois de 1 minuto sem conexão, ou de 3 minutos com uma conexão aberta que ainda está refazendo as assinaturas).
+- **`ext/twitchio_fix.py`:** corrige um defeito da TwitchIO na troca de conexão pedida pela Twitch, que fazia o bot abrir uma segunda conexão e responder tudo duas vezes (v0.50.1).
 
 ### Fluxo de uma mensagem
 
-1. `event_message` ignora a mensagem se ela vier do próprio bot ou se o canal estiver pausado (`%stop` / `%start`).
-2. `invoke`: antes do comando, `global_before_invoke` cria ou busca o usuário no banco.
-3. Depois do comando rodam os `listeners`, por exemplo o aviso de volta do AFK e as respostas dos jogos.
-4. Por fim, o usuário é atualizado no banco: último recado, canal e cor.
+1. `event_message` ignora as mensagens do próprio bot e as de chat compartilhado, e descarta mensagens com ID repetido.
+2. Anota quem falou (para o `%tinder`, o `%boatos` e as estatísticas do painel).
+3. Se o canal estiver pausado (`%stop`), para aqui.
+4. Remove os caracteres invisíveis que Chatterino e 7TV colocam nas mensagens.
+5. Tenta um **comando personalizado** do canal; se não houver, chama o **comando do bot**, que antes passa pelo `global_guard` (comando ou categoria desativados no painel, tempo de espera e limite diário do streamer) e pelo `before_invoke` (carrega a ficha da pessoa e conta o uso para as estatísticas e para o `%fãs`).
+6. A atividade da pessoa (último recado, canal, cor) entra no lote que vai para o banco.
+7. Rodam os **ouvintes** (`bot.listeners`): volta do AFK, respostas dos jogos, pirâmide.
 
-### Persistência
+### Rotinas em segundo plano (`@routine`)
 
-| Onde | O que guarda |
+| Rotina | Intervalo | O que faz |
+|---|---|---|
+| `check_channels` | 30s | vigia da conexão com o chat |
+| `flush_activity_routine` | 5s | grava no banco a atividade e as contagens acumuladas em memória |
+| `send_timers` | curto | mensagens automáticas dos streamers, com o canal ao vivo |
+| `routine_dbd` (cog extras) | 15 min | foto das estatísticas da Steam dos perfis de DBD, para o `%dbd hoje/semana` |
+
+## Fila de envio
+
+Não há fila externa (Redis, RabbitMQ): a fila é feita com o próprio `asyncio`, em `BrayBotinho.send_chat`.
+
+- **Um `asyncio.Lock` por canal:** as respostas de um canal saem uma de cada vez, na ordem em que chegaram; canais diferentes não esperam uns pelos outros.
+- **Intervalo mínimo** de 1,1s entre mensagens no mesmo canal (`BOT_SEND_INTERVAL`), para não bater no limite da Twitch onde o bot não é moderador.
+- **429 (limite de mensagens):** espera 2s e tenta de novo, uma vez.
+- **Mensagem idêntica em menos de 30s:** a Twitch recusa; o bot acrescenta um caractere invisível no final e reenvia.
+- **Gravações em lote:** a atividade do chat, as mensagens por pessoa, os usos de comandos e a contagem do `%fãs` ficam em dicionários na memória (`models/user.py` e `ext/usage.py`) e vão para o banco a cada 5s numa transação só. Se a gravação falhar, voltam para a memória e entram no lote seguinte; ao desligar, o bot grava o que sobrou.
+
+O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) se perde se o processo cair de repente. Com a escala atual, isso não pesa.
+
+## Banco de dados
+
+**SQLite**, um arquivo em `db/braybotinho.db` (fora do git), em `ext/database.py`.
+
+- **Configuração:** modo WAL (leitura não bloqueia escrita), `synchronous = NORMAL`, chaves estrangeiras ligadas.
+- **Acesso:** uma conexão compartilhada, protegida por um `threading.RLock`. As consultas rodam fora do loop com `asyncio.to_thread`, para não travar o chat. Escritas em grupo usam `db.transaction()` (`BEGIN IMMEDIATE`).
+- **Esquema:** 29 tabelas, versão 11 (`PRAGMA user_version`).
+
+| Tabelas | O que guardam |
 |---|---|
-| SQLite, `channels` + `channel_disabled_commands` | canais conectados, pausa e comandos desativados |
-| SQLite, `users` + `cookies`, `dungeons`, `pets`, `weddings`, `afk_status`, `reminders`, `user_settings`, `user_colors` | tudo do usuário: cookies, dungeon (classe/level/xp), pets, casamentos, AFK, lembretes, configurações |
-| SQLite, `scheduled_reminders` | lembretes com data marcada (antes no Redis) |
-| **Memória** (`ext/cache.py`) | estado temporário dos jogos e cooldowns |
+| `users`, `cookies`, `dungeons`, `pets`, `weddings`, `afk_status`, `reminders`, `scheduled_reminders`, `user_settings`, `user_colors`, `aura`, `hogwarts_houses`, `size_bonus` | tudo da pessoa: cookies, dungeon, pets, casamentos, AFK, lembretes, configurações, compras da loja |
+| `channels`, `channel_disabled_commands`, `channel_disabled_categories`, `channel_command_limits`, `custom_commands`, `timers` | canais, pausa, o que o streamer configurou no painel, Riot ID, Steam ID, servidor de Minecraft |
+| `ranking_participants`, `ranking_channel_participants`, `aura_channels` | quem entra em cada ranking, no geral e por canal |
+| `command_usage`, `chat_messages`, `fan_uses` | estatísticas por dia: usos de comandos por canal, mensagens por pessoa, comandos por pessoa (`%fãs`) |
+| `dbd_snapshots` | fotos das estatísticas da Steam no DBD, quando mudam |
+| `supports`, `pix_payments` | apoios por Pix (Mercado Pago) e os cookies de recompensa |
+| `suggestions` | `%bug` e `%sugestao`, que o dono vê no painel |
 
-Até a troca para SQLite, todos os dados do usuário ficavam num único item do DynamoDB, com listas aninhadas (backup em `legado/dynamodb-redis/`). Hoje cada parte tem sua tabela, mas `UserModel` mantém a mesma interface e `save()` grava tudo numa transação.
+- **Migrações:** sem ferramenta. Tabelas novas entram com `CREATE TABLE IF NOT EXISTS` toda vez que o bot liga; colunas novas entram pelo laço de `ALTER TABLE` em `_connect`, que confere `PRAGMA table_info`. Não há como desfazer uma mudança: o backup é a rede de segurança.
+- **Datas:** gravadas sem fuso por `to_db_datetime`, que não converte; quem chama passa sempre UTC.
+- **Backup:** `scripts/backup.py`, pela API de backup do SQLite (cópia consistente com o bot rodando), com envio opcional para a nuvem.
+- **Histórico:** até 2022 o usuário inteiro ficava num item do DynamoDB e os lembretes no Redis (backup em `legado/dynamodb-redis/`). Na retomada tudo foi para o SQLite, com uma tabela por assunto.
 
-## Comandos por cog
+## Servidor e publicação
 
-| Cog | Comandos | Depende de |
-|---|---|---|
-| `cookie` | cookie, cookies (cc), gift, sm (aposta), stock, top* | banco |
-| `dungeon` | ed, fed, level, rank* | banco + `data/dungeons.json`, `classes.json` |
-| `games` | forca (hm), maior palavra (lw), mais palavras (mw); "complete a letra" está comentado | Dicio (raspagem do site), Genius/Spotify (só no jogo comentado) |
-| `interact` | fight, hug, kiss, love/ship, pat, penis, slap, tuck | — |
-| `marry` | marry, divorce, marriages (ma) | banco |
-| `misc` | botinfo, bug, help, join, invite, ping, site, suggest, uptime | Discord webhook (bug, suggest, join) |
-| `pets` | pet, petbuy, petname, petpat, petsell, petlist | banco + `data/pets.json` |
-| `profile` | block, unblock; setbadge*, setcity*, setcolor* | banco |
-| `rand` | %, choice, coinflip, joke, jokenpo, 8ball, rcg, rng, sadcat, roll | `data/*.txt`, imgur |
-| `settings` | enable, disable, start, stop | banco |
-| `stalker` | accountage, avatar, color, followage, firstfollow*, isafk, lastseen, live | API Helix da Twitch |
-| `tools` | afk (+ variações), currency/dolar/euro/bitcoin…, math, remind, translate, weather; rafk* | CoinAPI, math.js, Google Translate (deep-translator), OpenWeather, Wit.ai, banco |
+- **VPS** com o bot (serviço `braybotinho`, usuário `bot`) e o **Caddy**, que serve o `site/` e encaminha as rotas do painel para o bot.
+- **Segredos** só no `.env` do servidor (chaves de APIs, Mercado Pago, IA), nunca no git.
+- **Publicar uma versão:** `git pull` no servidor, `scripts/site_data.py comandos` (lista de comandos do site) e `systemctl restart braybotinho`; depois conferir no log `channels=20/20`.
+- O bot nunca roda no PC e no servidor ao mesmo tempo: seriam duas respostas para cada comando.
 
-\* comandos que só levantam `NotImplementedError` (a resposta é "temporariamente desativado").
+## Limites e próximos passos
 
-## Serviços externos
-
-| Serviço | Arquivo | Situação provável hoje |
-|---|---|---|
-| Twitch (IRC + Helix) | via TwitchIO 2.4 | **precisa migrar**, ver abaixo |
-| OpenWeather (`/data/2.5/weather`) | services/weather.py | o endpoint 2.5 ainda funciona no plano gratuito; conferir |
-| CoinAPI | services/currency.py | o plano gratuito ficou limitado; dá para trocar por uma API gratuita (ex.: AwesomeAPI, que é brasileira) |
-| math.js | services/math.py | gratuito, sem chave |
-| The Color API | services/color.py | gratuito, sem chave |
-| Google Translate não oficial (deep-translator) | services/translator.py | funciona, mas pode quebrar sem aviso |
-| Wit.ai | services/wit_ai.py | interpreta "daqui a 2h" nos lembretes; dá para trocar por uma lib local (dateparser) |
-| Dicio (raspagem de HTML) | services/dicio.py | frágil: depende do layout do site |
-| Genius + Spotify | services/genius.py, spotify.py | só usados pelo jogo comentado |
-| Dashbot | services/dashbot.py | nem é chamado (só TODO); pode remover |
-| Bugsnag | services/bugsnag.py | opcional; dá para trocar por Sentry ou só logs |
-| Discord webhook | services/discord.py | recebe bugs, sugestões e avisos de join |
-
-## O que está desatualizado ou quebrado
-
-### Crítico (impede o bot de funcionar bem)
-
-1. **TwitchIO 2.4 → 3.x.** A versão 3 foi reescrita e tem outra API: EventSub em vez de IRC para ler o chat, e `send_message` pela API. Quase todo `bot.py`, `ext/commands.py` e o envio de `JOIN` cru (`_connection.send("JOIN #...")`) precisam ser adaptados.
-2. **Autenticação.** O README manda usar o twitchtokengenerator.com. O certo é registrar um app em dev.twitch.tv e fazer OAuth com os scopes `user:read:chat`, `user:write:chat` e `user:bot`, com renovação automática do token.
-3. **Follows.** A Twitch removeu o endpoint antigo de follows em 2023. Isso quebra:
-   - `followage` (`user.fetch_follow`). O endpoint novo, *Get Channel Followers*, exige que o bot seja moderador ou que o streamer autorize.
-   - `join`, que usa `fetch_followers()` para exigir 50 seguidores. Dá para trocar pelo campo `total` do endpoint novo, que é público.
-4. **Python 3.9** não recebe mais suporte (out/2025). Atualizar para 3.12 ou 3.13, inclusive no Dockerfile e no Makefile.
-
-### Importante
-
-5. **DynamoDB.** *(Resolvido: trocado por SQLite.)* O bot faz `scan` da tabela inteira na importação (`bot.py:24`) e guarda todos os dados do usuário num item só. Para um projeto pequeno, SQLite ou Postgres com um ORM (SQLAlchemy ou Tortoise) é mais simples e barato, e tira a dependência da AWS.
-6. **Dados antigos.** Não temos acesso ao banco original: os cookies, levels, pets e casamentos começam do zero.
-7. **Referências ao nome e aos links.** Aparecem em `__init__.py`, `misc.py` (webhook "Adicionou o bobotinho"), README, `.env.template` e nas URLs do site. Tudo isso precisa mudar quando você escolher o nome novo.
-
-### Bugs pequenos encontrados
-
-- `bot.py:84`: `ctx.message.content.replace(...)` não faz nada, porque o resultado é descartado.
-- `profile.py:32`: o texto de uso de `setcolor` foi copiado do `setcity`.
-- `bot.py:98–103`: o tratamento de `InvalidArgument` está duplicado entre `event_message` e `event_command_error`.
-
-## Caminho sugerido
-
-1. Fazer fork no GitHub, mantendo a licença AGPL-3.0 e o crédito ao autor original.
-2. Migrar para Python 3.12+ e TwitchIO 3, com OAuth próprio.
-3. ~~Trocar DynamoDB e Redis por SQLite ou Postgres (os lembretes podem ir para o próprio banco).~~ Feito: SQLite.
-4. Remover Dashbot, Genius e Spotify. Trocar Wit.ai e CoinAPI por alternativas gratuitas.
-5. Corrigir followage e join.
-6. Renomear o bot e atualizar textos e links.
-7. Atualizar os testes (`tests/`) e só então rodar.
+- **Um processo e um arquivo** dão conta de dezenas ou centenas de canais. Para vários processos (por exemplo, a Kick num processo próprio) seria preciso trocar o SQLite por Postgres e a fila em memória por uma fila de verdade.
+- **Kick:** em estudo. A ideia é uma camada que traduza as mensagens da Kick (webhooks) para o formato que os comandos já entendem, começando por um canal e pelos comandos que não dependem da Twitch.
+- **Ideias guardadas:** cargos de mods no painel, língua por canal.
