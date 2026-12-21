@@ -1,0 +1,45 @@
+{
+    "fontes": [
+        "reliable sources confirm that", "the upstairs neighbor swears that", "a little bird told me that",
+        "word in the Twitch hallways is that", "a leaked screenshot shows that", "the mailman saw everything and says that",
+        "according to a 3-minute Google investigation,", "an Uber driver mentioned that", "a former moderator revealed that",
+        "it landed in my DMs that", "somebody's grandma swears that", "today's horoscope gave away that",
+        "according to the FBI (Fresh Bits of Intrigue),", "the neighbor behind the curtain noticed that",
+        "the group chat won't stop talking about it:", "the streamer's dog barked in Morse code that",
+        "a source who prefers to stay anonymous (me) says that", "rumor has it that",
+        "the GPS recalculated the route just to say that", "a fortune teller drew a card and saw that",
+        "a leaked 2-second voice message suggests that", "the algorithm already knows that",
+        "the barista wrote it on the cup:", "a guy at the gym told me that", "breaking news:",
+        "the office newsletter reports that", "a pigeon that looked very serious said that", "I probably shouldn't say this, but"
+    ],
+    "fatos": [
+        "@{nome} claps when the microwave beeps", "@{nome} says \"you too\" when the waiter says enjoy your meal",
+        "@{nome} has 47 tabs open and is scared of all of them", "@{nome} rehearses arguments in the shower and still loses",
+        "@{nome} waves back at people who were waving at someone else", "@{nome} still blames lag in single-player games",
+        "@{nome} apologizes to furniture after bumping into it", "@{nome} pushes doors that say pull, every single time",
+        "@{nome} has a playlist just for washing the dishes", "@{nome} has been on the last slice of pizza for three days",
+        "@{nome} gave names to all the houseplants and only talks to one of them",
+        "@{nome} reads the terms and conditions for fun", "@{nome} is secretly three raccoons in a hoodie",
+        "@{nome} has a black belt in canceling plans", "@{nome} once got lost inside an elevator",
+        "@{nome} dances when nobody is watching, and also when everybody is",
+        "@{nome} keeps a drawer full of cables from 2009, just in case", "@{nome} lost a staring contest to a goldfish",
+        "@{nome} sets 12 alarms and sleeps through all of them", "@{nome} practices the acceptance speech for an award that doesn't exist",
+        "@{nome} thinks the moon is following the car", "@{nome} hides the good snacks behind the vegetables",
+        "@{nome} types \"lol\" with a completely straight face", "@{nome} was banned from a board game night for trying to buy the bank",
+        "@{nome} has never finished the tutorial of any game", "@{nome} saves every potion for the final boss and then forgets to use them",
+        "@{nome} talks to the GPS as if it were a friend", "@{nome} owns a cape and is waiting for the right moment",
+        "@{nome} googled how to boil water last week", "@{nome} is on first-name terms with the delivery driver",
+        "@{nome} puts the milk in before the cereal and sleeps just fine", "@{nome} laughs at the joke two hours later",
+        "@{nome} once fist-bumped an automatic door", "@{nome} has a secret handshake with the neighbor's cat",
+        "@{nome} says \"five more minutes\" and shows up the next day", "@{nome} screenshots recipes and orders takeout",
+        "@{nome} has been pretending to understand crypto since 2017", "@{nome} cried at a yogurt commercial",
+        "@{nome} plays with an inverted Y axis and refuses to talk about it", "@{nome} thought the mute button was on. It was not",
+        "@{nome} brought a spoon to a knife fight, and won", "@{nome} is the reason the shampoo has instructions"
+    ],
+    "finais": [
+        " 👀", ", but you didn't hear it from me 🤫", "... I'm shocked 😱", ". Do with that what you will 🍵",
+        ", and there's a video of it 📹", ". The family has been informed 📞", ", allegedly ⚖️", ". Science can't explain it 🔬",
+        ", and honestly? Respect 🫡", ". Sources: trust me 🤝", ", and that's just what we know so far 🕵️",
+        ". More at 11 📺", ", and it's not even the first time 😂", ". I said what I said 💅"
+    ]
+}

@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 11
+SCHEMA_VERSION = 12
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -372,6 +372,7 @@ class Database:
             ("channels", "valorant_id", "TEXT"),  # Riot ID do streamer para o %valorant (v0.48.0)
             ("channels", "valorant_smurf_id", "TEXT"),  # conta secundária, para o %valorantsmurf (v0.49.0)
             ("channels", "dbd_steam_id", "TEXT"),  # Steam ID do streamer para o %dbd (v0.50.0)
+            ("channels", "language", "TEXT NOT NULL DEFAULT 'pt'"),  # língua das respostas (v0.55.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")

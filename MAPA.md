@@ -30,6 +30,7 @@ tests/                pytest, com o banco em memória e a internet simulada (fix
 - **Tokens:** o token de usuário da conta do bot fica em `.tio.tokens.json` (nunca vai para o git) e é renovado sozinho. Permissões: `user:read:chat`, `user:write:chat`, `user:bot`, `moderator:read:followers` e `moderator:read:chatters`. Para mudar as permissões, a conta do bot autoriza de novo em `http://localhost:4343/oauth?scopes=...`, que no servidor só responde em localhost (acesso por túnel SSH).
 - **Envio:** tenta primeiro o token do app, que dá o selo de Chat Bot; se a Twitch recusar, usa o token de usuário do bot e só tenta o do app de novo naquele canal depois de 1 hora.
 - **Vigia do chat** (`check_channels`, a cada 30s): entra nos canais que faltam e, se a conexão morrer, recomeça do zero (depois de 1 minuto sem conexão, ou de 3 minutos com uma conexão aberta que ainda está refazendo as assinaturas).
+- **`ext/i18n.py`:** a língua das respostas, por canal (`channels.language`, `%idioma` ou painel). O texto em português no código é a chave: `tr("você rolou {total}", total=total)`; as traduções ficam em `data/en/textos.json`, e piadas, cookies e boatos têm arquivos próprios em `data/en/`. O `event_message` define a língua numa `ContextVar`, que vale para tudo o que roda por aquela mensagem. Comando que ainda não usa `tr` responde em português.
 - **`ext/twitchio_fix.py`:** corrige um defeito da TwitchIO na troca de conexão pedida pela Twitch, que fazia o bot abrir uma segunda conexão e responder tudo duas vezes (v0.50.1).
 
 ### Fluxo de uma mensagem
@@ -69,7 +70,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 
 - **Configuração:** modo WAL (leitura não bloqueia escrita), `synchronous = NORMAL`, chaves estrangeiras ligadas.
 - **Acesso:** uma conexão compartilhada, protegida por um `threading.RLock`. As consultas rodam fora do loop com `asyncio.to_thread`, para não travar o chat. Escritas em grupo usam `db.transaction()` (`BEGIN IMMEDIATE`).
-- **Esquema:** 29 tabelas, versão 11 (`PRAGMA user_version`).
+- **Esquema:** 29 tabelas, versão 12 (`PRAGMA user_version`).
 
 | Tabelas | O que guardam |
 |---|---|
@@ -97,4 +98,4 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 
 - **Um processo e um arquivo** dão conta de dezenas ou centenas de canais. Para vários processos (por exemplo, a Kick num processo próprio) seria preciso trocar o SQLite por Postgres e a fila em memória por uma fila de verdade.
 - **Kick (fase 1, em teste):** `braybotinho/kick/` recebe os webhooks do chat em `/kick/webhook` (rota do servidor do painel), confere a assinatura, e chama os comandos liberados (`PHASE_ONE_COMMANDS`) com um contexto que imita o da TwitchIO. As respostas saem pela API de chat da Kick, uma de cada vez por canal. Quem usa pela Kick fica no banco como `kick:<id>`. Próximas fases: liberar mais comandos, `%join` pela Kick, canais da Kick no painel.
-- **Ideias guardadas:** cargos de mods no painel, língua por canal.
+- **Ideias guardadas:** cargos de mods no painel.

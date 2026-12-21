@@ -112,6 +112,7 @@ function mostrar_canal() {
   categorias_desligadas = new Set(c.categorias.filter((k) => !k.ativa).map((k) => k.id));
   limites = c.limites;
   usos = c.usos_hoje;
+  mostrar_idioma(c.idioma);
   mostrar_jogos(c.jogos_todos);
   $("#mc-servidor").value = c.minecraft.replace(/ bedrock$/, "");
   $("#mc-bedrock").checked = c.minecraft.endsWith(" bedrock");
@@ -153,7 +154,20 @@ $("#adicionar").addEventListener("click", async () => {
   }
 });
 
-// ---------- jogos e Minecraft ----------
+// ---------- língua, jogos e Minecraft ----------
+function mostrar_idioma(idioma) {
+  for (const b of document.querySelectorAll("[data-idioma]")) b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma));
+}
+for (const b of document.querySelectorAll("[data-idioma]")) {
+  b.addEventListener("click", async () => {
+    try {
+      mostrar_idioma((await enviar("/painel/api/idioma", { idioma: b.dataset.idioma })).idioma);
+      erro("");
+    } catch {
+      erro("Não consegui mudar a língua agora. Tente de novo.");
+    }
+  });
+}
 function mostrar_jogos(todos) {
   for (const b of document.querySelectorAll("[data-jogos]")) b.setAttribute("aria-pressed", String((b.dataset.jogos === "todos") === todos));
 }

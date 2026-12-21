@@ -3,8 +3,49 @@ import re
 
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
+from braybotinho.ext.i18n import current_language, data_file, tr
 from braybotinho.services.cataas import Cataas
 from braybotinho.utils.rand import random_choice, random_line_from_txt, random_number
+
+
+# %jokenpo: o que a pessoa pode digitar -> a jogada
+JOKENPO = {
+    "✊": "pedra", "✋": "papel", "✌️": "tesoura", "✌": "tesoura",
+    "pedra": "pedra", "papel": "papel", "tesoura": "tesoura",
+    "rock": "pedra", "paper": "papel", "scissors": "tesoura",
+}
+
+PREDICTIONS = [
+    "ao meu ver, sim",
+    "com certeza",
+    "com certeza não",
+    "concentre-se e pergunte novamente",
+    "decididamente sim",
+    "definitivamente sim",
+    "dificilmente",
+    "é complicado...",
+    "é melhor você não saber",
+    "fontes dizem que não",
+    "impossível isso acontecer",
+    "impossível prever isso",
+    "jamais",
+    "muito duvidoso",
+    "nunca",
+    "não",
+    "não conte com isso",
+    "não é possível prever isso",
+    "pergunta nebulosa, tente novamente",
+    "pergunte novamente mais tarde...",
+    "pode apostar que sim",
+    "possivelmente",
+    "provavelmente...",
+    "sem dúvidas",
+    "sim",
+    "sinais apontam que sim",
+    "talvez",
+    "você ainda tem dúvidas?",
+    "você não acreditaria...",
+]
 
 
 class Rand(Cog):
@@ -38,12 +79,13 @@ class Rand(Cog):
     async def choice(self, ctx: Context, *, content: str) -> None:
         content = content.rstrip("?")
         # vírgulas e "ou" podem vir juntos ("pizza, sushi ou lasanha"); sem nenhum dos dois, separa por espaço
-        options = [o.strip() for o in re.split(r",|;|\s+ou\s+", content, flags=re.I)]
+        separators = r",|;|\s+or\s+" if current_language() == "en" else r",|;|\s+ou\s+"
+        options = [o.strip() for o in re.split(separators, content, flags=re.I)]
         options = [o for o in options if o]
         if len(options) < 2:
             options = content.split()
         option = random_choice(options)
-        return await ctx.reply(f"eu escolhi: {option}")
+        return await ctx.reply(tr("eu escolhi: {option}", option=option))
 
     @helper("receba um killer aleatório do Dead by Daylight")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -52,7 +94,7 @@ class Rand(Cog):
         # lista em braybotinho/data/killers.txt ("título|nome"), atualizada até The Terrifier (patch 10.3, nov/2026)
         title, _, name = random_line_from_txt("braybotinho//data//killers.txt").partition("|")
         killer = f"{title} ({name})" if name else title
-        return await ctx.reply(f"seu killer é {killer} 🔪")
+        return await ctx.reply(tr("seu killer é {killer} 🔪", killer=killer))
 
     @helper("jogue uma moeda e veja se deu cara ou coroa")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -60,87 +102,49 @@ class Rand(Cog):
     async def coin(self, ctx: Context) -> None:
         percentage = random_number(max=6000)  # Murray & Teare (1993)
         if percentage > 3000:
-            return await ctx.reply("você jogou uma moeda e ela caiu em cara")
+            return await ctx.reply(tr("você jogou uma moeda e ela caiu em cara"))
         if percentage < 3000:
-            return await ctx.reply("você jogou uma moeda e ela caiu em coroa")
-        return await ctx.reply("você jogou uma moeda e ela caiu no meio, em pé! PogChamp PogChamp")
+            return await ctx.reply(tr("você jogou uma moeda e ela caiu em coroa"))
+        return await ctx.reply(tr("você jogou uma moeda e ela caiu no meio, em pé! PogChamp PogChamp"))
 
     @helper("receba uma piada ou trocadilho")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["joke", "piada", "piadas", "4head", "hahaa"])
     async def randomjoke(self, ctx: Context) -> None:
-        joke = random_line_from_txt("braybotinho//data//jokes.txt")
+        joke = random_line_from_txt(data_file("jokes.txt"))
         return await ctx.reply(f"{joke} 4Head")
 
     @helper("tente vencer no pedra, papel e tesoura")
     @usage("para usar: %jokenpo <pedra|papel|tesoura>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
-    @command(aliases=["jokempo"])
+    @command(aliases=["jokempo", "rps"])
     async def jokenpo(self, ctx: Context, choice: str) -> None:
-        choice = (
-            choice
-            .replace("✊", "pedra")
-            .replace("✋", "papel")
-            .replace("✌️", "tesoura")
-            .replace("✌", "tesoura")
-        )
-        choice = choice.strip().lower()
+        choice = JOKENPO.get(choice.strip().lower(), "")
         beats = {"papel": "pedra", "pedra": "tesoura", "tesoura": "papel"}  # quem vence -> quem perde
         if choice not in beats:
-            return await ctx.reply(ctx.command.usage)
+            return await ctx.reply(tr(self.jokenpo.usage))
         # O original comparava tupla com lista e nunca respondia vitória/derrota (só o empate)
         option = list(beats)[random_number(min=0, max=2)]
         if choice == option:
-            return await ctx.reply(f"eu também escolhi {option}, nós empatamos...")
+            return await ctx.reply(tr("eu também escolhi {option}, nós empatamos...", option=tr(option)))
         if beats[choice] == option:
-            return await ctx.reply(f"eu escolhi {option}, você deu sorte dessa vez")
-        return await ctx.reply(f"eu escolhi {option} e consegui te vencer facilmente")
+            return await ctx.reply(tr("eu escolhi {option}, você deu sorte dessa vez", option=tr(option)))
+        return await ctx.reply(tr("eu escolhi {option} e consegui te vencer facilmente", option=tr(option)))
 
     @helper("tenha sua pergunta respondida por uma previsão")
     @usage("para usar: %8ball <pergunta>")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["8ball", "bola8"])
     async def magicball(self, ctx: Context) -> None:
-        predictions = [
-            "ao meu ver, sim",
-            "com certeza",
-            "com certeza não",
-            "concentre-se e pergunte novamente",
-            "decididamente sim",
-            "definitivamente sim",
-            "dificilmente",
-            "é complicado...",
-            "é melhor você não saber",
-            "fontes dizem que não",
-            "impossível isso acontecer",
-            "impossível prever isso",
-            "jamais",
-            "muito duvidoso",
-            "nunca",
-            "não",
-            "não conte com isso",
-            "não é possível prever isso",
-            "pergunta nebulosa, tente novamente",
-            "pergunte novamente mais tarde...",
-            "pode apostar que sim",
-            "possivelmente",
-            "provavelmente...",
-            "sem dúvidas",
-            "sim",
-            "sinais apontam que sim",
-            "talvez",
-            "você ainda tem dúvidas?",
-            "você não acreditaria...",
-        ]
-        prediction = random_choice(predictions)
-        return await ctx.reply(f"{prediction} 🎱")
+        prediction = random_choice(PREDICTIONS)
+        return await ctx.reply(f"{tr(prediction)} 🎱")
 
     @helper("gere uma cor hexadecimal aleatória")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command(aliases=["rcg"])
     async def randomcolor(self, ctx: Context) -> None:
         color = random_number(max=0xFFFFFF)
-        return await ctx.reply(f"aqui está uma cor aleatória: #{color:06X}")
+        return await ctx.reply(tr("aqui está uma cor aleatória: #{color:06X}", color=color))
 
     @helper("gere um número aleatório dentre o intervalo fornecido")
     @usage("para usar: %rng <valor_minimo> <valor_maximo>, ex: %rng 1 50")
@@ -154,7 +158,7 @@ class Rand(Cog):
         if min > max:
             min, max = max, min
         number = random_number(min=min, max=max)
-        return await ctx.reply(f"aqui está um número entre {min} e {max}: {number}")
+        return await ctx.reply(tr("aqui está um número entre {min} e {max}: {number}", min=min, max=max, number=number))
 
     @helper("receba uma foto aleatória de um gatinho triste")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -182,27 +186,27 @@ class Rand(Cog):
         amount = int(dices[0]) if dices[0] else None
         sides = int(dices[1]) if dices[1] else None
         if not amount:
-            return await ctx.reply("especifique a quantidade de dados, <quantidade>d<lados> (ex: 1d20)")
+            return await ctx.reply(tr("especifique a quantidade de dados, <quantidade>d<lados> (ex: 1d20)"))
         if not sides:
-            return await ctx.reply("especifique a quantidade de lados do dado, <quantidade>d<lados> (ex: 1d20)")
+            return await ctx.reply(tr("especifique a quantidade de lados do dado, <quantidade>d<lados> (ex: 1d20)"))
         if amount > 12:
-            return await ctx.reply("eu não tenho tantos dados")
+            return await ctx.reply(tr("eu não tenho tantos dados"))
         if amount == 0:
-            return await ctx.reply("eu não consigo rolar sem dados")
+            return await ctx.reply(tr("eu não consigo rolar sem dados"))
         if amount < 0:
-            return await ctx.reply("não tente tirar meus dados de mim")
+            return await ctx.reply(tr("não tente tirar meus dados de mim"))
         if sides > 9999:
-            return await ctx.reply("meus dados não tem tantos lados")
+            return await ctx.reply(tr("meus dados não tem tantos lados"))
         if sides == 1:
-            return await ctx.reply(f"um dado de {sides} lado? Esse é um exercício topológico interessante...")
+            return await ctx.reply(tr("um dado de {sides} lado? Esse é um exercício topológico interessante...", sides=sides))
         if sides <= 0:
-            return await ctx.reply(f"um dado de {sides} lados? Esse é um exercício topológico interessante...")
+            return await ctx.reply(tr("um dado de {sides} lados? Esse é um exercício topológico interessante...", sides=sides))
         rolls = [random_number(min=1, max=round(sides)) for i in range(round(amount))]
         each = ", ".join([str(roll) for roll in rolls])
         total = sum(rolls)
         if len(rolls) > 1:
-            return await ctx.reply(f"você rolou {each} totalizando {total} 🎲")
-        return await ctx.reply(f"você rolou {total} 🎲")
+            return await ctx.reply(tr("você rolou {each} totalizando {total} 🎲", each=each, total=total))
+        return await ctx.reply(tr("você rolou {total} 🎲", total=total))
 
 
 async def setup(bot: BrayBotinho) -> None:

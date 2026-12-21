@@ -29,6 +29,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.55.0 (21/12/2026): o bot também fala inglês (fase 1)
+
+- **Língua por canal:** `%idioma en` (ou `%language en`), só para o streamer e os moderadores, ou o botão "Língua do bot no seu canal" no painel. O padrão continua sendo o português, e nada muda para quem já usa o bot.
+- **48 comandos em inglês:** os aleatórios (`%coin`, `%choice`, `%roll`, `%rps`, `%8ball`...), os de cookie, os de administração, a maior parte dos de informação e as interações (`%hug`, `%love`, `%fight`, `%tinder`, `%rumor`...), com a ajuda do `%help` e as mensagens de erro. Os outros ainda respondem em português.
+- **Conteúdo próprio em inglês:** piadas, frases da sorte e fofocas escritas para o inglês, porque trocadilho não se traduz.
+- **Atalhos novos:** `%rps`, `%gossip`, `%language` e `%lang`. O `%fight` aceita "yes" e "no", e o `%jokenpo` aceita "rock", "paper" e "scissors".
+- **Para quem mexe no código:** os textos passam pelo `tr("...")` (`braybotinho/ext/i18n.py`), com as traduções em `braybotinho/data/<língua>/textos.json`. Um teste falha se algum texto ficar sem tradução.
+
 ### v0.54.1 (20/12/2026): respostas na Kick
 
 - **Correção:** o bot mandava as respostas da Kick como "bot", e nesse modo a Kick ignora o canal e tenta postar no canal da própria conta do bot (dava "404 Not found"). Agora as respostas vão como a conta do bot, no canal de onde veio o comando.

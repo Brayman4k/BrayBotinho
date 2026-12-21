@@ -28,6 +28,7 @@ from braybotinho.ext.exceptions import (
 )
 from braybotinho.ext import twitchio_fix
 from braybotinho.ext.database import db
+from braybotinho.ext.i18n import set_language, tr
 from braybotinho.ext.usage import usage
 from braybotinho.models.channel import ChannelModel
 from braybotinho.models.custom_command import MAX_PER_CHANNEL, MAX_RESPONSE, CustomCommand, custom_commands, render, valid_name
@@ -284,7 +285,7 @@ class BrayBotinho(Bot):
             today = usage.today()
             if self._daily_warned.get(key) != today:
                 self._daily_warned[key] = today
-                await ctx.reply(f"o {ctx.prefix}{command} já foi usado {daily_max} vezes hoje neste canal, que é o limite do dia. Volta amanhã!")
+                await ctx.reply(tr("o {prefix}{command} já foi usado {daily_max} vezes hoje neste canal, que é o limite do dia. Volta amanhã!", prefix=ctx.prefix, command=command, daily_max=daily_max))
             return False
         cooldown = limit.get("cooldown", 0)
         if cooldown:
@@ -293,7 +294,7 @@ class BrayBotinho(Bot):
             if remaining > 0:
                 if self._cooldown_warned.get(key, 0.0) <= now:
                     self._cooldown_warned[key] = now + remaining
-                    await ctx.reply(f"o {ctx.prefix}{command} pode ser usado de novo neste canal daqui a {remaining:.0f}s")
+                    await ctx.reply(tr("o {prefix}{command} pode ser usado de novo neste canal daqui a {remaining:.0f}s", prefix=ctx.prefix, command=command, remaining=remaining))
                 return False
         return True
 
@@ -315,20 +316,20 @@ class BrayBotinho(Bot):
     def custom_command_problem(self, channel_id: str, name: str, response: str, *, new: bool) -> Optional[str]:
         """O que impede salvar o comando personalizado (None se estiver tudo certo)."""
         if not valid_name(name):
-            return "o nome pode ter só letras sem acento, números e _ (até 25)"
+            return tr("o nome pode ter só letras sem acento, números e _ (até 25)")
         if self.get_command(name):
-            return f"já existe um comando do bot chamado {config.prefix}{name}"
+            return tr("já existe um comando do bot chamado {prefix}{name}", prefix=config.prefix, name=name)
         if not response.strip():
-            return "falta a resposta do comando"
+            return tr("falta a resposta do comando")
         if len(response) > MAX_RESPONSE:
-            return f"a resposta pode ter até {MAX_RESPONSE} caracteres"
+            return tr("a resposta pode ter até {maximo} caracteres", maximo=MAX_RESPONSE)
         existing = custom_commands.get(channel_id, name)
         if new and existing:
-            return f"o {config.prefix}{name} já existe, use {config.prefix}editcmd para mudar"
+            return tr("o {prefix}{name} já existe, use {prefix}editcmd para mudar", prefix=config.prefix, name=name)
         if not new and not existing:
-            return f"o {config.prefix}{name} não existe, use {config.prefix}addcmd para criar"
+            return tr("o {prefix}{name} não existe, use {prefix}addcmd para criar", prefix=config.prefix, name=name)
         if new and len(custom_commands.all(channel_id)) >= MAX_PER_CHANNEL:
-            return f"o canal já tem {MAX_PER_CHANNEL} comandos personalizados, o máximo"
+            return tr("o canal já tem {maximo} comandos personalizados, o máximo", maximo=MAX_PER_CHANNEL)
         return None
 
     async def run_custom_command(self, ctx: Context) -> bool:
@@ -522,6 +523,11 @@ class BrayBotinho(Bot):
             self._seen_messages.popitem(last=False)
         return False
 
+    def use_channel_language(self, name: str) -> None:
+        """As respostas a partir daqui (nesta tarefa) saem na língua escolhida pelo canal."""
+        channel = self.channels.get(name)
+        set_language(channel.language if channel else None)
+
     async def event_message(self, payload: twitchio.ChatMessage) -> None:
         if payload.chatter.id == self.bot_id:
             return None
@@ -530,6 +536,7 @@ class BrayBotinho(Bot):
         if self.already_seen(payload.id):
             return None
         message = Message(payload)
+        self.use_channel_language(payload.broadcaster.name)
         self.remember_chatter(payload)
         broadcaster_id = str(payload.broadcaster.id)
         self._chat_lines[broadcaster_id] = self._chat_lines.get(broadcaster_id, 0) + 1
@@ -567,6 +574,7 @@ class BrayBotinho(Bot):
 
     async def event_command_error(self, payload: CommandErrorPayload) -> None:
         ctx: Context = payload.context
+        self.use_channel_language(ctx.channel.name)
         error = payload.exception
         if isinstance(error, CommandInvokeError) and error.original is not None:
             error = error.original
@@ -579,17 +587,17 @@ class BrayBotinho(Bot):
             # Mensagem barrada pela Twitch (AutoMod, duplicada, canal em modo restrito): avisar também seria barrado.
             return logger.warning(f"mensagem recusada pela Twitch ({error.code}): {dict(ctx)}")
         if isinstance(error, CommandOnCooldown):
-            return await ctx.reply(f"aguarde {error.remaining:.1f}s para usar o comando de novo")
+            return await ctx.reply(tr("aguarde {remaining:.1f}s para usar o comando de novo", remaining=error.remaining))
         if isinstance(error, CheckFailure):
             return None
         if isinstance(error, NotImplementedError):
-            return await ctx.reply("esse comando está temporariamente desativado")
+            return await ctx.reply(tr("esse comando está temporariamente desativado"))
         if isinstance(error, InvalidArgument):
             if ctx.command and getattr(ctx.command, "usage", None):
-                return await ctx.reply(ctx.command.usage)
-            return await ctx.reply("ocorreu um erro inesperado")
+                return await ctx.reply(tr(ctx.command.usage))
+            return await ctx.reply(tr("ocorreu um erro inesperado"))
         logger.error(error, extra={"ctx": dict(ctx)}, exc_info=error)
-        return await ctx.reply(f"ocorreu um erro inesperado, por favor, reporte o erro usando o comando {ctx.prefix}bug")
+        return await ctx.reply(tr("ocorreu um erro inesperado, por favor, reporte o erro usando o comando {prefix}bug", prefix=ctx.prefix))
 
     @routine(delta=timedelta(seconds=ACTIVITY_FLUSH_SECONDS), wait_first=True)
     async def flush_activity_routine(self) -> None:

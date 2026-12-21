@@ -6,6 +6,7 @@ from braybotinho import config, logger
 from braybotinho.bot import MIN_FOLLOWERS, BrayBotinho
 from braybotinho.cogs.interact import with_badge
 from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, examples, helper, usage
+from braybotinho.ext.i18n import language, ordinal, tr
 from braybotinho.ext.usage import CommandUsage, fan_rank, top_fans
 from braybotinho.models.user import UserModel
 from braybotinho.ext.pyramid import Pyramid
@@ -35,7 +36,7 @@ class Misc(Cog):
         pyramid.update(ctx.author.name, ctx.message.content)
         self.pyramids[ctx.channel.name] = pyramid
         if pyramid and len(pyramid) >= 3:
-            await ctx.reply(f"@{pyramid.user} fez uma pirâmide de {len(pyramid)} {pyramid.word}")
+            await ctx.reply(tr("@{user} fez uma pirâmide de {tamanho} {word}", user=pyramid.user, tamanho=len(pyramid), word=pyramid.word))
             return True
         return False
 
@@ -46,8 +47,7 @@ class Misc(Cog):
         channels = len(self.bot.joined)
         commands = len({command.name for command in self.bot.commands.values()})  # sem contar os atalhos
         return await ctx.reply(
-            f"estou conectado em {channels} {'canal' if channels == 1 else 'canais'}, "
-            f"com {commands} comandos, feito por @{config.dev} com TwitchIO"
+            tr("estou conectado em {channels} {canais}, com {commands} comandos, feito por @{dev} com TwitchIO", channels=channels, canais=tr("canal") if channels == 1 else tr("canais"), commands=commands, dev=config.dev)
         )
 
     @helper("veja quem mais usa o BrayBotinho: os comandos que cada pessoa usou, somando todos os canais")
@@ -62,35 +62,34 @@ class Misc(Cog):
     @command(aliases=["fãs", "fans", "topfãs", "topfas", "rankfãs", "rankfas"])
     async def fas(self, ctx: Context, *, args: str = "") -> None:
         words = [word.lower() for word in args.split()]
-        here = "canal" in words or "aqui" in words
-        week = "semana" in words or "semanal" in words
-        names = [word.lstrip("@") for word in words if word not in ("canal", "aqui", "semana", "semanal")]
+        here = any(word in words for word in ("canal", "aqui", "channel", "here"))
+        week = any(word in words for word in ("semana", "semanal", "week", "weekly"))
+        names = [word.lstrip("@") for word in words if word not in ("canal", "aqui", "semana", "semanal", "channel", "here", "week", "weekly")]
         channel = self.bot.channels.get(ctx.channel.name)
         channel_id = str(channel.id) if here and channel else None
         since = None
         if week:
             since = (date.fromisoformat(CommandUsage.today()) - timedelta(days=6)).isoformat()
         exclude = (str(config.bot_id), str(config.dev_id or ""))
-        where = (" neste canal" if channel_id else "") + (" nos últimos 7 dias" if week else "")
+        where = (tr(" neste canal") if channel_id else "") + (tr(" nos últimos 7 dias") if week else "")
         if names:
             name = names[0]
             found = await asyncio.to_thread(fan_rank, name, channel_id, since, exclude)
             if not found:
-                return await ctx.reply(f"{name} ainda não usou nenhum comando do bot{where}")
+                return await ctx.reply(tr("{name} ainda não usou nenhum comando do bot{where}", name=name, where=where))
             position, total, people = found
             return await ctx.reply(
-                f"{name} está em {position}º entre {people} fãs do BrayBotinho{where}, "
-                f"com {total} {'comando usado' if total == 1 else 'comandos usados'}"
+                tr("{name} está em {position} entre {people} fãs do BrayBotinho{where}, com {total} {comandos}", name=name, position=ordinal(position), people=people, where=where, total=total, comandos=tr("comando usado") if total == 1 else tr("comandos usados"))
             )
         top = await asyncio.to_thread(top_fans, channel_id, since, exclude)
         if not top:
-            return await ctx.reply(f"ninguém usou comandos do bot{where} ainda")
+            return await ctx.reply(tr("ninguém usou comandos do bot{where} ainda", where=where))
         # sem "@" para não notificar todo mundo do ranking
         badges = await asyncio.to_thread(UserModel.badges, [name for name, _ in top])
         entries = " | ".join(
-            f"{i}º {with_badge(name, badges)} ({total})" for i, (name, total) in enumerate(top, start=1)
+            f"{ordinal(i)} {with_badge(name, badges)} ({total})" for i, (name, total) in enumerate(top, start=1)
         )
-        return await ctx.reply(f"fãs do BrayBotinho{where} (comandos usados): {entries} 🤖")
+        return await ctx.reply(tr("fãs do BrayBotinho{where} (comandos usados): {entries} 🤖", where=where, entries=entries))
 
     @helper("reporte um bug que está ocorrendo no Bot")
     @usage("para usar: %bug <mensagem>")
@@ -98,10 +97,10 @@ class Misc(Cog):
     @command()
     async def bug(self, ctx: Context, *, content: str = "") -> None:
         if not content.strip():
-            return await ctx.reply(f"para usar: {ctx.prefix}bug <o que aconteceu>")
+            return await ctx.reply(tr("para usar: {prefix}bug <o que aconteceu>", prefix=ctx.prefix))
         if await self.save_feedback(ctx, "bug", content):
-            return await ctx.reply("seu bug foi reportado 🐛")
-        return await ctx.reply("houve um erro pra registrar seu bug, tente mais tarde")
+            return await ctx.reply(tr("seu bug foi reportado 🐛"))
+        return await ctx.reply(tr("houve um erro pra registrar seu bug, tente mais tarde"))
 
     async def save_feedback(self, ctx: Context, kind: str, content: str) -> bool:
         """Guarda a sugestão ou o bug no banco (o dono vê no painel) e avisa no Discord, se houver webhook."""
@@ -132,23 +131,22 @@ class Misc(Cog):
         category = categories.get(content.lower()) if content and not typed_prefix else None
         if category:
             names = sorted({cmd.name for cmd in self.bot.commands.values() if cmd.component is category})
-            return await ctx.reply(f"{self._category_title(category)}: " + " ".join(f"{ctx.prefix}{name}" for name in names))
+            return await ctx.reply(f"{tr(self._category_title(category))}: " + " ".join(f"{ctx.prefix}{name}" for name in names))
         command = self.bot.get_command(content) if content else None
         if command:
             aliases = ", ".join([f"{ctx.prefix}{alias}" for alias in command.aliases]) if command.aliases else ""
-            reply = f"{ctx.prefix}{command.name}" + (f" ({aliases})" if aliases else "") + f": {command.description}"
+            reply = f"{ctx.prefix}{command.name}" + (f" ({aliases})" if aliases else "") + f": {tr(command.description)}"
             examples = getattr(command, "examples", ())
             if examples:
-                reply += " | ex: " + ", ".join(ex for ex, _ in examples[:2])
+                reply += " | ex: " + ", ".join(tr(ex) for ex, _ in examples[:2])
                 if config.site_url:
-                    reply += f" | mais exemplos: {config.site_url.rstrip('/')}/comandos#cmd-{command.name}"
+                    reply += tr(" | mais exemplos: {link}", link=f"{config.site_url.rstrip('/')}/comandos#cmd-{command.name}")
             return await ctx.reply(reply)
         if config.doc_url:
-            return await ctx.reply(f"veja todos os comandos: {config.doc_url}")
-        titles = ", ".join(sorted({self._category_title(c).lower() for c in categories.values()}))
+            return await ctx.reply(tr("veja todos os comandos: {doc_url}", doc_url=config.doc_url))
+        titles = ", ".join(sorted({tr(self._category_title(c)).lower() for c in categories.values()}))
         return await ctx.reply(
-            f"categorias: {titles}. Use {ctx.prefix}help <categoria> para ver os comandos "
-            f"ou {ctx.prefix}help <comando> para saber o que ele faz"
+            tr("categorias: {titles}. Use {prefix}help <categoria> para ver os comandos ou {prefix}help <comando> para saber o que ele faz", titles=titles, prefix=ctx.prefix)
         )
 
     @staticmethod
@@ -167,7 +165,9 @@ class Misc(Cog):
             title = self._category_title(component)
             if title.startswith("_"):  # comandos do dono não aparecem na ajuda
                 continue
-            for key in (title.lower(), plain(title), type(component).__name__.lower()):
+            with language("en"):
+                english = tr(title).lower()
+            for key in (title.lower(), plain(title), type(component).__name__.lower(), english):
                 categories[key] = component
         return categories
 
@@ -177,23 +177,23 @@ class Misc(Cog):
         if ctx.author.name == config.dev and name:
             twitch_user = await self.bot.fetch_user(name.lstrip("@").rstrip(",").lower())
             if not twitch_user:
-                return await ctx.reply(f"@{name} é um usuário inválido")
+                return await ctx.reply(tr("@{name} é um usuário inválido", name=name))
         else:
             twitch_user = await ctx.author.user()
             # A Twitch removeu a lista pública de seguidores em 2023; o total continua público
             if await self.bot.follower_total(twitch_user.id) < MIN_FOLLOWERS:
-                return await ctx.reply(f"infelizmente, só posso me conectar em canais com mais de {MIN_FOLLOWERS} seguidores")
+                return await ctx.reply(tr("infelizmente, só posso me conectar em canais com mais de {MIN_FOLLOWERS} seguidores", MIN_FOLLOWERS=MIN_FOLLOWERS))
         if twitch_user.name in self.bot.joined:
             if ctx.author.name == config.dev:
-                return await ctx.reply(f"eu já estou conectado no chat de @{twitch_user.name}")
-            return await ctx.reply("eu já estou conectado no seu chat")
+                return await ctx.reply(tr("eu já estou conectado no chat de @{name}", name=twitch_user.name))
+            return await ctx.reply(tr("eu já estou conectado no seu chat"))
         if not await self.bot.add_channel(twitch_user.id, twitch_user.name):
-            return await ctx.reply("não consegui entrar no chat, tente de novo mais tarde")
+            return await ctx.reply(tr("não consegui entrar no chat, tente de novo mais tarde"))
         await self.discord.webhook(name=twitch_user.name, content="Adicionou o BrayBotinho", avatar=str(twitch_user.profile_image))
         if ctx.author.name == config.dev:
-            return await ctx.reply(f"me conectei ao chat de @{twitch_user.name}")
+            return await ctx.reply(tr("me conectei ao chat de @{name}", name=twitch_user.name))
         return await ctx.reply(
-            f"me conectei ao seu chat! Para o {ctx.prefix}followage funcionar, me dê moderador: /mod {self.bot.nick}"
+            tr("me conectei ao seu chat! Para o {prefix}followage funcionar, me dê moderador: /mod {bot}", prefix=ctx.prefix, bot=self.bot.nick)
         )
 
     @helper("saiba como apoiar o projeto do bot com uma doação")
@@ -201,23 +201,23 @@ class Misc(Cog):
     @command(aliases=["apoio", "pix", "doar", "doacao", "doação", "donate", "contribuir", "apoie"])
     async def apoiar(self, ctx: Context) -> None:
         if not (config.support_pix or config.support_url):
-            return await ctx.reply("ainda não há uma forma de apoiar o projeto, mas obrigado pela intenção! 💜")
+            return await ctx.reply(tr("ainda não há uma forma de apoiar o projeto, mas obrigado pela intenção! 💜"))
         ways = []
         if config.support_pix:
             ways.append(f"Pix: {config.support_pix}")
         if config.support_url:
             ways.append(config.support_url)
         return await ctx.reply(
-            f"💜 o {self.bot.nick} é gratuito e independente. Se quiser ajudar a mantê-lo no ar: "
+            tr("💜 o {bot} é gratuito e independente. Se quiser ajudar a mantê-lo no ar: ", bot=self.bot.nick)
             + " | ".join(ways)
-            + " (é opcional, e os comandos continuam iguais para todo mundo)"
+            + tr(" (é opcional, e os comandos continuam iguais para todo mundo)")
         )
 
     @helper("receba o link para adicionar o bot no seu chat")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def invite(self, ctx: Context) -> None:
-        return await ctx.reply(f"basta enviar: {ctx.prefix}join")
+        return await ctx.reply(tr("basta enviar: {prefix}join", prefix=ctx.prefix))
 
     @helper("verifique se o bot está online")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
@@ -235,15 +235,15 @@ class Misc(Cog):
         if name in self.bot.channels:
             self.bot.channels[name].start()
         elif ctx.author.name == config.dev:
-            return await ctx.reply(f"eu não estou conectado ao chat de @{name}, {ctx.prefix}join")
+            return await ctx.reply(tr("eu não estou conectado ao chat de @{name}, {prefix}join", name=name, prefix=ctx.prefix))
         else:
-            return await ctx.reply(f"eu não estou conectado ao seu chat, use {ctx.prefix}join")
+            return await ctx.reply(tr("eu não estou conectado ao seu chat, use {prefix}join", prefix=ctx.prefix))
         await self.bot.part_channel(name)
         if not await self.bot.join_channel(self.bot.channels[name]):
-            return await ctx.reply("não consegui me reconectar, tente de novo mais tarde")
+            return await ctx.reply(tr("não consegui me reconectar, tente de novo mais tarde"))
         if ctx.author.name == config.dev:
-            return await ctx.reply(f"me reconectei ao chat de @{name}")
-        return await ctx.reply("me reconectei ao seu chat!")
+            return await ctx.reply(tr("me reconectei ao chat de @{name}", name=name))
+        return await ctx.reply(tr("me reconectei ao seu chat!"))
 
     @helper("me remova do seu chat (só o dono do canal)")
     @cooldown(rate=1, per=10, bucket=Bucket.member)
@@ -258,12 +258,12 @@ class Misc(Cog):
         channel = self.bot.channels.get(name)
         if not channel:
             if ctx.author.name == config.dev and name != ctx.author.name:
-                return await ctx.reply(f"eu não estou no chat de @{name}")
-            return await ctx.reply("eu não estou no seu chat")
+                return await ctx.reply(tr("eu não estou no chat de @{name}", name=name))
+            return await ctx.reply(tr("eu não estou no seu chat"))
         if name == ctx.channel.name:
-            await ctx.reply("tchau! saí do seu chat 👋")
+            await ctx.reply(tr("tchau! saí do seu chat 👋"))
         else:
-            await ctx.reply(f"saí do chat de @{name} 👋")
+            await ctx.reply(tr("saí do chat de @{name} 👋", name=name))
         await self.bot.part_channel(name)
         await asyncio.to_thread(channel.delete)
         self.bot.channels.pop(name, None)
@@ -275,8 +275,8 @@ class Misc(Cog):
     @command(aliases=["github", "twitter"])
     async def site(self, ctx: Context) -> None:
         if not config.site_url:
-            return await ctx.reply("ainda não tenho site")
-        return await ctx.reply(f"acesse: {config.site_url}")
+            return await ctx.reply(tr("ainda não tenho site"))
+        return await ctx.reply(tr("acesse: {site_url}", site_url=config.site_url))
 
     @helper("faça uma sugestão de recurso para o bot")
     @usage("para usar: %suggest <mensagem>")
@@ -284,17 +284,17 @@ class Misc(Cog):
     @command(aliases=["suggestion", "sugestao", "sugestão", "sugerir"])
     async def suggest(self, ctx: Context, *, content: str = "") -> None:
         if not content.strip():
-            return await ctx.reply(f"para usar: {ctx.prefix}suggest <sua sugestão>")
+            return await ctx.reply(tr("para usar: {prefix}suggest <sua sugestão>", prefix=ctx.prefix))
         if not await self.save_feedback(ctx, "sugestao", content):
-            return await ctx.reply("houve um erro pra registrar sua sugestão, tente mais tarde")
-        return await ctx.reply("sua sugestão foi anotada 💡")
+            return await ctx.reply(tr("houve um erro pra registrar sua sugestão, tente mais tarde"))
+        return await ctx.reply(tr("sua sugestão foi anotada 💡"))
 
     @helper("verifique há quanto tempo o bot está online")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def uptime(self, ctx: Context) -> None:
-        delta = timeago(self.start_time).humanize()
-        return await ctx.reply(f"eu estou ligado há {delta}")
+        delta = timeago(self.start_time).humanize(translate=True)
+        return await ctx.reply(tr("eu estou ligado há {delta}", delta=delta))
 
 
 async def setup(bot: BrayBotinho) -> None:

@@ -72,6 +72,17 @@ async def test_games_for_everyone(bot, painel):
     assert ChannelModel.get("777").games_everyone is True  # ficou gravado
 
 
+async def test_channel_language(bot, painel):
+    logged(painel)
+    r = await painel.post("/painel/api/idioma", json={"idioma": "en"}, **POST)
+    assert (await r.json()) == {"idioma": "en"} and bot.channels["bia"].language == "en"
+    for wrong in ("xx", "", None, ["en"]):
+        assert (await painel.post("/painel/api/idioma", json={"idioma": wrong}, **POST)).status == 400
+    from braybotinho.models.channel import ChannelModel
+
+    assert ChannelModel.get("777").language == "en"
+
+
 async def test_minecraft_server(bot, painel):
     logged(painel)
     r = await painel.post("/painel/api/minecraft", json={"servidor": "Play.Server.net", "bedrock": True}, **POST)

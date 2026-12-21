@@ -13,6 +13,7 @@ Comandos para os moderadores do canal controlarem o bot
 | `%disable` | - | desative um comando <br>_uso: %disable <nome_do_comando>_ |
 | `%editcmd` | `%editcom` | mude a resposta de um comando personalizado do canal <br>_uso: %editcmd <nome> <nova resposta>_ |
 | `%enable` | - | ative um comando <br>_uso: %enable <nome_do_comando>_ |
+| `%idioma` | `%lang`, `%language`, `%lingua`, `%língua` | escolha a língua em que eu respondo neste canal (português ou inglês) <br>_uso: %idioma <pt\|en>_ <br>exemplos: `%idioma en` (o bot passa a responder em inglês neste canal); `%idioma` (mostra a língua atual) |
 | `%start` | - | despause o bot |
 | `%stop` | - | pause o bot |
 
@@ -126,7 +127,7 @@ Comandos divertidos para interagir com outros usuários
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%biceps` | `%bíceps`, `%braco`, `%braço` | descubra o tamanho do bíceps de alguém, de frango a monstro <br>_uso: %biceps <nome_do_usuario\|autor>_ |
-| `%boatos` | `%boato`, `%fofoca`, `%fofocas`, `%rumor` | sorteie alguém do chat e espalhe uma fofoca (inventada!) sobre a pessoa <br>_uso: %boatos [nome_do_usuario]_ <br>exemplos: `%boatos` (uma fofoca sobre alguém que falou no chat nos últimos 10 minutos; com o chat quieto, sobre alguém que está assistindo (se o bot for moderador)); `%boatos @fulano` (uma fofoca sobre fulano) |
+| `%boatos` | `%boato`, `%fofoca`, `%fofocas`, `%gossip`, `%rumor` | sorteie alguém do chat e espalhe uma fofoca (inventada!) sobre a pessoa <br>_uso: %boatos [nome_do_usuario]_ <br>exemplos: `%boatos` (uma fofoca sobre alguém que falou no chat nos últimos 10 minutos; com o chat quieto, sobre alguém que está assistindo (se o bot for moderador)); `%boatos @fulano` (uma fofoca sobre fulano) |
 | `%boga` | `%toba` | descubra o diâmetro da boga de alguém, de apertadinho a arrombado <br>_uso: %boga <nome_do_usuario\|autor>_ |
 | `%comprar` | `%buy`, `%compra` | compre centímetros na %loja com seus cookies, só para você <br>_uso: %comprar <penis+\|penis-\|biceps+\|biceps-\|boga+\|boga-> <quantidade>_ <br>exemplos: `%comprar penis+` (aumenta 1cm do seu %penis por 100 cookies); `%comprar biceps+ 3` (aumenta 3cm do seu %biceps por 300 cookies); `%comprar diminuir boga` (diminui 1cm da sua %boga) |
 | `%fight` | `%briga`, `%luta` | desafie alguém para lutar <br>_uso: %fight <nome_do_usuario>_ |
@@ -240,7 +241,7 @@ Comandos resultantes da aleatoriedade que podem ser usados para decidir algo
 | `%choice` | `%choose`, `%escolha`, `%escolher`, `%pick` | dê opções separadas por vírgula (ou por "ou") e uma delas será escolhida <br>_uso: %choice <opções separadas por vírgula>, ex: %choice pizza, hambúrguer, sushi_ <br>exemplos: `%choice pizza, hambúrguer, sushi` (escolhe uma das opções); `%choice assistir ou dormir` (também dá para separar com "ou") |
 | `%coin` | `%caraoucoroa`, `%cf`, `%coinflip`, `%moeda` | jogue uma moeda e veja se deu cara ou coroa |
 | `%gato` | `%cat`, `%gatinho`, `%gatos`, `%randomcat` | receba uma foto aleatória de um gatinho |
-| `%jokenpo` | `%jokempo` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra\|papel\|tesoura>_ |
+| `%jokenpo` | `%jokempo`, `%rps` | tente vencer no pedra, papel e tesoura <br>_uso: %jokenpo <pedra\|papel\|tesoura>_ |
 | `%killer` | `%dbdkiller` | receba um killer aleatório do Dead by Daylight |
 | `%magicball` | `%8ball`, `%bola8` | tenha sua pergunta respondida por uma previsão <br>_uso: %8ball <pergunta>_ |
 | `%randomcolor` | `%rcg` | gere uma cor hexadecimal aleatória |

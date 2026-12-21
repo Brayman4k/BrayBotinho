@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
+from braybotinho.ext.i18n import data_file, ordinal, tr
 from braybotinho.cogs.interact import ranking_link, with_badge
 from braybotinho.models.mixins import utcnow
 from braybotinho.models.user import UserModel
@@ -25,7 +26,7 @@ def next_batch() -> tuple[str, str]:
 
 def daily_used_message() -> str:
     hour, left = next_batch()
-    return f"você já usou seu cookie diário, a próxima fornada sai às {hour} (daqui {left}) ⌛"
+    return tr("você já usou seu cookie diário, a próxima fornada sai às {hour} (daqui {left}) ⌛", hour=hour, left=left)
 
 
 class Cookie(Cog):
@@ -42,15 +43,15 @@ class Cookie(Cog):
     @command()
     async def cookie(self, ctx: Context, amount: int = 1) -> None:
         if amount == 0:
-            return await ctx.reply("você não comeu nenhum cookie, uau!")
+            return await ctx.reply(tr("você não comeu nenhum cookie, uau!"))
         if amount < 0:
-            return await ctx.reply(f"para comer {amount} cookies, você antes precisa reverter a entropia")
+            return await ctx.reply(tr("para comer {amount} cookies, você antes precisa reverter a entropia", amount=amount))
         if amount > 1 and ctx.user.update_cookie(eat=amount):
-            return await ctx.reply(f"você comeu {amount} cookies de uma só vez 🥠")
+            return await ctx.reply(tr("você comeu {amount} cookies de uma só vez 🥠", amount=amount))
         if amount > 1:
-            return await ctx.reply(f"você não tem {amount} cookies estocados para comer")
+            return await ctx.reply(tr("você não tem {amount} cookies estocados para comer", amount=amount))
         if ctx.user.update_cookie(daily=True, eat=1) or ctx.user.update_cookie(eat=1):
-            cookie = random_line_from_txt("braybotinho//data//cookies.txt")
+            cookie = random_line_from_txt(data_file("cookies.txt"))
             return await ctx.reply(f"{cookie} 🥠")
         return await ctx.reply(daily_used_message())
 
@@ -61,22 +62,21 @@ class Cookie(Cog):
     async def cookiecount(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
-            return await ctx.reply("eu tenho cookies infinitos, e distribuo uma fração deles para vocês")
+            return await ctx.reply(tr("eu tenho cookies infinitos, e distribuo uma fração deles para vocês"))
         if name == ctx.author.name:
             user = ctx.user
         else:
             user = await self.bot.fetch_user_db(name)
             if not user:
-                return await ctx.reply(f"@{name} ainda não foi registrado (não usou nenhum comando)")
+                return await ctx.reply(tr("@{name} ainda não foi registrado (não usou nenhum comando)", name=name))
         if user.settings and not user.settings.mention:
-            return await ctx.reply("esse usuário optou por não permitir ser mencionado")
-        mention = "você" if name == ctx.author.name else f"@{name}"
+            return await ctx.reply(tr("esse usuário optou por não permitir ser mencionado"))
+        mention = tr("você") if name == ctx.author.name else f"@{name}"
         if user.cookies:
             return await ctx.reply(
-                f"{mention} já comeu {user.cookies.count} cookies, presenteou {user.cookies.donated}, "
-                f"foi presenteado com {user.cookies.received} e tem {user.cookies.stocked} estocados"
+                tr("{mention} já comeu {count} cookies, presenteou {donated}, foi presenteado com {received} e tem {stocked} estocados", mention=mention, count=user.cookies.count, donated=user.cookies.donated, received=user.cookies.received, stocked=user.cookies.stocked)
             )
-        return await ctx.reply(f"{mention} ainda não comeu nenhum cookie")
+        return await ctx.reply(tr("{mention} ainda não comeu nenhum cookie", mention=mention))
 
     @helper("presenteie alguém com seu cookie diário")
     @usage("para usar: %gift <nome_do_usuario>")
@@ -84,18 +84,18 @@ class Cookie(Cog):
     @command(aliases=["give", "presente"])
     async def gift(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
-            return await ctx.reply("eu não quero seu cookie")
+            return await ctx.reply(tr("eu não quero seu cookie"))
         if name == ctx.author.name:
-            return await ctx.reply("você presenteou você mesmo, uau!")
+            return await ctx.reply(tr("você presenteou você mesmo, uau!"))
         else:
             user_to = await self.bot.fetch_user_db(name)
             if not user_to:
-                return await ctx.reply(f"@{name} ainda não foi registrado (não usou nenhum comando)")
+                return await ctx.reply(tr("@{name} ainda não foi registrado (não usou nenhum comando)", name=name))
         if user_to.settings and not user_to.settings.mention:
-            return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+            return await ctx.reply(tr("esse usuário optou por não permitir ser mencionado"))
         if ctx.user.update_cookie(daily=True, donate=1):
             user_to.update_cookie(receive=1)
-            return await ctx.reply(f"você presenteou @{name} com um cookie 🎁")
+            return await ctx.reply(tr("você presenteou @{name} com um cookie 🎁", name=name))
         return await ctx.reply(daily_used_message())
 
     @helper("aposte seu cookie diário para ter a chance de ganhar outros")
@@ -106,12 +106,12 @@ class Cookie(Cog):
             x, y, z = random_choices("🍇🍊🍋🍒🍉🍐", k=3)
             if x == y == z:
                 ctx.user.update_cookie(earnings=10)
-                return await ctx.reply(f"[{x}{y}{z}] você usou seu cookie diário e ganhou 10 cookies! PogChamp")
+                return await ctx.reply(tr("[{x}{y}{z}] você usou seu cookie diário e ganhou 10 cookies! PogChamp", x=x, y=y, z=z))
             elif x == y or x == z or y == z:
                 ctx.user.update_cookie(earnings=3)
-                return await ctx.reply(f"[{x}{y}{z}] você usou seu cookie diário e ganhou 3 cookies!")
+                return await ctx.reply(tr("[{x}{y}{z}] você usou seu cookie diário e ganhou 3 cookies!", x=x, y=y, z=z))
             else:
-                return await ctx.reply(f"[{x}{y}{z}] você perdeu seu cookie diário...")
+                return await ctx.reply(tr("[{x}{y}{z}] você perdeu seu cookie diário...", x=x, y=y, z=z))
         return await ctx.reply(daily_used_message())
 
     @helper("veja se o seu cookie diário de hoje está disponível e quando sai a próxima fornada")
@@ -123,20 +123,19 @@ class Cookie(Cog):
         today = utcnow().date()
         available = not cookies or cookies.daily > 0 or cookies.updated_on.date() != today
         stocked = cookies.stocked if cookies else 0
-        estoque = f" Você tem {stocked} {'cookie' if stocked == 1 else 'cookies'} no estoque." if stocked else ""
+        estoque = tr(" Você tem {stocked} {cookies} no estoque.", stocked=stocked, cookies="cookie" if stocked == 1 else "cookies") if stocked else ""
         if available:
             return await ctx.reply(
-                f"seu cookie diário está fresquinho esperando você: use {ctx.prefix}cookie, {ctx.prefix}stock, "
-                f"{ctx.prefix}gift ou {ctx.prefix}sm. A fornada seguinte sai às {hour} 🥠{estoque}"
+                tr("seu cookie diário está fresquinho esperando você: use {prefix}cookie, {prefix}stock, {prefix}gift ou {prefix}sm. A fornada seguinte sai às {hour} 🥠{estoque}", prefix=ctx.prefix, hour=hour, left=left, estoque=estoque)
             )
-        return await ctx.reply(f"a próxima fornada sai às {hour} (daqui {left}) ⌛{estoque}")
+        return await ctx.reply(tr("a próxima fornada sai às {hour} (daqui {left}) ⌛{estoque}", hour=hour, left=left, estoque=estoque))
 
     @helper("estoque o seu cookie diário para gastar depois: cookies são a moeda de vários comandos")
     @cooldown(rate=1, per=30, bucket=Bucket.member)
     @command()
     async def stock(self, ctx: Context) -> None:
         if ctx.user.update_cookie(daily=True):
-            return await ctx.reply("você estocou seu cookie diário")
+            return await ctx.reply(tr("você estocou seu cookie diário"))
         return await ctx.reply(daily_used_message())
 
     @helper("veja quais são os maiores comedores ou doadores de cookies")
@@ -156,23 +155,26 @@ class Cookie(Cog):
             "doados": ("donated", "maiores doadores de cookies", "doados"),
             "doadores": ("donated", "maiores doadores de cookies", "doados"),
             "donated": ("donated", "maiores doadores de cookies", "doados"),
+            "eaten": ("count", "maiores comedores de cookies", "comidos"),
+            "given": ("donated", "maiores doadores de cookies", "doados"),
+            "gifted": ("donated", "maiores doadores de cookies", "doados"),
             "recebidos": ("received", "quem mais ganhou cookies", "recebidos"),
             "received": ("received", "quem mais ganhou cookies", "recebidos"),
         }
         option = options.get(order_by.strip().lower())
         if not option:
-            return await ctx.reply(f"para usar: {ctx.prefix}top <comidos|doados|recebidos>")
+            return await ctx.reply(tr("para usar: {prefix}top <comidos|doados|recebidos>", prefix=ctx.prefix))
         column, title, label = option
         top = await asyncio.to_thread(UserModel.top_cookies, 5, column)
         if not top:
-            return await ctx.reply(f"ainda não tem ninguém nesse ranking, use {ctx.prefix}cookie para começar")
+            return await ctx.reply(tr("ainda não tem ninguém nesse ranking, use {prefix}cookie para começar", prefix=ctx.prefix))
         # sem "@" para não notificar todo mundo do ranking
         badges = await asyncio.to_thread(UserModel.badges, [name for name, _ in top])
         entries = " | ".join(
-            f"{i}º {with_badge(name, badges)} ({total} {label})" for i, (name, total) in enumerate(top, start=1)
+            f"{ordinal(i)} {with_badge(name, badges)} ({total} {tr(label)})" for i, (name, total) in enumerate(top, start=1)
         )
         path = "ranking/cookies" + ("" if label == "comidos" else f"?tipo={label}")
-        return await ctx.reply(f"{title}: {entries} 🥠{ranking_link(path)}")
+        return await ctx.reply(f"{tr(title)}: {entries} 🥠{ranking_link(path)}")
 
 
 async def setup(bot: BrayBotinho) -> None:

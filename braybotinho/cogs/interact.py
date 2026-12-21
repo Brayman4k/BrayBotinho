@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
+from braybotinho.ext.i18n import current_language, tr
 from braybotinho.utils.convert import str_to_int
 from braybotinho.models import shop
 from braybotinho.models.user import UserModel
@@ -26,7 +27,13 @@ BOGA_RANKS = [
 
 # %boatos: fonte + fofoca + final, sorteados separadamente (braybotinho/data/boatos.json)
 with open("braybotinho/data/boatos.json", encoding="utf-8") as _file:
-    BOATOS = json.load(_file)
+    BOATOS = {"pt": json.load(_file)}
+with open("braybotinho/data/en/boatos.json", encoding="utf-8") as _file:
+    BOATOS["en"] = json.load(_file)
+
+# respostas aceitas pelo %fight, nas duas línguas
+FIGHT_YES = ("sim", "s", "yes", "y")
+FIGHT_NO = ("não", "nao", "n", "no")
 
 
 # bots comuns na lista de viewers, que nunca são sorteados (além de qualquer nome terminado em "bot")
@@ -57,7 +64,7 @@ def daily_percentage(key: str) -> int:
 
 def ranking_link(path: str) -> str:
     """Final das mensagens de ranking: o link do ranking completo no site (vazio sem SITE_URL)."""
-    return f" | ranking completo: {config.site_url.rstrip('/')}/{path}" if config.site_url else ""
+    return tr(" | ranking completo: {site}/{path}", site=config.site_url.rstrip('/'), path=path) if config.site_url else ""
 
 
 def with_badge(name: str, badges: dict[str, str]) -> str:
@@ -159,11 +166,11 @@ class Interact(Cog):
     @command(aliases=["luta", "briga"])
     async def fight(self, ctx: Context, name: Username) -> None:
         if name == self.bot.nick:
-            return await ctx.reply("você nunca conseguiria me derrotar...")
+            return await ctx.reply(tr("você nunca conseguiria me derrotar..."))
         if name == ctx.author.name:
-            return await ctx.reply("você iniciou uma luta interna...")
+            return await ctx.reply(tr("você iniciou uma luta interna..."))
         if self.fights.get(name):
-            return await ctx.reply(f"@{name} já está sendo desafiado por @{self.fights[name]}")
+            return await ctx.reply(tr("@{name} já está sendo desafiado por @{rival}", name=name, rival=self.fights[name]))
 
         try:
             self.fights[name] = ctx.author.name
@@ -171,41 +178,41 @@ class Interact(Cog):
                 message.author
                 and message.author.name == name
                 and message.channel.name == ctx.channel.name
-                and message.content.lower() in ("sim", "s", "não", "nao", "n")
+                and message.content.lower() in FIGHT_YES + FIGHT_NO
             )
-            await ctx.reply(f"desafiou @{name} para uma luta! @{name} você aceita? (sim/não)")
+            await ctx.reply(tr("desafiou @{name} para uma luta! @{name} você aceita? (sim/não)", name=name))
             response = await self.bot.wait_for_message(check, timeout=30)
             message = response
-            if message.content.lower() in ("sim", "s"):
+            if message.content.lower() in FIGHT_YES:
                 result = random_choice(
                     [
-                        f"@{name} acaba com @{ctx.author.name}!",
-                        f"@{name} deixa @{ctx.author.name} desacordado!",
-                        f"@{name} derrota @{ctx.author.name} facilmente!",
-                        f"@{name} espanca @{ctx.author.name} sem piedade!",
-                        f"@{name} não dá chances para @{ctx.author.name} e vence!",
-                        f"@{name} quase perde, mas derruba @{ctx.author.name}!",
-                        f"@{name} vence a luta contra @{ctx.author.name}!",
-                        f"@{name} vence @{ctx.author.name} com dificuldades!",
-                        f"@{name} vence @{ctx.author.name} em uma luta acirrada!",
-                        f"@{name} vence @{ctx.author.name} facilmente!",
-                        f"@{ctx.author.name} acaba com @{name}!",
-                        f"@{ctx.author.name} deixa @{name} desacordado!",
-                        f"@{ctx.author.name} derrota @{name} facilmente!",
-                        f"@{ctx.author.name} espanca @{name} sem piedade!",
-                        f"@{ctx.author.name} não dá chances para @{name} e vence!",
-                        f"@{ctx.author.name} quase perde, mas derruba @{name}!",
-                        f"@{ctx.author.name} vence a luta contra @{name}!",
-                        f"@{ctx.author.name} vence @{name} com dificuldades!",
-                        f"@{ctx.author.name} vence @{name} em uma luta acirrada!",
-                        f"@{ctx.author.name} vence @{name} facilmente!",
+                        tr("@{name} acaba com @{author}!", name=name, author=ctx.author.name),
+                        tr("@{name} deixa @{author} desacordado!", name=name, author=ctx.author.name),
+                        tr("@{name} derrota @{author} facilmente!", name=name, author=ctx.author.name),
+                        tr("@{name} espanca @{author} sem piedade!", name=name, author=ctx.author.name),
+                        tr("@{name} não dá chances para @{author} e vence!", name=name, author=ctx.author.name),
+                        tr("@{name} quase perde, mas derruba @{author}!", name=name, author=ctx.author.name),
+                        tr("@{name} vence a luta contra @{author}!", name=name, author=ctx.author.name),
+                        tr("@{name} vence @{author} com dificuldades!", name=name, author=ctx.author.name),
+                        tr("@{name} vence @{author} em uma luta acirrada!", name=name, author=ctx.author.name),
+                        tr("@{name} vence @{author} facilmente!", name=name, author=ctx.author.name),
+                        tr("@{author} acaba com @{name}!", author=ctx.author.name, name=name),
+                        tr("@{author} deixa @{name} desacordado!", author=ctx.author.name, name=name),
+                        tr("@{author} derrota @{name} facilmente!", author=ctx.author.name, name=name),
+                        tr("@{author} espanca @{name} sem piedade!", author=ctx.author.name, name=name),
+                        tr("@{author} não dá chances para @{name} e vence!", author=ctx.author.name, name=name),
+                        tr("@{author} quase perde, mas derruba @{name}!", author=ctx.author.name, name=name),
+                        tr("@{author} vence a luta contra @{name}!", author=ctx.author.name, name=name),
+                        tr("@{author} vence @{name} com dificuldades!", author=ctx.author.name, name=name),
+                        tr("@{author} vence @{name} em uma luta acirrada!", author=ctx.author.name, name=name),
+                        tr("@{author} vence @{name} facilmente!", author=ctx.author.name, name=name),
                     ]
                 )
                 await ctx.send(result)
-            elif message.content.lower() in ("não", "nao", "n"):
-                await ctx.send(f"@{name} recusou o desafio contra @{ctx.author.name} LUL")
+            elif message.content.lower() in FIGHT_NO:
+                await ctx.send(tr("@{name} recusou o desafio contra @{author} LUL", name=name, author=ctx.author.name))
         except Exception:
-            await ctx.reply(f"@{name} não respondeu ao seu desafio a tempo")
+            await ctx.reply(tr("@{name} não respondeu ao seu desafio a tempo", name=name))
         finally:
             self.fights.pop(name)
 
@@ -217,8 +224,8 @@ class Interact(Cog):
         if name == self.bot.nick:
             return await ctx.reply("🤗")
         if name == ctx.author.name:
-            return await ctx.reply("você tentou se abraçar...")
-        return await ctx.reply(f"você abraçou @{name} 🤗")
+            return await ctx.reply(tr("você tentou se abraçar..."))
+        return await ctx.reply(tr("você abraçou @{name} 🤗", name=name))
 
     @helper("dê um beijinho em alguém do chat")
     @usage("para usar: %kiss <nome_do_usuario>")
@@ -228,8 +235,8 @@ class Interact(Cog):
         if name == self.bot.nick:
             return await ctx.reply("😳")
         if name == ctx.author.name:
-            return await ctx.reply("você tentou se beijar...")
-        return await ctx.reply(f"você deu um beijinho em @{name} 😚")
+            return await ctx.reply(tr("você tentou se beijar..."))
+        return await ctx.reply(tr("você deu um beijinho em @{name} 😚", name=name))
 
     @helper("veja quanto de amor existe entre o ship de duas pessoas")
     @usage("para usar: %love <nome_do_usuario_1> <nome_do_usuario_2|autor>")
@@ -243,12 +250,12 @@ class Interact(Cog):
         if not name2:
             name1, name2 = ctx.author.name, name1
         if name1 == name2:
-            return await ctx.reply("uma pessoa não pode ser shipada com ela mesma...")
+            return await ctx.reply(tr("uma pessoa não pode ser shipada com ela mesma..."))
 
         ship, percentage = self.ship(name1, name2)
         emojis = ["😭", "😥", "💔", "😢", "😐", "😊", "❤", "💕", "💘", "😍", "PogChamp ❤"]
         emoji = emojis[round(percentage / 10)]
-        return await ctx.reply(f"@{name1} & @{name2}: {ship} com {percentage}% de amor {emoji}")
+        return await ctx.reply(tr("@{name1} & @{name2}: {ship} com {percentage}% de amor {emoji}", name1=name1, name2=name2, ship=ship, percentage=percentage, emoji=emoji))
 
     @helper("veja quanto de ódio existe entre duas pessoas")
     @usage("para usar: %hate <nome_do_usuario_1> <nome_do_usuario_2|autor>")
@@ -258,15 +265,15 @@ class Interact(Cog):
         if not name2:
             name1, name2 = ctx.author.name, name1
         if name1 == name2:
-            return await ctx.reply("ninguém consegue se odiar tanto assim... né?")
+            return await ctx.reply(tr("ninguém consegue se odiar tanto assim... né?"))
         if self.bot.nick in (name1, name2):
-            return await ctx.reply("eu não odeio ninguém, sou só um bot 🤖")
+            return await ctx.reply(tr("eu não odeio ninguém, sou só um bot 🤖"))
         # a ordem dos nomes não importa, e o valor muda todo dia (fica fixo durante o dia)
         pair = ":".join(sorted((name1, name2)))
         percentage = daily_percentage(f"hate:{pair}")
         emojis = ["😇", "🙂", "😐", "😒", "😤", "😠", "😡", "🤬", "💢", "🔪", "💀"]
         emoji = emojis[round(percentage / 10)]
-        return await ctx.reply(f"@{name1} & @{name2}: {percentage}% de ódio {emoji}")
+        return await ctx.reply(tr("@{name1} & @{name2}: {percentage}% de ódio {emoji}", name1=name1, name2=name2, percentage=percentage, emoji=emoji))
 
     @staticmethod
     def ship(name1: str, name2: str) -> tuple[str, int]:
@@ -324,23 +331,24 @@ class Interact(Cog):
         ("%boatos @fulano", "uma fofoca sobre fulano"),
     )
     @cooldown(rate=1, per=30, bucket=Bucket.member)
-    @command(aliases=["boato", "fofoca", "fofocas", "rumor"])
+    @command(aliases=["boato", "fofoca", "fofocas", "rumor", "gossip"])
     async def boatos(self, ctx: Context, name: Username = "") -> None:
         if name == self.bot.nick:
-            return await ctx.reply("dizem que eu sou um bot... mas isso é só boato 🤖")
+            return await ctx.reply(tr("dizem que eu sou um bot... mas isso é só boato 🤖"))
         if name and name != ctx.author.name and getattr(ctx, "platform", "twitch") == "twitch":
             twitch_user = await self.bot.fetch_user(name)
             if not twitch_user:
-                return await ctx.reply(f"não achei ninguém chamado @{name} na Twitch")
+                return await ctx.reply(tr("não achei ninguém chamado @{name} na Twitch", name=name))
             user = await asyncio.to_thread(UserModel.get_or_none, twitch_user.id)
             if user and user.settings and not user.settings.mention:
-                return await ctx.reply("esse usuário optou por não permitir ser mencionado")
+                return await ctx.reply(tr("esse usuário optou por não permitir ser mencionado"))
         name = name or await self.random_chatter(ctx, viewers=True)
         if not name:
-            return await ctx.reply("o chat está quieto demais, não tem ninguém para virar fofoca agora 🤫")
-        source = random.choice(BOATOS["fontes"])
-        fact = random.choice(BOATOS["fatos"]).format(nome=name)
-        ending = random.choice(BOATOS["finais"])
+            return await ctx.reply(tr("o chat está quieto demais, não tem ninguém para virar fofoca agora 🤫"))
+        boatos = BOATOS[current_language()]
+        source = random.choice(boatos["fontes"])
+        fact = random.choice(boatos["fatos"]).format(nome=name)
+        ending = random.choice(boatos["finais"])
         return await ctx.reply(f"{source} {fact}{ending}")
 
     @helper("deslize no chat e veja com quem você dá match")
@@ -349,14 +357,14 @@ class Interact(Cog):
     async def tinder(self, ctx: Context) -> None:
         name = await self.random_chatter(ctx)
         if not name:
-            return await ctx.reply("não tem ninguém no chat para dar match agora... tente quando o chat estiver mais animado 🥲")
+            return await ctx.reply(tr("não tem ninguém no chat para dar match agora... tente quando o chat estiver mais animado 🥲"))
 
         ship, percentage = self.ship(ctx.author.name, name)
         if percentage == 100:
-            return await ctx.reply(f"SUPER LIKE! você e @{name} são almas gêmeas: {ship} com {percentage}% 💖✨")
+            return await ctx.reply(tr("SUPER LIKE! você e @{name} são almas gêmeas: {ship} com {percentage}% 💖✨", name=name, ship=ship, percentage=percentage))
         if percentage >= 50:
-            return await ctx.reply(f"é um match! você e @{name} formam {ship}, com {percentage}% de compatibilidade 💘")
-        return await ctx.reply(f"você deu like em @{name}, mas não rolou match ({percentage}%)... próximo! 💔")
+            return await ctx.reply(tr("é um match! você e @{name} formam {ship}, com {percentage}% de compatibilidade 💘", name=name, ship=ship, percentage=percentage))
+        return await ctx.reply(tr("você deu like em @{name}, mas não rolou match ({percentage}%)... próximo! 💔", name=name, percentage=percentage))
 
     @helper("faça carinho em alguém do chat")
     @usage("para usar: %pat <nome_do_usuario>")
@@ -366,8 +374,8 @@ class Interact(Cog):
         if name == self.bot.nick:
             return await ctx.reply("😊")
         if name == ctx.author.name:
-            return await ctx.reply("você tentou fazer cafuné em si mesmo...")
-        return await ctx.reply(f"você fez cafuné em @{name} 😊")
+            return await ctx.reply(tr("você tentou fazer cafuné em si mesmo..."))
+        return await ctx.reply(tr("você fez cafuné em @{name} 😊", name=name))
 
     @helper("é... é isso mesmo")
     @usage("para usar: %penis <nome_do_usuario|autor>")

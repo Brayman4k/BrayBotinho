@@ -89,7 +89,15 @@
         <p><button class="chip" id="ligado" type="button" aria-pressed="true">Bot ligado</button></p>
       </section>
       <section class="painel__bloco diecut" id="bloco-canal" aria-labelledby="canal-titulo" hidden>
-        <h2 id="canal-titulo">Jogos e Minecraft</h2>
+        <h2 id="canal-titulo">Língua, jogos e Minecraft</h2>
+        <div class="painel__grupo">
+          <h3 id="idioma-titulo">Língua do bot no seu canal</h3>
+          <div class="chips" role="group" aria-labelledby="idioma-titulo">
+            <button class="chip" type="button" data-idioma="pt" aria-pressed="true">Português</button>
+            <button class="chip" type="button" data-idioma="en" aria-pressed="false" lang="en">English</button>
+          </div>
+          <p class="aviso">O inglês cobre os comandos principais; os outros ainda respondem em português. O mesmo do <code>%idioma</code>.</p>
+        </div>
         <div class="painel__grupo">
           <h3 id="jogos-titulo">Quem pode começar jogos</h3>
           <div class="chips" role="group" aria-labelledby="jogos-titulo">

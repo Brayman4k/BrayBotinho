@@ -17,6 +17,7 @@ Rotas (o Caddy manda /painel/entrar, /painel/callback, /painel/sair e /painel/ap
 - POST /painel/api/adicionar   coloca o bot no canal de quem está logado (o mesmo do %join)
 - POST /painel/api/categoria   {"categoria": str, "ativa": bool}: liga ou desliga uma categoria inteira de comandos
 - POST /painel/api/jogos       {"todos": bool}: qualquer pessoa pode começar jogos, ou só o streamer e os mods
+- POST /painel/api/idioma      {"idioma": "pt"|"en"}: língua das respostas do bot no canal
 - POST /painel/api/minecraft   {"servidor": str, "bedrock": bool}: o mesmo do %setmc (servidor vazio apaga)
 - POST /painel/api/limite      {"comando": str, "espera": int, "maximo": int}: tempo de espera e usos por dia
 - POST /painel/api/personalizado  {"nome", "resposta", "espera", "so_mods", "novo": bool}: cria ou muda um comando personalizado
@@ -50,6 +51,7 @@ from braybotinho import config, logger
 from braybotinho.bot import FIXED_CATEGORIES, MIN_FOLLOWERS
 from braybotinho.cogs.canal import PAINEL_SCOPES, BITS_PERIOD_NAMES, NotAuthorized, top_bits, top_gifters
 from braybotinho.cogs.extras import parse_mc_server
+from braybotinho.ext.i18n import LANGUAGES
 from braybotinho.ext.usage import channel_stats, usage
 from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
 from braybotinho.models.timer import INTERVALS, MAX_LINES, MAX_MESSAGE as TIMER_MAX_MESSAGE, MAX_PER_CHANNEL as TIMER_MAX, timers
@@ -110,6 +112,7 @@ class Painel:
             web.post("/painel/api/adicionar", self.adicionar),
             web.post("/painel/api/categoria", self.categoria),
             web.post("/painel/api/jogos", self.jogos),
+            web.post("/painel/api/idioma", self.idioma),
             web.post("/painel/api/minecraft", self.minecraft),
             web.post("/painel/api/limite", self.limite),
             web.post("/painel/api/personalizado", self.personalizado),
@@ -216,6 +219,7 @@ class Painel:
             "categorias": [{"id": id, "nome": nome, "ativa": id not in channel.categories_disabled, "fixa": id in FIXED_CATEGORIES}
                            for id, nome in self.categories()],
             "jogos_todos": channel.games_everyone,
+            "idioma": channel.language,
             "minecraft": channel.mc_server or "",
             "limites": {cmd: {"espera": lim.get("cooldown", 0), "maximo": lim.get("daily_max", 0)} for cmd, lim in channel.limits.items()},
             "usos_hoje": usage.today_counts(channel.id),
@@ -392,6 +396,15 @@ class Painel:
         channel.games_everyone = bool(body.get("todos"))
         await asyncio.to_thread(channel.save)
         return web.json_response({"todos": channel.games_everyone})
+
+    async def idioma(self, request: web.Request) -> web.Response:
+        channel, body = await self.channel_for_change(request)
+        code = body.get("idioma")
+        if not isinstance(code, str) or code not in LANGUAGES:
+            raise web.HTTPBadRequest(text="língua desconhecida")
+        channel.language = code
+        await asyncio.to_thread(channel.save)
+        return web.json_response({"idioma": channel.language})
 
     async def minecraft(self, request: web.Request) -> web.Response:
         channel, body = await self.channel_for_change(request)

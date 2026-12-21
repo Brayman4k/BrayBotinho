@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 from datetime import datetime, timedelta
 
+from braybotinho.ext.i18n import tr
+
 __all__ = ("datetime", "timedelta", "timeago",)
 
 YEAR = "ano"
@@ -38,7 +40,9 @@ class timeago:
     def total_in_seconds(self) -> float:
         return self.delta.total_seconds()
 
-    def humanize(self, *, precision: int = 2, minimum: str = SS, short: bool = False) -> str:
+    def humanize(self, *, precision: int = 2, minimum: str = SS, short: bool = False, translate: bool = False) -> str:
+        """`translate`: na língua do canal; só para comandos que já têm tradução, para não misturar as línguas."""
+        say = tr if translate else str
         quote = ""
         for value, name, symbol in [
             (self.years, YEAR, YY),
@@ -53,10 +57,10 @@ class timeago:
                 continue
             if len(quote.split()) >= precision * (int(not short) + 1):
                 break
-            unit = symbol if short else f" {name}"
+            unit = symbol if short else f" {say(name)}"
             plural = "s" if value != 1 and not short else ""
             quote += f" {value}{unit}{plural}"
         quote = quote.strip()
         if quote:
             return " ".join(quote.split()[: 2 * precision])
-        return "pouco tempo"
+        return say("pouco tempo")
