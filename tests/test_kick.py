@@ -148,3 +148,19 @@ async def test_only_the_bot_account_can_authorize(bridge, monkeypatch):
     ok = await bridge.callback(Request(b"", {}, {"state": state, "code": "BrayBotinho"}))
     assert ok.status == 200 and bridge.api.bot_user["name"] == "BrayBotinho"
     assert (await bridge.callback(Request(b"", {}, {"state": state, "code": "x"}))).status == 400  # state já usado
+
+
+async def test_send_message_goes_to_the_channel(tmp_path, monkeypatch):
+    from braybotinho.kick.api import KickAPI
+
+    api = KickAPI("id", "segredo", tokens_path=str(tmp_path / "t.json"), redirect_uri="x")
+    api.store_bot_tokens({"access_token": "tok", "refresh_token": "r", "expires_at": 9e12, "user_id": "1", "name": "bot"})
+    calls = []
+
+    async def request(method, path, token, **kwargs):
+        calls.append((method, path, token, kwargs["json"]))
+        return {}
+
+    monkeypatch.setattr(api, "_request", request)
+    await api.send_message(9, "oi", reply_to="abc")
+    assert calls == [("POST", "/chat", "tok", {"broadcaster_user_id": 9, "content": "oi", "type": "user", "reply_to_message_id": "abc"})]

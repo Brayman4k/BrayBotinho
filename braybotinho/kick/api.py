@@ -184,7 +184,8 @@ class KickAPI:
         return data[0] if data else {}
 
     async def send_message(self, broadcaster_user_id: int, content: str, *, reply_to: str | None = None) -> dict[str, Any]:
-        payload: dict[str, Any] = {"broadcaster_user_id": int(broadcaster_user_id), "content": content[:500], "type": "bot"}
+        # "user" com o ID do canal: com "bot", a Kick ignora o canal e manda sempre no canal da própria conta do token
+        payload: dict[str, Any] = {"broadcaster_user_id": int(broadcaster_user_id), "content": content[:500], "type": "user"}
         if reply_to:
             payload["reply_to_message_id"] = reply_to
         return await self._request("POST", "/chat", await self.bot_token(), json=payload)

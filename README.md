@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.54.1 (20/12/2026): respostas na Kick
+
+- **Correção:** o bot mandava as respostas da Kick como "bot", e nesse modo a Kick ignora o canal e tenta postar no canal da própria conta do bot (dava "404 Not found"). Agora as respostas vão como a conta do bot, no canal de onde veio o comando.
+
 ### v0.54.0 (20/12/2026): primeiros passos na Kick (em teste)
 
 - **Ponte com a Kick** (`braybotinho/kick/`), no mesmo processo do bot da Twitch: a Kick manda cada mensagem do chat por webhook para `/kick/webhook`; o bot confere a assinatura RSA da Kick (chave pública buscada na API, nunca fixa no código), responde na hora e trata a mensagem em segundo plano. Mensagens repetidas pela Kick são ignoradas.
