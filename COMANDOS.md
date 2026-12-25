@@ -228,7 +228,7 @@ Use cookies para adquirir pets das mais diferentes espécies
 | `%petbuy` | - | adquira um dos pets disponíveis na loja (%petlist) <br>_uso: %petbuy <especie_do_pet>_ |
 | `%petlist` | - | veja os pets disponíveis para adquirir |
 | `%petname` | - | dê um nome para o seu pet |
-| `%petpat` | - | faça carinho nos seus pets |
+| `%petpat` | - | faça carinho no visitante do dia (e nos seus pets): o chat junto ganha um presente no jogo PetPat |
 | `%petsell` | - | devolva um pet em troca de parte da quantia que gastou |
 
 ## Randômicos

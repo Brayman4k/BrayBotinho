@@ -1,6 +1,10 @@
 # -*- coding: utf-8 -*-
+import asyncio
+
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.ext.i18n import tr
+from braybotinho.services import petpat
 from braybotinho.utils.convert import json_to_dict
 from braybotinho.utils.rand import random_sort
 from braybotinho.utils.time import datetime
@@ -31,22 +35,22 @@ class Pet(Cog):
     async def pet(self, ctx: Context, name: Username = "") -> None:
         name = name or ctx.author.name
         if name == self.bot.nick:
-            return await ctx.reply("eu tenho todos os pets, e ofereço alguns pra vocês")
+            return await ctx.reply(tr("eu tenho todos os pets, e ofereço alguns pra vocês"))
         if name == ctx.author.name:
             user = ctx.user
         else:
             user = await self.bot.fetch_user_db(name)
             if not user:
-                return await ctx.reply(f"@{name} ainda não foi registrado (não usou nenhum comando)")
+                return await ctx.reply(tr("@{name} ainda não foi registrado (não usou nenhum comando)", name=name))
         if user.settings and not user.settings.mention:
-            return await ctx.reply("esse usuário optou por não permitir ser mencionado")
-        mention = "você" if name == ctx.author.name else f"@{name}"
+            return await ctx.reply(tr("esse usuário optou por não permitir ser mencionado"))
+        mention = tr("você") if name == ctx.author.name else f"@{name}"
         if user.pets:
             pets = " ".join([f'{pet} {PETS[pet.specie]["emoji"]}' for pet in user.pets])
-            return await ctx.reply(f"{mention} possui {pets}")
+            return await ctx.reply(tr("{mention} possui {pets}", mention=mention, pets=pets))
         if name == ctx.author.name:
-            return await ctx.reply(f"adquira um dos pets disponíveis ({ctx.prefix}petlist) em troca de cookies")
-        return await ctx.reply(f"{mention} não possui nenhum pet")
+            return await ctx.reply(tr("adquira um dos pets disponíveis ({prefix}petlist) em troca de cookies", prefix=ctx.prefix))
+        return await ctx.reply(tr("{mention} não possui nenhum pet", mention=mention))
 
     @helper("adquira um dos pets disponíveis na loja (%petlist)")
     @usage("para usar: %petbuy <especie_do_pet>")
@@ -54,27 +58,27 @@ class Pet(Cog):
     @command()
     async def petbuy(self, ctx: Context, specie: Username) -> None:
         if ctx.user.pets and len(ctx.user.pets) >= 3:
-            return await ctx.reply(f"você já possui a quantidade máxima de pets")
+            return await ctx.reply(tr("você já possui a quantidade máxima de pets"))
         if not ctx.user.cookies:
-            return await ctx.reply(f"comece a estocar cookies para adquirir um pet ({ctx.prefix}stock)")
+            return await ctx.reply(tr("comece a estocar cookies para adquirir um pet ({prefix}stock)", prefix=ctx.prefix))
         for pet in self._petlist():
             if pet["specie"] == specie.lower():
                 price = pet["price"]
                 emoji = pet["emoji"]
                 if ctx.user.cookies.stocked < price:
-                    return await ctx.reply(f"estoque {price} cookies para adquirir {specie}")
+                    return await ctx.reply(tr("estoque {price} cookies para adquirir {specie}", price=price, specie=specie))
                 if ctx.user.update_cookie(consume=price):
                     ctx.user.add_pet(specie=specie)
-                    return await ctx.reply(f"você adquiriu {specie} {emoji} por {price} cookies, agora dê um nome ({ctx.prefix}petname)")
+                    return await ctx.reply(tr("você adquiriu {specie} {emoji} por {price} cookies, agora dê um nome ({prefix}petname)", specie=specie, emoji=emoji, price=price, prefix=ctx.prefix))
         else:
-            return await ctx.reply(f"escolha um dos pets disponíveis hoje ({ctx.prefix}petlist)")
+            return await ctx.reply(tr("escolha um dos pets disponíveis hoje ({prefix}petlist)", prefix=ctx.prefix))
 
     @helper("dê um nome para o seu pet")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def petname(self, ctx: Context) -> None:
         if not ctx.user.pets:
-            return await ctx.reply("você não tem pets para dar nome")
+            return await ctx.reply(tr("você não tem pets para dar nome"))
         if len(ctx.user.pets) > 1:
             pets = [f"{pet}" for pet in ctx.user.pets]
             numbers = [f"{x + 1}" for x in range(len(pets))]
@@ -86,7 +90,7 @@ class Pet(Cog):
             )
             pets_str = ", ".join(pets)
             numbers_str = "/".join(numbers)
-            await ctx.reply(f"qual dos pets você quer nomear: {pets_str} ({numbers_str})?")
+            await ctx.reply(tr("qual dos pets você quer nomear: {pets} ({numbers})?", pets=pets_str, numbers=numbers_str))
             try:
                 response = await self.bot.wait_for_message(check, timeout=30)
             except Exception:
@@ -104,7 +108,7 @@ class Pet(Cog):
             and message.author.id == ctx.author.id
             and message.channel.name == ctx.channel.name
         )
-        await ctx.reply(f"qual nome você quer dar para {pet}?")
+        await ctx.reply(tr("qual nome você quer dar para {pet}?", pet=pet))
         try:
             response = await self.bot.wait_for_message(check, timeout=60)
         except Exception:
@@ -113,23 +117,32 @@ class Pet(Cog):
             message = response
             name = message.content.split()[0][:32]
             ctx.user.update_pet(pet, name=name)
-            await ctx.reply(f"agora você tem um pet chamado {name}")
+            await ctx.reply(tr("agora você tem um pet chamado {name}", name=name))
 
-    @helper("faça carinho nos seus pets")
+    @helper("faça carinho no visitante do dia (e nos seus pets): o chat junto ganha um presente no jogo PetPat")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def petpat(self, ctx: Context) -> None:
-        if ctx.user.pets:
+        day = petpat.chat_day()
+        visitor = petpat.visitor_of(day)
+        counted, total = await asyncio.to_thread(petpat.pat, ctx.channel.id, ctx.author.id, day)
+        if total >= petpat.GOAL:
+            text = tr("o chat encheu {visitor} de carinho! 🎁 Presente no PetPat: {code} (vale até amanhã em {site})", visitor=visitor, code=petpat.code_of(day), site=petpat.SITE)
+        elif counted:
+            text = tr("você fez carinho n{visitor}! 🐾 {total} de {goal} para o presente do PetPat", visitor=visitor, total=total, goal=petpat.GOAL)
+        else:
+            text = tr("você já fez seus {limit} carinhos de hoje, chame mais gente! 🐾 {total} de {goal} para o presente do PetPat", limit=petpat.PATS_A_DAY, total=total, goal=petpat.GOAL)
+        if ctx.user and ctx.user.pets:
             pets = " ".join([f'{pet} {PETS[pet.specie]["emoji"]}' for pet in ctx.user.pets])
-            return await ctx.reply(f"você fez carinho em {pets}")
-        return await ctx.reply(f"adquira um dos pets disponíveis ({ctx.prefix}petlist) em troca de cookies")
+            text = tr("você fez carinho em {pets}", pets=pets) + " | " + text
+        return await ctx.reply(text)
 
     @helper("devolva um pet em troca de parte da quantia que gastou")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def petsell(self, ctx: Context) -> None:
         if not ctx.user.pets:
-            return await ctx.reply("você não tem pets para vender")
+            return await ctx.reply(tr("você não tem pets para vender"))
         if len(ctx.user.pets) > 1:
             pets = [f"{pet}" for pet in ctx.user.pets]
             numbers = [f"{x + 1}" for x in range(len(pets))]
@@ -141,7 +154,7 @@ class Pet(Cog):
             )
             pets_str = ", ".join(pets)
             numbers_str = "/".join(numbers)
-            await ctx.reply(f"qual dos pets você quer vender: {pets_str} ({numbers_str})?")
+            await ctx.reply(tr("qual dos pets você quer vender: {pets} ({numbers})?", pets=pets_str, numbers=numbers_str))
             try:
                 response = await self.bot.wait_for_message(check, timeout=30)
             except Exception:
@@ -158,9 +171,9 @@ class Pet(Cog):
                 message.author
                 and message.author.id == ctx.author.id
                 and message.channel.name == ctx.channel.name
-                and message.content.lower() in ("sim", "s", "não", "nao","n")
+                and message.content.lower() in ("sim", "s", "yes", "y", "não", "nao", "no", "n")
             )
-            await ctx.reply(f"tem certeza que você quer vender {pet}?")
+            await ctx.reply(tr("tem certeza que você quer vender {pet}?", pet=pet))
             try:
                 response = await self.bot.wait_for_message(check, timeout=30)
             except Exception:
@@ -169,19 +182,19 @@ class Pet(Cog):
                 message = response
                 option = message.content.lower()
                 if option.startswith("n"):
-                    return await ctx.reply("boa escolha")
+                    return await ctx.reply(tr("boa escolha"))
         price = PETS[pet.specie]["price"]
         earnings = price // 2
         ctx.user.remove_pet(pet)
         if ctx.user.update_cookie(earnings=earnings):
-            return await ctx.reply(f"você se livrou do seu pet e recebeu {earnings} cookies, parabéns, você é um péssimo ser humano!")
+            return await ctx.reply(tr("você se livrou do seu pet e recebeu {earnings} cookies, parabéns, você é um péssimo ser humano!", earnings=earnings))
 
     @helper("veja os pets disponíveis para adquirir")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def petlist(self, ctx: Context) -> None:
         pets = ", ".join([f'{pet["specie"]} ({pet["price"]})' for pet in self._petlist()])
-        return await ctx.reply(f"pets disponíveis (adquira com {ctx.prefix}petbuy): {pets}")
+        return await ctx.reply(tr("pets disponíveis (adquira com {prefix}petbuy): {pets}", prefix=ctx.prefix, pets=pets))
 
 
 async def setup(bot: BrayBotinho) -> None:

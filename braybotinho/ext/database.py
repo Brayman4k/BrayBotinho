@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 12
+SCHEMA_VERSION = 13
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -300,6 +300,15 @@ CREATE TABLE IF NOT EXISTS suggestions (
     content     TEXT NOT NULL,
     read        INTEGER NOT NULL DEFAULT 0,
     created_on  TEXT NOT NULL
+);
+
+-- carinhos no visitante do dia do jogo PetPat (%petpat); só os de hoje, os outros são apagados
+CREATE TABLE IF NOT EXISTS petpat_pats (
+    day         TEXT NOT NULL,
+    channel_id  TEXT NOT NULL,
+    user_id     TEXT NOT NULL,
+    count       INTEGER NOT NULL,
+    PRIMARY KEY (day, channel_id, user_id)
 );
 """
 

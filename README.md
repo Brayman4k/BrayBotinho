@@ -29,6 +29,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.56.0 (24/12/2026): o chat ganha presentes no jogo PetPat
+
+- **%petpat:** agora faz carinho no visitante do dia, um dos 432 bichinhos do jogo [PetPat](https://petpat.braybotinho.com.br), e continua fazendo carinho nos seus pets. São até 3 carinhos por pessoa por dia em cada canal.
+- **Presente para o chat todo:** com 15 carinhos no canal, o bot mostra o código do dia. Quem digitar o código nos Ajustes do jogo recebe uma visita na porta. Ele vale no dia e no dia seguinte, pelo horário de Brasília.
+- **Sem cadastro:** o jogo e o bot não conversam. Os dois chegam ao mesmo código pela data.
+- **Pets em inglês:** `%pet`, `%petbuy`, `%petlist`, `%petname`, `%petpat` e `%petsell` também respondem em inglês nos canais que escolheram essa língua. São 54 comandos agora.
+
 ### v0.55.0 (21/12/2026): o bot também fala inglês (fase 1)
 
 - **Língua por canal:** `%idioma en` (ou `%language en`), só para o streamer e os moderadores, ou o botão "Língua do bot no seu canal" no painel. O padrão continua sendo o português, e nada muda para quem já usa o bot.

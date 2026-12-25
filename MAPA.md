@@ -70,7 +70,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 
 - **Configuração:** modo WAL (leitura não bloqueia escrita), `synchronous = NORMAL`, chaves estrangeiras ligadas.
 - **Acesso:** uma conexão compartilhada, protegida por um `threading.RLock`. As consultas rodam fora do loop com `asyncio.to_thread`, para não travar o chat. Escritas em grupo usam `db.transaction()` (`BEGIN IMMEDIATE`).
-- **Esquema:** 29 tabelas, versão 12 (`PRAGMA user_version`).
+- **Esquema:** 30 tabelas, versão 13 (`PRAGMA user_version`).
 
 | Tabelas | O que guardam |
 |---|---|
@@ -80,6 +80,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 | `command_usage`, `chat_messages`, `fan_uses` | estatísticas por dia: usos de comandos por canal, mensagens por pessoa, comandos por pessoa (`%fãs`) |
 | `dbd_snapshots` | fotos das estatísticas da Steam no DBD, quando mudam |
 | `supports`, `pix_payments` | apoios por Pix (Mercado Pago) e os cookies de recompensa |
+| `petpat_pats` | os carinhos de hoje no visitante do jogo PetPat, por canal e pessoa (`%petpat`) |
 | `suggestions` | `%bug` e `%sugestao`, que o dono vê no painel |
 
 - **Migrações:** sem ferramenta. Tabelas novas entram com `CREATE TABLE IF NOT EXISTS` toda vez que o bot liga; colunas novas entram pelo laço de `ALTER TABLE` em `_connect`, que confere `PRAGMA table_info`. Não há como desfazer uma mudança: o backup é a rede de segurança.
