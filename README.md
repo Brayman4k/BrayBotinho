@@ -29,7 +29,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
-### v0.57.0: o presente do PetPat chega sozinho
+### v0.57.0 (26/12/2026): o presente do PetPat chega sozinho
 
 - **Sem código para digitar:** quando o chat completa os 15 carinhos, cada pessoa que usou `%petpat` naquele dia ganha uma visita no jogo [PetPat](https://petpat.braybotinho.com.br). Ela chega sozinha à porta do abrigo de quem entrou no jogo com a Twitch.
 - **Quem chega depois também ganha:** basta um `%petpat` no mesmo dia.

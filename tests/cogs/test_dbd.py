@@ -195,7 +195,8 @@ PERKS = {
 CHARACTERS = {"268435467": {"name": "The Clown"}, "268435497": {"name": "The First"}, "29": {"name": "Yoichi Asakawa"}}
 
 
-async def test_santuario_shows_the_weekly_perks(bot, http):
+async def test_santuario_shows_the_weekly_perks(bot, http, monkeypatch):
+    monkeypatch.setattr("braybotinho.services.dbd.time.time", lambda: SHRINE["start"] + 3600)
     bot.get_command("santuario").component.dbd_api._cache.clear()
     http.add("dbd.tricky.lol/api/shrine", SHRINE)
     http.add("dbd.tricky.lol/api/perks", PERKS)
