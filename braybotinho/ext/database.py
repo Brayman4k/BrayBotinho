@@ -308,6 +308,7 @@ CREATE TABLE IF NOT EXISTS petpat_pats (
     channel_id  TEXT NOT NULL,
     user_id     TEXT NOT NULL,
     count       INTEGER NOT NULL,
+    sent        INTEGER NOT NULL DEFAULT 0, -- o jogo já sabe do presente
     PRIMARY KEY (day, channel_id, user_id)
 );
 """
@@ -382,6 +383,7 @@ class Database:
             ("channels", "valorant_smurf_id", "TEXT"),  # conta secundária, para o %valorantsmurf (v0.49.0)
             ("channels", "dbd_steam_id", "TEXT"),  # Steam ID do streamer para o %dbd (v0.50.0)
             ("channels", "language", "TEXT NOT NULL DEFAULT 'pt'"),  # língua das respostas (v0.55.0)
+            ("petpat_pats", "sent", "INTEGER NOT NULL DEFAULT 0"),  # o jogo já sabe do presente (v0.57.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")

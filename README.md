@@ -29,6 +29,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.57.0: o presente do PetPat chega sozinho
+
+- **Sem código para digitar:** quando o chat completa os 15 carinhos, cada pessoa que usou `%petpat` naquele dia ganha uma visita no jogo [PetPat](https://petpat.braybotinho.com.br). Ela chega sozinha à porta do abrigo de quem entrou no jogo com a Twitch.
+- **Quem chega depois também ganha:** basta um `%petpat` no mesmo dia.
+- **Dá tempo de entrar:** o presente espera 7 dias, e o bot avisa quem ainda não entrou no jogo com a Twitch. É um presente por pessoa por dia, mesmo em várias lives.
+- **O que o bot conta ao jogo:** só o número na Twitch de quem fez carinho e o dia. Os dois rodam no mesmo servidor.
+
 ### v0.56.0 (24/12/2026): o chat ganha presentes no jogo PetPat
 
 - **%petpat:** agora faz carinho no visitante do dia, um dos 432 bichinhos do jogo [PetPat](https://petpat.braybotinho.com.br), e continua fazendo carinho nos seus pets. São até 3 carinhos por pessoa por dia em cada canal.

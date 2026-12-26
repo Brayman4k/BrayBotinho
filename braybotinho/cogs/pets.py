@@ -119,7 +119,7 @@ class Pet(Cog):
             ctx.user.update_pet(pet, name=name)
             await ctx.reply(tr("agora você tem um pet chamado {name}", name=name))
 
-    @helper("faça carinho no visitante do dia (e nos seus pets): o chat junto ganha um presente no jogo PetPat")
+    @helper("faça carinho no visitante do dia (e nos seus pets): quem participa ganha uma visita no jogo PetPat")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def petpat(self, ctx: Context) -> None:
@@ -127,7 +127,14 @@ class Pet(Cog):
         visitor = petpat.visitor_of(day)
         counted, total = await asyncio.to_thread(petpat.pat, ctx.channel.id, ctx.author.id, day)
         if total >= petpat.GOAL:
-            text = tr("o chat encheu {visitor} de carinho! 🎁 Presente no PetPat: {code} (vale até amanhã em {site})", visitor=visitor, code=petpat.code_of(day), site=petpat.SITE)
+            has_account = await petpat.give(ctx.author.id, day)
+            if has_account is None or (counted and total == petpat.GOAL):
+                # o carinho que enche a meta fala com o chat todo
+                text = tr("o chat encheu {visitor} de carinho! 🎁 Quem fez carinho ganhou uma visita no PetPat, que chega sozinha para quem entrar com a Twitch em {site}", visitor=visitor, site=petpat.SITE)
+            elif has_account:
+                text = tr("o chat encheu {visitor} de carinho! 🎁 Sua visita no PetPat chega sozinha à porta do seu abrigo", visitor=visitor)
+            else:
+                text = tr("o chat encheu {visitor} de carinho! 🎁 Para receber sua visita no PetPat, entre com a Twitch em {site} nos próximos 7 dias", visitor=visitor, site=petpat.SITE)
         elif counted:
             text = tr("você fez carinho n{visitor}! 🐾 {total} de {goal} para o presente do PetPat", visitor=visitor, total=total, goal=petpat.GOAL)
         else:

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""O presente do jogo PetPat. Os códigos fixos são os mesmos do teste do jogo (`tests/chat.test.ts`)."""
+"""O presente do jogo PetPat. O programa que o recebe tem os testes dele no jogo (`server/test_account.py`)."""
+import asyncio
 import json
 import re
 
@@ -9,23 +10,25 @@ from braybotinho.ext.i18n import language
 from braybotinho.models.user import UserModel
 from tests.conftest import run
 
-CODES = {"2026-12-24": "COELHO-7255", "2026-12-25": "TIGRE-5636", "2026-12-31": "KOALA-7589", "2027-01-01": "OVELHA-1985", "2028-02-29": "KOALA-6921"}
+DAY = "2026-12-24"
+GOAL = "🎁 Quem fez carinho ganhou uma visita no PetPat, que chega sozinha para quem entrar com a Twitch em petpat.braybotinho.com.br"
 
 
 @pytest.fixture
-def petpat(bot, monkeypatch):
+def petpat(bot, monkeypatch, http):
     """O módulo que o bot carregou, com o banco sem carinhos e o dia fixo (muda com `petpat.go(dia)`)."""
     module = bot.get_command("petpat")._callback.__globals__["petpat"]
     module.db.execute("DELETE FROM petpat_pats")
     module.go = lambda day: monkeypatch.setattr(module, "chat_day", lambda: day)
-    module.go("2026-12-24")
+    module.go(DAY)
+    monkeypatch.setattr(module, "GIFTS", "http://jogo.test/presentes")
+    monkeypatch.setattr(module, "_later", None)
+    http.add("jogo.test", {"known": ["p0", "tarde"]})
     return module
 
 
-def test_codes_are_the_ones_of_the_game():
-    from braybotinho.services.petpat import code_of
-
-    assert {day: code_of(day) for day in CODES} == CODES
+def told(http):
+    return [call.json for call in http.calls if "jogo.test" in call.url]
 
 
 def test_visitors():
@@ -51,13 +54,39 @@ async def test_three_pats_a_day_for_each_person(bot, petpat):
     assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_pats WHERE day = '2026-12-24'")["n"] == 0
 
 
-async def test_the_code_comes_with_the_fifteenth_pat(bot, petpat):
+async def test_the_gift_comes_with_the_fifteenth_pat(bot, petpat, http):
     replies = [(await run(bot, "petpat", author_id=f"p{n // 3}"))[0] for n in range(15)]
-    assert not any("COELHO" in reply for reply in replies[:14])
-    code = f"o chat encheu {petpat.visitor_of('2026-12-24')} de carinho! 🎁 Presente no PetPat: COELHO-7255 (vale até amanhã em petpat.braybotinho.com.br)"
-    assert replies[14] == code
-    # quem chega depois também recebe, e quem já fez os seus vê de novo
-    assert await run(bot, "petpat", author_id="tarde") == [code] == await run(bot, "petpat", author_id="p0")
+    assert not any("🎁" in reply for reply in replies[:14])
+    full = f"o chat encheu {petpat.visitor_of(DAY)} de carinho! "
+    assert replies[14] == full + GOAL
+    assert told(http) == [{"day": DAY, "to": ["p0", "p1", "p2", "p3", "p4"]}]
+    # quem chega depois também ganha, e cada um sabe se falta entrar no jogo com a Twitch
+    assert await run(bot, "petpat", author_id="tarde") == [full + "🎁 Sua visita no PetPat chega sozinha à porta do seu abrigo"]
+    assert await run(bot, "petpat", author_id="sem") == [full + "🎁 Para receber sua visita no PetPat, entre com a Twitch em petpat.braybotinho.com.br nos próximos 7 dias"]
+    assert [call["to"] for call in told(http)[1:]] == [["tarde"], ["sem"]]
+    assert petpat._unsent(DAY) == []
+
+
+async def test_only_who_took_part_gets_it(petpat):
+    for n in range(15):
+        petpat.pat("1", f"p{n // 3}", DAY)
+    petpat.pat("2", "outro", DAY)
+    assert sorted(petpat._unsent(DAY)) == ["p0", "p1", "p2", "p3", "p4"]
+    assert petpat.pat("1", "p0", DAY) == (False, 15)
+    assert petpat.pat("1", "tarde", DAY) == (True, 16)
+    assert petpat.pat("1", "tarde", DAY) == (False, 16)
+
+
+async def test_without_an_answer_it_tries_again(bot, petpat, http, monkeypatch):
+    monkeypatch.setattr(petpat, "RETRY", (0, 0))
+    http.add("jogo.test", status=503)
+    for n in range(15):
+        reply = (await run(bot, "petpat", author_id=f"p{n // 3}"))[0]
+    assert reply.endswith(GOAL)
+    assert len(petpat._unsent(DAY)) == 5
+    http.add("jogo.test", {"known": []})
+    await asyncio.wait_for(petpat._later, 5)
+    assert petpat._unsent(DAY) == [] and told(http)[-1]["to"] == ["p0", "p1", "p2", "p3", "p4"]
 
 
 async def test_each_channel_has_its_own_count(petpat):
@@ -81,7 +110,7 @@ async def test_in_english(bot, petpat):
 
 async def test_replies_fit_in_the_chat(petpat):
     longest = max(len(name) for visitor in petpat.VISITORS for name in visitor.values())
-    assert longest + 200 < 500
+    assert longest + 250 < 500
 
 
 def test_the_day_is_the_one_of_brasilia():

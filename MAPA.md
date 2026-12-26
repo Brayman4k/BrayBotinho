@@ -80,7 +80,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 | `command_usage`, `chat_messages`, `fan_uses` | estatísticas por dia: usos de comandos por canal, mensagens por pessoa, comandos por pessoa (`%fãs`) |
 | `dbd_snapshots` | fotos das estatísticas da Steam no DBD, quando mudam |
 | `supports`, `pix_payments` | apoios por Pix (Mercado Pago) e os cookies de recompensa |
-| `petpat_pats` | os carinhos de hoje no visitante do jogo PetPat, por canal e pessoa (`%petpat`) |
+| `petpat_pats` | os carinhos de hoje no visitante do jogo PetPat, por canal e pessoa (`%petpat`), e se o jogo já sabe do presente |
 | `suggestions` | `%bug` e `%sugestao`, que o dono vê no painel |
 
 - **Migrações:** sem ferramenta. Tabelas novas entram com `CREATE TABLE IF NOT EXISTS` toda vez que o bot liga; colunas novas entram pelo laço de `ALTER TABLE` em `_connect`, que confere `PRAGMA table_info`. Não há como desfazer uma mudança: o backup é a rede de segurança.

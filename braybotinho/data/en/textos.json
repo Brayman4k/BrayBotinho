@@ -334,13 +334,15 @@
   "você fez carinho em {pets}": "you petted {pets}",
   "você fez carinho n{visitor}! 🐾 {total} de {goal} para o presente do PetPat": "you petted {visitor}! 🐾 {total} of {goal} for the PetPat gift",
   "você já fez seus {limit} carinhos de hoje, chame mais gente! 🐾 {total} de {goal} para o presente do PetPat": "you already gave your {limit} pats for today, bring more people! 🐾 {total} of {goal} for the PetPat gift",
-  "o chat encheu {visitor} de carinho! 🎁 Presente no PetPat: {code} (vale até amanhã em {site})": "chat covered {visitor} in pats! 🎁 PetPat gift: {code} (good until tomorrow at {site})",
+  "o chat encheu {visitor} de carinho! 🎁 Quem fez carinho ganhou uma visita no PetPat, que chega sozinha para quem entrar com a Twitch em {site}": "chat covered {visitor} in pats! 🎁 Everyone who gave a pat gets a visitor in PetPat, which comes on its own if you sign in with Twitch at {site}",
+  "o chat encheu {visitor} de carinho! 🎁 Sua visita no PetPat chega sozinha à porta do seu abrigo": "chat covered {visitor} in pats! 🎁 Your PetPat visitor comes to your shelter's door on its own",
+  "o chat encheu {visitor} de carinho! 🎁 Para receber sua visita no PetPat, entre com a Twitch em {site} nos próximos 7 dias": "chat covered {visitor} in pats! 🎁 To get your PetPat visitor, sign in with Twitch at {site} in the next 7 days",
   "veja os pets de alguém": "see someone's pets",
   "para usar: %pet <nome_do_usuario|autor>": "usage: %pet <username|you>",
   "adquira um dos pets disponíveis na loja (%petlist)": "get one of the pets in the shop (%petlist)",
   "para usar: %petbuy <especie_do_pet>": "usage: %petbuy <pet_species>",
   "dê um nome para o seu pet": "give your pet a name",
-  "faça carinho no visitante do dia (e nos seus pets): o chat junto ganha um presente no jogo PetPat": "pet the visitor of the day (and your own pets): together, chat wins a gift in the game PetPat",
+  "faça carinho no visitante do dia (e nos seus pets): quem participa ganha uma visita no jogo PetPat": "pet the visitor of the day (and your own pets): everyone who joins in gets a visitor in the game PetPat",
   "devolva um pet em troca de parte da quantia que gastou": "return a pet for part of what you paid",
   "veja os pets disponíveis para adquirir": "see the pets you can get"
 }
