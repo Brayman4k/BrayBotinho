@@ -65,7 +65,7 @@ def test_visitors():
         assert visitor_of("2026-12-24").startswith("the ")
 
 
-async def test_the_first_call_brings_the_visitor_and_then_the_bot_is_quiet(bot, petpat):
+async def test_the_first_call_brings_the_visitor_and_the_next_ones_say_it_is_here(bot, petpat):
     visitor = petpat.visitor_of(DAY)
     assert await run(bot, "petpat", author_id="p1") == [
         f"{visitor} veio visitar o chat! 🐾 Quem conversar nos próximos 10 minutos e entrar com a Twitch em {SITE} ganha uma visita no jogo PetPat"
@@ -74,7 +74,9 @@ async def test_the_first_call_brings_the_visitor_and_then_the_bot_is_quiet(bot, 
     until = petpat.db.fetchone("SELECT until FROM petpat_visits")["until"]
     assert 590 < until - time.time() <= 600
     for person in ("p1", "p2"):
-        assert await run(bot, "petpat", author_id=person) == []
+        assert await run(bot, "petpat", author_id=person) == [
+            f"a visita do PetPat ainda está no chat 🐾 Quem conversar até ela ir embora e entrar com a Twitch em {SITE} ganha uma visita no jogo"
+        ]
 
 
 async def test_who_chatted_gets_the_gift(bot, petpat, http):
@@ -86,7 +88,7 @@ async def test_who_chatted_gets_the_gift(bot, petpat, http):
     assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people")["n"] == 0 and not petpat.visited("1")
     # quem fala depois não entra, e o canal só tem outra no dia seguinte
     await petpat.hear("1", "tarde", "tarde")
-    assert await run(bot, "petpat", author_id="tarde") == ["a visita de hoje já passou por aqui, amanhã tem outra 🐾"]
+    assert await run(bot, "petpat", author_id="tarde") == [f"a visita de hoje já foi embora, amanhã tem outra 🐾 Enquanto isso, conheça o jogo PetPat: {SITE}"]
     petpat.go("2026-12-25")
     assert "veio visitar" in (await run(bot, "petpat", author_id="tarde"))[0]
 
@@ -196,13 +198,21 @@ async def test_midnight_does_not_end_a_visit(bot, petpat):
     assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people WHERE day = ?", (DAY,))["n"] == 0
 
 
-async def test_own_pets_are_petted_outside_the_visit(bot, petpat):
+async def test_who_has_pets_pets_them_and_brings_no_visitor(bot, petpat):
     owner = UserModel.get_or_create("dono", name="dono")
     if not owner.pets:
         owner.add_pet(specie=next(iter(json.load(open("braybotinho/data/pets.json", encoding="utf-8")))))
-    await visit(petpat, bot, "p1", "p2", "p3")
-    reply = (await run(bot, "petpat", author="dono", author_id="dono", user=True))[0]
-    assert reply.startswith("você fez carinho em ") and "visita" not in reply
+    call = lambda: run(bot, "petpat", author="dono", author_id="dono", user=True)
+    before = await call()
+    assert before[0].startswith("você fez carinho em ") and before[0].endswith(SITE) and not petpat.visited("1")
+    petpat.arrive("1", "p1", DAY)
+    assert await call() == before
+
+
+async def test_the_address_fits_after_many_pets(bot):
+    some = bot.get_command("petpat")._callback.__globals__["_some_pets"]
+    assert some(["Rex 🐶", "Mimi 🐱"]) == "Rex 🐶 Mimi 🐱"
+    assert len(some(["x" * 32] * 40)) <= 300 and some(["x" * 32] * 40).endswith("...")
 
 
 async def test_in_english(bot, petpat):

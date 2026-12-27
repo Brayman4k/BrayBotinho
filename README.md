@@ -29,6 +29,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.59.0 (27/12/2026): o `%petpat` sempre mostra o jogo
+
+- **O link em toda resposta:** tudo o que o bot responde ao `%petpat` traz o endereço do jogo [PetPat](https://petpat.braybotinho.com.br).
+- **Quem tem pets no bot** faz carinho neles, a qualquer hora.
+- **Quem não tem** chama o visitante do dia para o chat. Se ele já estiver lá, o bot diz que ainda dá tempo de conversar e ganhar a visita no jogo.
+- **Se a visita já foi embora,** o bot avisa que amanhã tem outra.
+
 ### v0.58.0 (27/12/2026): a visita do PetPat sem encher o chat
 
 - **Basta conversar:** o primeiro `%petpat` do dia no canal chama um bichinho do jogo [PetPat](https://petpat.braybotinho.com.br), que fica 10 minutos no chat. Quem conversar nesse tempo ganha uma visita no jogo, sem digitar comando.

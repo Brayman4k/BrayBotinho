@@ -331,9 +331,10 @@
   "boa escolha": "good choice",
   "você se livrou do seu pet e recebeu {earnings} cookies, parabéns, você é um péssimo ser humano!": "you got rid of your pet and received {earnings} cookies, congratulations, you are a terrible human being!",
   "pets disponíveis (adquira com {prefix}petbuy): {pets}": "available pets (get one with {prefix}petbuy): {pets}",
-  "você fez carinho em {pets}": "you petted {pets}",
+  "você fez carinho em {pets} Tem mais bichinhos no jogo PetPat: {site}": "you petted {pets} There are more pets in the game PetPat: {site}",
   "{visitor} veio visitar o chat! 🐾 Quem conversar nos próximos {minutes} minutos e entrar com a Twitch em {site} ganha uma visita no jogo PetPat": "{visitor} came to visit the chat! 🐾 Chat in the next {minutes} minutes and sign in with Twitch at {site} to get a visitor in the game PetPat",
-  "a visita de hoje já passou por aqui, amanhã tem outra 🐾": "today's visitor has already been here, another one comes tomorrow 🐾",
+  "a visita do PetPat ainda está no chat 🐾 Quem conversar até ela ir embora e entrar com a Twitch em {site} ganha uma visita no jogo": "the PetPat visitor is still in the chat 🐾 Chat before it leaves and sign in with Twitch at {site} to get a visitor in the game",
+  "a visita de hoje já foi embora, amanhã tem outra 🐾 Enquanto isso, conheça o jogo PetPat: {site}": "today's visitor has already left, another one comes tomorrow 🐾 Meanwhile, check out the game PetPat: {site}",
   "{visitor} foi embora, porque o chat estava quieto 🐾 Quando tiver mais gente, é só chamar de novo": "{visitor} left, because the chat was quiet 🐾 When more people are here, just call again",
   "{visitor} foi embora feliz! 🎁 A visita no PetPat chega sozinha para quem conversou e já entrou com a Twitch em {site}": "{visitor} left happy! 🎁 Everyone who chatted and has signed in with Twitch at {site} gets a visitor in PetPat, which comes on its own",
   "{visitor} foi embora feliz! 🐾 Para ganhar uma visita no jogo PetPat na próxima vez, entre com a Twitch em {site}": "{visitor} left happy! 🐾 To get a visitor in the game PetPat next time, sign in with Twitch at {site}",
@@ -344,7 +345,7 @@
   "adquira um dos pets disponíveis na loja (%petlist)": "get one of the pets in the shop (%petlist)",
   "para usar: %petbuy <especie_do_pet>": "usage: %petbuy <pet_species>",
   "dê um nome para o seu pet": "give your pet a name",
-  "chame um visitante do jogo PetPat para o chat: quem conversar enquanto ele está ganha uma visita no jogo": "call a visitor from the game PetPat to the chat: everyone who chats while it is here gets a visitor in the game",
+  "faça carinho nos seus pets ou, se não tiver nenhum, chame um visitante do jogo PetPat para o chat: quem conversar enquanto ele está ganha uma visita no jogo": "pet your pets or, if you have none, call a visitor from the game PetPat to the chat: everyone who chats while it is here gets a visitor in the game",
   "devolva um pet em troca de parte da quantia que gastou": "return a pet for part of what you paid",
   "veja os pets disponíveis para adquirir": "see the pets you can get"
 }

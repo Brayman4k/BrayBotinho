@@ -12,6 +12,15 @@ from braybotinho.utils.time import datetime
 PETS = json_to_dict("braybotinho//data//pets.json")
 
 
+def _some_pets(pets: list[str], most: int = 300) -> str:
+    """Quantos couberem: com pets demais, o que vem depois ficaria fora da mensagem."""
+    text = " ".join(pets)
+    while len(text) > most:
+        pets = pets[:-1]
+        text = " ".join(pets) + "..."
+    return text
+
+
 class Pet(Cog):
     """Pets
 
@@ -119,10 +128,14 @@ class Pet(Cog):
             ctx.user.update_pet(pet, name=name)
             await ctx.reply(tr("agora você tem um pet chamado {name}", name=name))
 
-    @helper("chame um visitante do jogo PetPat para o chat: quem conversar enquanto ele está ganha uma visita no jogo")
+    @helper("faça carinho nos seus pets ou, se não tiver nenhum, chame um visitante do jogo PetPat para o chat: quem conversar enquanto ele está ganha uma visita no jogo")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
     @command()
     async def petpat(self, ctx: Context) -> None:
+        # toda resposta leva o endereço do jogo
+        if ctx.user and ctx.user.pets:
+            pets = _some_pets([f'{pet} {PETS[pet.specie]["emoji"]}' for pet in ctx.user.pets])
+            return await ctx.reply(tr("você fez carinho em {pets} Tem mais bichinhos no jogo PetPat: {site}", pets=pets, site=petpat.SITE))
         day = petpat.chat_day()
         until = await asyncio.to_thread(petpat.arrive, ctx.channel.id, ctx.author.id, day)
         if until:
@@ -132,11 +145,8 @@ class Pet(Cog):
                 visitor=petpat.visitor_of(day), minutes=petpat.MINUTES, site=petpat.SITE,
             ))
         if petpat.visited(ctx.channel.id):
-            return None  # durante a visita o bot não responde a ninguém, para não encher o chat
-        if ctx.user and ctx.user.pets:
-            pets = " ".join([f'{pet} {PETS[pet.specie]["emoji"]}' for pet in ctx.user.pets])
-            return await ctx.reply(tr("você fez carinho em {pets}", pets=pets))
-        return await ctx.reply(tr("a visita de hoje já passou por aqui, amanhã tem outra 🐾"))
+            return await ctx.reply(tr("a visita do PetPat ainda está no chat 🐾 Quem conversar até ela ir embora e entrar com a Twitch em {site} ganha uma visita no jogo", site=petpat.SITE))
+        return await ctx.reply(tr("a visita de hoje já foi embora, amanhã tem outra 🐾 Enquanto isso, conheça o jogo PetPat: {site}", site=petpat.SITE))
 
     @helper("devolva um pet em troca de parte da quantia que gastou")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
