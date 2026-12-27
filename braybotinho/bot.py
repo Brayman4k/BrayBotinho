@@ -34,6 +34,7 @@ from braybotinho.models.channel import ChannelModel
 from braybotinho.models.custom_command import MAX_PER_CHANNEL, MAX_RESPONSE, CustomCommand, custom_commands, render, valid_name
 from braybotinho.models.timer import Timer, timers
 from braybotinho.models.user import UserModel, flush_activity, needs_listeners, record_activity
+from braybotinho.services import petpat
 
 # Permissões pedidas para a conta do bot no OAuth da Twitch
 BOT_SCOPES = " ".join([
@@ -391,6 +392,7 @@ class BrayBotinho(Bot):
         if self.bot_id not in self.tokens:
             return self._log_oauth_instructions()
         await self.join_all_channels()
+        petpat.waiting(self)
         self._start_check_channels()
 
     async def _start_kick(self) -> None:
@@ -455,6 +457,7 @@ class BrayBotinho(Bot):
         if getattr(self, "_closed_once", False):
             return
         self._closed_once = True
+        petpat.forget()
         if self._check_channels_started:
             self.check_channels.cancel()
             self._check_channels_started = False
@@ -544,6 +547,7 @@ class BrayBotinho(Bot):
             usage.record_message(broadcaster_id, str(payload.chatter.id), payload.chatter.name or "")
         if not self.is_online(message):
             return None
+        await petpat.hear(broadcaster_id, payload.chatter.id, payload.chatter.name)
         # Remove os caracteres invisíveis que clientes de chat usam para burlar "mensagem repetida"
         # (Chatterino usa U+E0000; 7TV/BTTV e outros usam U+034F, que aparecia como "@͏" no %fa)
         payload.text = INVISIBLE.sub("", payload.text or "").strip()

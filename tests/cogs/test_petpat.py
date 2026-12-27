@@ -1,34 +1,58 @@
 # -*- coding: utf-8 -*-
-"""O presente do jogo PetPat. O programa que o recebe tem os testes dele no jogo (`server/test_account.py`)."""
+"""A visita do jogo PetPat. O programa que recebe os presentes tem os testes dele no jogo (`server/test_account.py`)."""
 import asyncio
 import json
 import re
+import time
+from types import SimpleNamespace as NS
 
 import pytest
 
-from braybotinho.ext.i18n import language
-from braybotinho.models.user import UserModel
+from braybotinho.ext.i18n import language, set_language
+from braybotinho.models.user import UserModel, flush_activity
 from tests.conftest import run
 
 DAY = "2026-12-24"
-GOAL = "🎁 Quem fez carinho ganhou uma visita no PetPat, que chega sozinha para quem entrar com a Twitch em petpat.braybotinho.com.br"
+SITE = "petpat.braybotinho.com.br"
 
 
 @pytest.fixture
-def petpat(bot, monkeypatch, http):
-    """O módulo que o bot carregou, com o banco sem carinhos e o dia fixo (muda com `petpat.go(dia)`)."""
+async def petpat(bot, monkeypatch, http):
+    """O módulo com o banco sem visitas, o dia fixo (muda com `petpat.go(dia)`) e o que o bot fala sozinho em `petpat.said`."""
+    from braybotinho.models.channel import ChannelModel
+
     module = bot.get_command("petpat")._callback.__globals__["petpat"]
-    module.db.execute("DELETE FROM petpat_pats")
+    for table in ("petpat_visits", "petpat_people"):
+        module.db.execute(f"DELETE FROM {table}")
+    module.forget()
     module.go = lambda day: monkeypatch.setattr(module, "chat_day", lambda: day)
     module.go(DAY)
+    module.said = []
+
+    async def send_to(name, content):
+        module.said.append((name, content))
+
+    monkeypatch.setattr(bot, "send_to", send_to)
+    bot.channels = {"canal": ChannelModel(id="1", name="canal"), "outro": ChannelModel(id="2", name="outro")}
     monkeypatch.setattr(module, "GIFTS", "http://jogo.test/presentes")
     monkeypatch.setattr(module, "_later", None)
-    http.add("jogo.test", {"known": ["p0", "tarde"]})
-    return module
+    http.add("jogo.test", {"known": ["p1", "p2"]})
+    yield module
+    module.forget()
+    set_language(None)
 
 
 def told(http):
     return [call.json for call in http.calls if "jogo.test" in call.url]
+
+
+async def visit(petpat, bot, *people, channel="1", day=DAY):
+    """Uma visita inteira, sem esperar os 10 minutos."""
+    first, *others = people
+    assert petpat.arrive(channel, first, day)
+    for person in others:
+        await petpat.hear(channel, person, person)
+    await petpat.stay(bot, channel, day, time.time())
 
 
 def test_visitors():
@@ -41,71 +65,154 @@ def test_visitors():
         assert visitor_of("2026-12-24").startswith("the ")
 
 
-async def test_three_pats_a_day_for_each_person(bot, petpat):
-    visitor = petpat.visitor_of("2026-12-24")
-    assert await run(bot, "petpat", author_id="p1") == [f"você fez carinho n{visitor}! 🐾 1 de 15 para o presente do PetPat"]
-    await run(bot, "petpat", author_id="p1")
-    assert "3 de 15" in (await run(bot, "petpat", author_id="p1"))[0]
-    full = "você já fez seus 3 carinhos de hoje, chame mais gente! 🐾 3 de 15 para o presente do PetPat"
-    assert await run(bot, "petpat", author_id="p1") == [full]
-    assert "4 de 15" in (await run(bot, "petpat", author_id="p2"))[0]
+async def test_the_first_call_brings_the_visitor_and_then_the_bot_is_quiet(bot, petpat):
+    visitor = petpat.visitor_of(DAY)
+    assert await run(bot, "petpat", author_id="p1") == [
+        f"{visitor} veio visitar o chat! 🐾 Quem conversar nos próximos 10 minutos e entrar com a Twitch em {SITE} ganha uma visita no jogo PetPat"
+    ]
+    assert petpat.visited("1") and not petpat.visited("2")
+    until = petpat.db.fetchone("SELECT until FROM petpat_visits")["until"]
+    assert 590 < until - time.time() <= 600
+    for person in ("p1", "p2"):
+        assert await run(bot, "petpat", author_id=person) == []
+
+
+async def test_who_chatted_gets_the_gift(bot, petpat, http):
+    await visit(petpat, bot, "p1", "p2", "p3", "p3")
+    visitor = petpat.visitor_of(DAY)
+    assert petpat.said == [("canal", f"{visitor} foi embora feliz! 🎁 2 pessoas ganharam uma visita no PetPat. Para ganhar na próxima vez, entre com a Twitch em {SITE}")]
+    assert told(http) == [{"day": DAY, "to": ["p1", "p2", "p3"]}]
+    # entregue, o bot não guarda mais quem conversou
+    assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people")["n"] == 0 and not petpat.visited("1")
+    # quem fala depois não entra, e o canal só tem outra no dia seguinte
+    await petpat.hear("1", "tarde", "tarde")
+    assert await run(bot, "petpat", author_id="tarde") == ["a visita de hoje já passou por aqui, amanhã tem outra 🐾"]
     petpat.go("2026-12-25")
-    assert "1 de 15" in (await run(bot, "petpat", author_id="p1"))[0]
-    assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_pats WHERE day = '2026-12-24'")["n"] == 0
+    assert "veio visitar" in (await run(bot, "petpat", author_id="tarde"))[0]
 
 
-async def test_the_gift_comes_with_the_fifteenth_pat(bot, petpat, http):
-    replies = [(await run(bot, "petpat", author_id=f"p{n // 3}"))[0] for n in range(15)]
-    assert not any("🎁" in reply for reply in replies[:14])
-    full = f"o chat encheu {petpat.visitor_of(DAY)} de carinho! "
-    assert replies[14] == full + GOAL
-    assert told(http) == [{"day": DAY, "to": ["p0", "p1", "p2", "p3", "p4"]}]
-    # quem chega depois também ganha, e cada um sabe se falta entrar no jogo com a Twitch
-    assert await run(bot, "petpat", author_id="tarde") == [full + "🎁 Sua visita no PetPat chega sozinha à porta do seu abrigo"]
-    assert await run(bot, "petpat", author_id="sem") == [full + "🎁 Para receber sua visita no PetPat, entre com a Twitch em petpat.braybotinho.com.br nos próximos 7 dias"]
-    assert [call["to"] for call in told(http)[1:]] == [["tarde"], ["sem"]]
-    assert petpat._unsent(DAY) == []
+@pytest.mark.parametrize("known, words", [(["p1"], "🎁 1 pessoa ganhou uma visita"), ([], "🐾 Para ganhar uma visita no jogo PetPat na próxima vez")])
+async def test_few_or_no_winners(bot, petpat, http, known, words):
+    http.add("jogo.test", {"known": known})
+    await visit(petpat, bot, "p1", "p2", "p3")
+    assert words in petpat.said[0][1]
 
 
-async def test_only_who_took_part_gets_it(petpat):
-    for n in range(15):
-        petpat.pat("1", f"p{n // 3}", DAY)
-    petpat.pat("2", "outro", DAY)
-    assert sorted(petpat._unsent(DAY)) == ["p0", "p1", "p2", "p3", "p4"]
-    assert petpat.pat("1", "p0", DAY) == (False, 15)
-    assert petpat.pat("1", "tarde", DAY) == (True, 16)
-    assert petpat.pat("1", "tarde", DAY) == (False, 16)
+async def test_a_quiet_chat_can_call_again(bot, petpat, http):
+    await visit(petpat, bot, "p1", "p2")
+    assert "porque o chat estava quieto" in petpat.said[0][1] and told(http) == []
+    assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people")["n"] == 0
+    assert "veio visitar" in (await run(bot, "petpat", author_id="p1"))[0]
+
+
+async def test_other_bots_do_not_count(bot, petpat, http):
+    petpat.arrive("1", "p1", DAY)
+    for name in ("Nightbot", "StreamElements"):
+        await petpat.hear("1", name, name)
+    await petpat.stay(bot, "1", DAY, time.time())
+    assert "quieto" in petpat.said[0][1] and told(http) == []
+
+
+async def test_messages_of_the_chat_are_heard(bot, petpat, monkeypatch):
+    from braybotinho.ext.config import config
+
+    petpat.arrive("1", "p1", DAY)
+
+    def message(author, text, *, id, shared=None):
+        return NS(id=id, text=text, source_broadcaster=shared, broadcaster=NS(id="1", name="canal"), chatter=NS(id=author, name=author, color=None))
+
+    async def nothing(ctx):
+        return True
+
+    monkeypatch.setattr(bot, "run_custom_command", nothing)
+    monkeypatch.setattr(bot, "listeners", [])
+    monkeypatch.setattr(bot, "get_context", lambda payload: NS(author=NS(id=payload.chatter.id, name=payload.chatter.name, color=None), message=NS(content=payload.text), channel=payload.broadcaster, user=None))
+    await bot.event_message(message("p2", "oi gente", id="m1"))
+    await bot.event_message(message("p3", "de outro chat", id="m2", shared=NS(id="9")))
+    await bot.event_message(message(str(config.bot_id), "eu mesmo", id="m3"))
+    bot.channels["canal"].online = False
+    await bot.event_message(message("p4", "bot pausado", id="m4"))
+    flush_activity()  # não sobra para outros testes
+    assert [row["user_id"] for row in petpat.db.execute("SELECT user_id FROM petpat_people ORDER BY user_id").fetchall()] == ["p1", "p2"]
 
 
 async def test_without_an_answer_it_tries_again(bot, petpat, http, monkeypatch):
     monkeypatch.setattr(petpat, "RETRY", (0, 0))
     http.add("jogo.test", status=503)
-    for n in range(15):
-        reply = (await run(bot, "petpat", author_id=f"p{n // 3}"))[0]
-    assert reply.endswith(GOAL)
-    assert len(petpat._unsent(DAY)) == 5
+    await visit(petpat, bot, "p1", "p2", "p3")
+    assert "chega sozinha para quem conversou e já entrou com a Twitch" in petpat.said[0][1]
+    assert petpat._unsent(DAY) == ["p1", "p2", "p3"]
     http.add("jogo.test", {"known": []})
     await asyncio.wait_for(petpat._later, 5)
-    assert petpat._unsent(DAY) == [] and told(http)[-1]["to"] == ["p0", "p1", "p2", "p3", "p4"]
+    assert petpat._unsent(DAY) == [] and told(http)[-1]["to"] == ["p1", "p2", "p3"]
 
 
-async def test_each_channel_has_its_own_count(petpat):
-    assert petpat.pat("1", "a", "2026-12-24") == (True, 1)
-    assert petpat.pat("2", "a", "2026-12-24") == (True, 1)
-    assert petpat.pat("1", "b", "2026-12-24") == (True, 2)
+async def test_gives_up_after_a_while(bot, petpat, http, monkeypatch):
+    monkeypatch.setattr(petpat, "RETRY", (0, 0))
+    http.add("jogo.test", status=503)
+    await visit(petpat, bot, "p1", "p2", "p3")
+    # o bot reiniciou sem resposta: tenta de novo, e no fim não guarda ninguém
+    petpat._later.cancel()
+    petpat._later = None
+    assert petpat.waiting(bot) == []
+    await asyncio.wait_for(petpat._later, 5)
+    assert len(told(http)) == 3 and petpat._days_owed() == []
 
 
-async def test_own_pets_are_still_petted(bot, petpat):
+async def test_a_visit_goes_on_after_the_bot_restarts(bot, petpat, http):
+    petpat.arrive("1", "p1", DAY)
+    await petpat.hear("1", "p2", "p2")
+    petpat.arrive("2", "x1", DAY)
+    petpat.forget()
+    assert not petpat.visited("1")
+    # a do outro canal acabou faz tempo: entrega, mas não fala
+    petpat.db.execute("UPDATE petpat_visits SET until = ? WHERE channel_id = '2'", (time.time() - 3600,))
+    petpat.db.execute("UPDATE petpat_visits SET until = ? WHERE channel_id = '1'", (time.time() + 0.3,))
+    for person in ("x2", "x3"):
+        petpat.db.execute("INSERT INTO petpat_people (day, channel_id, user_id) VALUES (?, '2', ?)", (DAY, person))
+    tasks = petpat.waiting(bot)
+    assert petpat.visited("1")
+    await petpat.hear("1", "p3", "p3")
+    await asyncio.wait_for(asyncio.gather(*tasks), 5)
+    assert [name for name, _ in petpat.said] == ["canal"]
+    assert [call["to"] for call in told(http)] == [["x1", "x2", "x3"], ["p1", "p2", "p3"]]
+
+
+async def test_each_channel_has_its_own_visit(bot, petpat, http):
+    petpat.arrive("2", "p1", DAY)
+    await visit(petpat, bot, "p1", "p2", "p3")
+    # a do outro canal ainda não acabou
+    assert petpat.visited("2") and petpat._unsent(DAY) == []
+    assert [tuple(row) for row in petpat.db.execute("SELECT channel_id, user_id FROM petpat_people").fetchall()] == [("2", "p1")]
+
+
+async def test_midnight_does_not_end_a_visit(bot, petpat):
+    assert petpat.arrive("1", "p1", DAY)
+    assert petpat.arrive("2", "p9", "2026-12-25")
+    assert petpat.arrive("1", "p1", "2026-12-25") is None
+    assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people WHERE day = ?", (DAY,))["n"] == 1
+    petpat.forget()
+    assert petpat.arrive("1", "p1", "2026-12-26")
+    assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people WHERE day = ?", (DAY,))["n"] == 0
+
+
+async def test_own_pets_are_petted_outside_the_visit(bot, petpat):
     owner = UserModel.get_or_create("dono", name="dono")
     if not owner.pets:
         owner.add_pet(specie=next(iter(json.load(open("braybotinho/data/pets.json", encoding="utf-8")))))
+    await visit(petpat, bot, "p1", "p2", "p3")
     reply = (await run(bot, "petpat", author="dono", author_id="dono", user=True))[0]
-    assert reply.startswith("você fez carinho em ") and " | você fez carinho n" in reply and "1 de 15" in reply
+    assert reply.startswith("você fez carinho em ") and "visita" not in reply
 
 
 async def test_in_english(bot, petpat):
+    bot.channels["canal"].language = "en"
     with language("en"):
-        assert (await run(bot, "petpat", author_id="e1"))[0].startswith("you petted the ")
+        assert "came to visit the chat" in (await run(bot, "petpat", author_id="p1"))[0]
+    for person in ("p2", "p3"):
+        await petpat.hear("1", person, person)
+    await petpat.stay(bot, "1", DAY, time.time())
+    assert "2 people got a visitor" in petpat.said[0][1]
 
 
 async def test_replies_fit_in_the_chat(petpat):

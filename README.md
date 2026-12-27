@@ -29,6 +29,15 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.58.0 (27/12/2026): a visita do PetPat sem encher o chat
+
+- **Basta conversar:** o primeiro `%petpat` do dia no canal chama um bichinho do jogo [PetPat](https://petpat.braybotinho.com.br), que fica 10 minutos no chat. Quem conversar nesse tempo ganha uma visita no jogo, sem digitar comando.
+- **Três mensagens em vez de trinta:** o comando, um aviso do bot quando o visitante chega e outro quando vai embora. Durante a visita, o bot não responde a outros `%petpat`.
+- **Dá tempo de entrar:** o aviso tem o endereço do jogo, e vale entrar com a Twitch até o visitante ir embora.
+- **Uma visita por dia em cada canal**, com pelo menos 3 pessoas conversando. Se o chat estiver quieto, dá para chamar de novo mais tarde.
+- **Seus pets:** fora da visita, `%petpat` continua fazendo carinho neles.
+- **O que o bot conta ao jogo:** o dia e o número na Twitch de quem conversou durante a visita. Depois disso o bot apaga a lista, e o jogo só guarda o de quem já entrou nele com a Twitch.
+
 ### v0.57.0 (26/12/2026): o presente do PetPat chega sozinho
 
 - **Sem código para digitar:** quando o chat completa os 15 carinhos, cada pessoa que usou `%petpat` naquele dia ganha uma visita no jogo [PetPat](https://petpat.braybotinho.com.br). Ela chega sozinha à porta do abrigo de quem entrou no jogo com a Twitch.

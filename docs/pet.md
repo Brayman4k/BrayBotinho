@@ -24,7 +24,7 @@ Veja os pets disponíveis para adquirir
 Dê um nome para o seu pet
 
 ### `%petpat`
-Faça carinho no visitante do dia (e nos seus pets): quem participa ganha uma visita no jogo PetPat
+Chame um visitante do jogo PetPat para o chat: quem conversar enquanto ele está ganha uma visita no jogo
 
 ### `%petsell`
 Devolva um pet em troca de parte da quantia que gastou

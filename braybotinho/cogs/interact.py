@@ -10,6 +10,7 @@ from braybotinho import config
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, examples, helper, usage
 from braybotinho.ext.i18n import current_language, tr
+from braybotinho.utils.bots import KNOWN_BOTS
 from braybotinho.utils.convert import str_to_int
 from braybotinho.models import shop
 from braybotinho.models.user import UserModel
@@ -36,13 +37,6 @@ FIGHT_YES = ("sim", "s", "yes", "y")
 FIGHT_NO = ("não", "nao", "n", "no")
 
 
-# bots comuns na lista de viewers, que nunca são sorteados (além de qualquer nome terminado em "bot")
-KNOWN_BOTS = {
-    "nightbot", "streamelements", "streamlabs", "moobot", "fossabot", "wizebot", "soundalerts", "sery_bot",
-    "commanderroot", "pokemoncommunitygame", "kofistreambot", "botrixoficial", "blerp", "lurxx", "tangiabot",
-    "streamstickers", "frostytoolsdotcom", "own3d", "creatisbot", "anotherttvviewer", "streamholics",
-    "lolrankbot", "stay_hydrated_bot",
-}
 VIEWERS_CACHE = 60  # segundos com a lista de viewers de cada canal guardada
 
 

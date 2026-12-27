@@ -302,13 +302,23 @@ CREATE TABLE IF NOT EXISTS suggestions (
     created_on  TEXT NOT NULL
 );
 
--- carinhos no visitante do dia do jogo PetPat (%petpat); só os de hoje, os outros são apagados
-CREATE TABLE IF NOT EXISTS petpat_pats (
+-- a visita do dia do jogo PetPat em cada canal (%petpat); só as de hoje e de ontem, as outras são apagadas
+CREATE TABLE IF NOT EXISTS petpat_visits (
+    day         TEXT NOT NULL,
+    channel_id  TEXT NOT NULL,
+    until       REAL NOT NULL,              -- segundos desde 1970
+    ended       INTEGER NOT NULL DEFAULT 0, -- já acabou, com gente bastante
+    PRIMARY KEY (day, channel_id)
+);
+
+-- os carinhos contados até a v0.57.0
+DROP TABLE IF EXISTS petpat_pats;
+
+-- quem conversou enquanto a visita estava no chat; apagado assim que o jogo fica sabendo
+CREATE TABLE IF NOT EXISTS petpat_people (
     day         TEXT NOT NULL,
     channel_id  TEXT NOT NULL,
     user_id     TEXT NOT NULL,
-    count       INTEGER NOT NULL,
-    sent        INTEGER NOT NULL DEFAULT 0, -- o jogo já sabe do presente
     PRIMARY KEY (day, channel_id, user_id)
 );
 """
@@ -383,7 +393,6 @@ class Database:
             ("channels", "valorant_smurf_id", "TEXT"),  # conta secundária, para o %valorantsmurf (v0.49.0)
             ("channels", "dbd_steam_id", "TEXT"),  # Steam ID do streamer para o %dbd (v0.50.0)
             ("channels", "language", "TEXT NOT NULL DEFAULT 'pt'"),  # língua das respostas (v0.55.0)
-            ("petpat_pats", "sent", "INTEGER NOT NULL DEFAULT 0"),  # o jogo já sabe do presente (v0.57.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
