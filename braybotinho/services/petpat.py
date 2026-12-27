@@ -4,6 +4,8 @@
 No fim, o bot diz ao programa das contas do jogo (`server/account.py`, no mesmo servidor) o número na Twitch de quem
 conversou. O jogo só guarda o de quem já entrou nele com a Twitch. Os bichinhos de `data/petpat.json` saem do jogo
 (`tools/bichinhos-do-bot.ts`).
+
+No `%pescar`, quem escolhe o peixe do dia é o mesmo programa, que o entrega no jogo; o bot só conta no chat.
 """
 from __future__ import annotations
 
@@ -20,13 +22,14 @@ from braybotinho.ext.i18n import DEFAULT, current_language, tr
 from braybotinho.utils.bots import KNOWN_BOTS
 from braybotinho.utils.convert import json_to_dict
 
-__all__ = ("ENOUGH", "MINUTES", "SITE", "arrive", "chat_day", "forget", "hear", "stay", "visited", "visitor_of", "waiting")
+__all__ = ("ENOUGH", "MINUTES", "SITE", "arrive", "chat_day", "fish", "forget", "hear", "stay", "visited", "visitor_of", "waiting")
 
 MINUTES = 10  # quanto dura a visita
 ENOUGH = 3  # pessoas conversando para o presente sair
 LATE = 300  # segundos; se o bot voltar depois disso, entrega o presente sem falar no chat
 SITE = "petpat.braybotinho.com.br"
 GIFTS = "http://127.0.0.1:4392/presentes"  # só existe dentro do servidor
+FISHING = "http://127.0.0.1:4392/pescada"
 RETRY = (60, 600, 3600, 6 * 3600)  # segundos até tentar de novo, se o programa das contas não responder
 NO_ANSWER = (ClientError, asyncio.TimeoutError, KeyError, ValueError, TypeError)
 
@@ -206,6 +209,18 @@ async def _give(day: str, people: list[str]) -> Optional[int]:
         return len(set(people) & await _tell(day, await asyncio.to_thread(_unsent, day)))
     except NO_ANSWER:
         _try_later()
+        return None
+
+
+async def fish(day: str, user_id: str) -> Optional[dict]:
+    """O peixe do dia desta pessoa, sempre o mesmo: {"known", "again", "rarity", "pt", "en"}. Só {"known": False} para quem
+    não entrou no jogo com a Twitch, e None sem resposta."""
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=3), raise_for_status=True) as session:
+            async with session.post(FISHING, json={"day": day, "who": str(user_id)}) as response:
+                caught = await response.json()
+        return caught if not caught["known"] or (caught[DEFAULT] and caught["rarity"]) else None
+    except NO_ANSWER:
         return None
 
 

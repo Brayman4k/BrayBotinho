@@ -23,7 +23,7 @@ CORE = (
     "botinfo fas bug help join apoiar invite ping rejoin leave site suggest uptime "
     "cookie cookiecount gift slotmachine fornada stock top enable disable start stop idioma addcmd editcmd delcmd "
     "fight hug kiss love hate boatos tinder pat "
-    "pet petbuy petlist petname petpat petsell"
+    "pet petbuy petlist petname petpat petsell pescar"
 ).split()
 
 

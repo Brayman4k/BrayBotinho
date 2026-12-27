@@ -29,6 +29,13 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.60.0 (27/12/2026): pescar no chat com o `%pescar`
+
+- **`%pescar`** (ou `%fish`) traz um peixe por dia para a coleção do jogo [PetPat](https://petpat.braybotinho.com.br), com moedas. O bot conta no chat qual peixe veio e se ele é comum, incomum, raro ou lendário.
+- **É preciso ter a Twitch conectada ao jogo.** Para quem ainda não conectou, o bot explica como fazer.
+- **O link do jogo vai em toda resposta.** Quem pescar de novo no mesmo dia vê o peixe que já pegou.
+- **O que o bot conta ao jogo:** o dia e o número na Twitch de quem usou o comando. O jogo só guarda o de quem já entrou nele com a Twitch.
+
 ### v0.59.0 (27/12/2026): o `%petpat` sempre mostra o jogo
 
 - **O link em toda resposta:** tudo o que o bot responde ao `%petpat` traz o endereço do jogo [PetPat](https://petpat.braybotinho.com.br).

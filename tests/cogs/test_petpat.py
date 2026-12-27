@@ -234,3 +234,31 @@ def test_the_day_is_the_one_of_brasilia():
     from braybotinho.services.petpat import BRASILIA, chat_day
 
     assert re.fullmatch(r"\d{4}-\d\d-\d\d", chat_day()) and BRASILIA.utcoffset(None).total_seconds() == -3 * 3600
+
+
+FISH = {"known": True, "again": False, "rarity": "rare", "pt": "Peixe-gato", "en": "Catfish"}
+
+
+async def test_fishing_brings_one_a_day(bot, petpat, http, monkeypatch):
+    monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
+    http.add("jogo.test", FISH)
+    assert await run(bot, "pescar", author_id="p1") == [f"você pescou: Peixe-gato (raro)! 🎣 O peixe e as moedas vão para o seu abrigo no jogo PetPat: {SITE}"]
+    assert told(http) == [{"day": DAY, "who": "p1"}]
+    http.add("jogo.test", {**FISH, "again": True})
+    assert await run(bot, "pescar", author_id="p1") == [f"você já pescou hoje: Peixe-gato 🎣 Amanhã tem mais! Enquanto isso, dá para pescar no jogo PetPat: {SITE}"]
+
+
+async def test_fishing_needs_the_account_of_the_game(bot, petpat, http, monkeypatch):
+    monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
+    http.add("jogo.test", {"known": False})
+    assert await run(bot, "pescar", author_id="p1") == [
+        f"para pescar aqui, a sua Twitch precisa estar conectada ao jogo PetPat 🎣 Entre com ela em {SITE} e use %pescar de novo"
+    ]
+
+
+@pytest.mark.parametrize("status, body", [(503, {}), (200, {}), (200, {"known": True})])
+async def test_fishing_without_an_answer_still_shows_the_game(bot, petpat, http, monkeypatch, status, body):
+    monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
+    http.add("jogo.test", body, status=status)
+    [text] = await run(bot, "pescar", author_id="p1")
+    assert text.startswith("os peixes não querem saber") and text.endswith(SITE)

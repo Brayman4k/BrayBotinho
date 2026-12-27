@@ -3,7 +3,7 @@ import asyncio
 
 from braybotinho.bot import BrayBotinho
 from braybotinho.ext.commands import Username, Bucket, Cog, Context, cooldown, command, helper, usage
-from braybotinho.ext.i18n import tr
+from braybotinho.ext.i18n import DEFAULT, current_language, tr
 from braybotinho.services import petpat
 from braybotinho.utils.convert import json_to_dict
 from braybotinho.utils.rand import random_sort
@@ -147,6 +147,22 @@ class Pet(Cog):
         if petpat.visited(ctx.channel.id):
             return await ctx.reply(tr("a visita do PetPat ainda está no chat 🐾 Quem conversar até ela ir embora e entrar com a Twitch em {site} ganha uma visita no jogo", site=petpat.SITE))
         return await ctx.reply(tr("a visita de hoje já foi embora, amanhã tem outra 🐾 Enquanto isso, conheça o jogo PetPat: {site}", site=petpat.SITE))
+
+    @helper("pesque um peixe por dia para a sua coleção no jogo PetPat; é preciso ter entrado nele com a Twitch")
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["fish"])
+    async def pescar(self, ctx: Context) -> None:
+        # toda resposta leva o endereço do jogo
+        caught = await petpat.fish(petpat.chat_day(), ctx.author.id)
+        if caught is None:
+            return await ctx.reply(tr("os peixes não querem saber de anzol agora 🎣 Tente de novo daqui a pouco. Enquanto isso, conheça o jogo PetPat: {site}", site=petpat.SITE))
+        if not caught["known"]:
+            return await ctx.reply(tr("para pescar aqui, a sua Twitch precisa estar conectada ao jogo PetPat 🎣 Entre com ela em {site} e use {prefix}pescar de novo", site=petpat.SITE, prefix=ctx.prefix))
+        fish = caught.get(current_language()) or caught[DEFAULT]
+        if caught["again"]:
+            return await ctx.reply(tr("você já pescou hoje: {fish} 🎣 Amanhã tem mais! Enquanto isso, dá para pescar no jogo PetPat: {site}", fish=fish, site=petpat.SITE))
+        rarity = {"common": tr("comum"), "uncommon": tr("incomum"), "rare": tr("raro"), "legendary": tr("lendário")}.get(caught["rarity"], caught["rarity"])
+        return await ctx.reply(tr("você pescou: {fish} ({rarity})! 🎣 O peixe e as moedas vão para o seu abrigo no jogo PetPat: {site}", fish=fish, rarity=rarity, site=petpat.SITE))
 
     @helper("devolva um pet em troca de parte da quantia que gastou")
     @cooldown(rate=3, per=10, bucket=Bucket.member)
