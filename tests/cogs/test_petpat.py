@@ -100,11 +100,12 @@ async def test_few_or_no_winners(bot, petpat, http, known, words):
     assert words in petpat.said[0][1]
 
 
-async def test_a_quiet_chat_can_call_again(bot, petpat, http):
-    await visit(petpat, bot, "p1", "p2")
-    assert "porque o chat estava quieto" in petpat.said[0][1] and told(http) == []
+async def test_a_single_person_is_enough(bot, petpat, http):
+    http.add("jogo.test", {"known": ["p1"]})
+    await visit(petpat, bot, "p1")
+    assert "🎁 1 pessoa ganhou uma visita" in petpat.said[0][1] and told(http) == [{"day": DAY, "to": ["p1"]}]
     assert petpat.db.fetchone("SELECT COUNT(*) AS n FROM petpat_people")["n"] == 0
-    assert "veio visitar" in (await run(bot, "petpat", author_id="p1"))[0]
+    assert "a visita de hoje já foi embora" in (await run(bot, "petpat", author_id="p1"))[0]
 
 
 async def test_other_bots_do_not_count(bot, petpat, http):
@@ -112,7 +113,7 @@ async def test_other_bots_do_not_count(bot, petpat, http):
     for name in ("Nightbot", "StreamElements"):
         await petpat.hear("1", name, name)
     await petpat.stay(bot, "1", DAY, time.time())
-    assert "quieto" in petpat.said[0][1] and told(http) == []
+    assert told(http) == [{"day": DAY, "to": ["p1"]}]
 
 
 async def test_messages_of_the_chat_are_heard(bot, petpat, monkeypatch):
@@ -236,16 +237,27 @@ def test_the_day_is_the_one_of_brasilia():
     assert re.fullmatch(r"\d{4}-\d\d-\d\d", chat_day()) and BRASILIA.utcoffset(None).total_seconds() == -3 * 3600
 
 
-FISH = {"known": True, "again": False, "rarity": "rare", "pt": "Peixe-gato", "en": "Catfish"}
+FISH = {"known": True, "most": 3, "minutes": 15, "fish": {"rarity": "rare", "pt": "Peixe-gato", "en": "Catfish"}, "prize": True, "left": 2, "wait": 0}
 
 
-async def test_fishing_brings_one_a_day(bot, petpat, http, monkeypatch):
+async def test_fishing_says_how_many_are_left_and_how_long_to_wait(bot, petpat, http, monkeypatch):
     monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
     http.add("jogo.test", FISH)
-    assert await run(bot, "pescar", author_id="p1") == [f"você pescou: Peixe-gato (raro)! 🎣 O peixe e as moedas vão para o seu abrigo no jogo PetPat: {SITE}"]
-    assert told(http) == [{"day": DAY, "who": "p1"}]
-    http.add("jogo.test", {**FISH, "again": True})
-    assert await run(bot, "pescar", author_id="p1") == [f"você já pescou hoje: Peixe-gato 🎣 Amanhã tem mais! Enquanto isso, dá para pescar no jogo PetPat: {SITE}"]
+    assert await run(bot, "pescar", author_id="p1") == [
+        f"você pescou: Peixe-gato (raro)! 🎣 Dá para pescar mais 2 agora (até 3 a cada 15 minutos). O peixe e as moedas vão para o seu abrigo no jogo PetPat: {SITE}"
+    ]
+    assert told(http) == [{"who": "p1"}]
+    http.add("jogo.test", {**FISH, "prize": False, "left": 0, "wait": 841})
+    assert await run(bot, "pescar", author_id="p1") == [
+        f"você pescou: Peixe-gato (raro)! 🎣 Você pode pescar de novo em 15 minutos (até 3 a cada 15 minutos). O peixe vai para o seu abrigo no jogo PetPat: {SITE}"
+    ]
+    for wait, words in ((481, "9 minutos"), (60, "1 minuto"), (40, "40 segundos"), (1, "1 segundo")):
+        http.add("jogo.test", {"known": True, "most": 3, "minutes": 15, "fish": None, "left": 0, "wait": wait})
+        assert await run(bot, "pescar", author_id="p1") == [
+            f"calma, os peixes estão descansando 🎣 São até 3 a cada 15 minutos, e você pode pescar de novo em {words}. Enquanto isso, dá para pescar no jogo PetPat: {SITE}"
+        ]
+    with language("en"):
+        assert "you can fish again in 1 second." in (await run(bot, "pescar", author_id="p1"))[0]
 
 
 async def test_fishing_needs_the_account_of_the_game(bot, petpat, http, monkeypatch):
@@ -256,7 +268,7 @@ async def test_fishing_needs_the_account_of_the_game(bot, petpat, http, monkeypa
     ]
 
 
-@pytest.mark.parametrize("status, body", [(503, {}), (200, {}), (200, {"known": True})])
+@pytest.mark.parametrize("status, body", [(503, {}), (200, {}), (200, {"known": True}), (200, {**FISH, "fish": {"rarity": "rare"}})])
 async def test_fishing_without_an_answer_still_shows_the_game(bot, petpat, http, monkeypatch, status, body):
     monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
     http.add("jogo.test", body, status=status)

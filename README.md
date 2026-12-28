@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.61.0 (28/12/2026): mais peixes no `%pescar` e visita sem mínimo de pessoas
+
+- **`%pescar`:** agora são até 3 peixes a cada 15 minutos por pessoa, em vez de um por dia. O bot diz quantos ainda dá para pescar e, depois do terceiro, quanto tempo falta.
+- **Moedas:** os 5 primeiros peixes do dia vêm com moedas no jogo [PetPat](https://petpat.braybotinho.com.br). Os outros vão só para a coleção.
+- **`%petpat`:** a visita não precisa mais de 3 pessoas conversando. Se só uma falar, só ela ganha.
+
 ### v0.60.0 (27/12/2026): pescar no chat com o `%pescar`
 
 - **`%pescar`** (ou `%fish`) traz um peixe por dia para a coleção do jogo [PetPat](https://petpat.braybotinho.com.br), com moedas. O bot conta no chat qual peixe veio e se ele é comum, incomum, raro ou lendário.

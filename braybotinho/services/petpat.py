@@ -5,7 +5,8 @@ No fim, o bot diz ao programa das contas do jogo (`server/account.py`, no mesmo 
 conversou. O jogo só guarda o de quem já entrou nele com a Twitch. Os bichinhos de `data/petpat.json` saem do jogo
 (`tools/bichinhos-do-bot.ts`).
 
-No `%pescar`, quem escolhe o peixe do dia é o mesmo programa, que o entrega no jogo; o bot só conta no chat.
+No `%pescar`, quem escolhe o peixe e conta o limite de cada pessoa é o mesmo programa, que o entrega no jogo; o bot só
+conta no chat.
 """
 from __future__ import annotations
 
@@ -22,10 +23,9 @@ from braybotinho.ext.i18n import DEFAULT, current_language, tr
 from braybotinho.utils.bots import KNOWN_BOTS
 from braybotinho.utils.convert import json_to_dict
 
-__all__ = ("ENOUGH", "MINUTES", "SITE", "arrive", "chat_day", "fish", "forget", "hear", "stay", "visited", "visitor_of", "waiting")
+__all__ = ("MINUTES", "SITE", "arrive", "chat_day", "fish", "forget", "hear", "stay", "visited", "visitor_of", "waiting")
 
 MINUTES = 10  # quanto dura a visita
-ENOUGH = 3  # pessoas conversando para o presente sair
 LATE = 300  # segundos; se o bot voltar depois disso, entrega o presente sem falar no chat
 SITE = "petpat.braybotinho.com.br"
 GIFTS = "http://127.0.0.1:4392/presentes"  # só existe dentro do servidor
@@ -140,18 +140,15 @@ async def _leave(bot: Any, channel_id: str, day: str, until: float) -> None:
     _open.pop(channel_id, None)
     people = await asyncio.to_thread(_end, channel_id, day)
     visitor = visitor_of(day)
-    if len(people) < ENOUGH:
-        text = tr("{visitor} foi embora, porque o chat estava quieto 🐾 Quando tiver mais gente, é só chamar de novo", visitor=visitor)
+    winners = await _give(day, people)
+    if winners is None:
+        text = tr("{visitor} foi embora feliz! 🎁 A visita no PetPat chega sozinha para quem conversou e já entrou com a Twitch em {site}", visitor=visitor, site=SITE)
+    elif winners == 0:
+        text = tr("{visitor} foi embora feliz! 🐾 Para ganhar uma visita no jogo PetPat na próxima vez, entre com a Twitch em {site}", visitor=visitor, site=SITE)
+    elif winners == 1:
+        text = tr("{visitor} foi embora feliz! 🎁 1 pessoa ganhou uma visita no PetPat. Para ganhar na próxima vez, entre com a Twitch em {site}", visitor=visitor, site=SITE)
     else:
-        winners = await _give(day, people)
-        if winners is None:
-            text = tr("{visitor} foi embora feliz! 🎁 A visita no PetPat chega sozinha para quem conversou e já entrou com a Twitch em {site}", visitor=visitor, site=SITE)
-        elif winners == 0:
-            text = tr("{visitor} foi embora feliz! 🐾 Para ganhar uma visita no jogo PetPat na próxima vez, entre com a Twitch em {site}", visitor=visitor, site=SITE)
-        elif winners == 1:
-            text = tr("{visitor} foi embora feliz! 🎁 1 pessoa ganhou uma visita no PetPat. Para ganhar na próxima vez, entre com a Twitch em {site}", visitor=visitor, site=SITE)
-        else:
-            text = tr("{visitor} foi embora feliz! 🎁 {count} pessoas ganharam uma visita no PetPat. Para ganhar na próxima vez, entre com a Twitch em {site}", visitor=visitor, count=winners, site=SITE)
+        text = tr("{visitor} foi embora feliz! 🎁 {count} pessoas ganharam uma visita no PetPat. Para ganhar na próxima vez, entre com a Twitch em {site}", visitor=visitor, count=winners, site=SITE)
     if not channel or not channel.online or time.time() - until > LATE:
         return
     try:
@@ -161,14 +158,10 @@ async def _leave(bot: Any, channel_id: str, day: str, until: float) -> None:
 
 
 def _end(channel_id: str, day: str) -> list[str]:
-    """Fecha a visita e devolve quem conversou. Com pouca gente ela é esquecida, para o canal poder chamar outra no dia."""
+    """Fecha a visita e devolve quem conversou: pelo menos quem chamou."""
     with db.transaction() as conn:
         rows = conn.execute("SELECT user_id FROM petpat_people WHERE day = ? AND channel_id = ? ORDER BY user_id", (day, channel_id)).fetchall()
-        if len(rows) >= ENOUGH:
-            conn.execute("UPDATE petpat_visits SET ended = 1 WHERE day = ? AND channel_id = ?", (day, channel_id))
-        else:
-            for table in ("petpat_visits", "petpat_people"):
-                conn.execute(f"DELETE FROM {table} WHERE day = ? AND channel_id = ?", (day, channel_id))
+        conn.execute("UPDATE petpat_visits SET ended = 1 WHERE day = ? AND channel_id = ?", (day, channel_id))
     return [row["user_id"] for row in rows]
 
 
@@ -212,14 +205,19 @@ async def _give(day: str, people: list[str]) -> Optional[int]:
         return None
 
 
-async def fish(day: str, user_id: str) -> Optional[dict]:
-    """O peixe do dia desta pessoa, sempre o mesmo: {"known", "again", "rarity", "pt", "en"}. Só {"known": False} para quem
-    não entrou no jogo com a Twitch, e None sem resposta."""
+async def fish(user_id: str) -> Optional[dict]:
+    """O que esta pessoa pescou: {"known", "most", "minutes", "fish", "prize", "left", "wait"}. São até `most` peixes a cada
+    `minutes` minutos; `fish` é None para quem já pescou todos, `left` é quantos ainda dá e `wait`, os segundos até o próximo.
+    Só {"known": False} para quem não entrou no jogo com a Twitch, e None sem resposta."""
     try:
         async with ClientSession(timeout=ClientTimeout(total=3), raise_for_status=True) as session:
-            async with session.post(FISHING, json={"day": day, "who": str(user_id)}) as response:
+            async with session.post(FISHING, json={"who": str(user_id)}) as response:
                 caught = await response.json()
-        return caught if not caught["known"] or (caught[DEFAULT] and caught["rarity"]) else None
+        if caught["known"]:
+            one, _ = caught["fish"], (int(caught["most"]), int(caught["minutes"]), int(caught["left"]), int(caught["wait"]))
+            if one:
+                _ = one[DEFAULT], one["rarity"], caught["prize"]
+        return caught
     except NO_ANSWER:
         return None
 

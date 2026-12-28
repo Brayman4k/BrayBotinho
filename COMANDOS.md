@@ -224,7 +224,7 @@ Use cookies para adquirir pets das mais diferentes espécies
 
 | Comando | Atalhos | O que faz |
 |---|---|---|
-| `%pescar` | `%fish` | pesque um peixe por dia para a sua coleção no jogo PetPat; é preciso ter entrado nele com a Twitch |
+| `%pescar` | `%fish` | pesque até 3 peixes a cada 15 minutos para a sua coleção no jogo PetPat; é preciso ter entrado nele com a Twitch |
 | `%pet` | `%pets` | veja os pets de alguém <br>_uso: %pet <nome_do_usuario\|autor>_ |
 | `%petbuy` | - | adquira um dos pets disponíveis na loja (%petlist) <br>_uso: %petbuy <especie_do_pet>_ |
 | `%petlist` | - | veja os pets disponíveis para adquirir |

@@ -27,7 +27,7 @@ Dê um nome para o seu pet
 Faça carinho nos seus pets ou, se não tiver nenhum, chame um visitante do jogo PetPat para o chat: quem conversar enquanto ele está ganha uma visita no jogo
 
 ### `%pescar`
-Pesque um peixe por dia para a sua coleção no jogo PetPat; é preciso ter entrado nele com a Twitch
+Pesque até 3 peixes a cada 15 minutos para a sua coleção no jogo PetPat; é preciso ter entrado nele com a Twitch
 
 ### `%petsell`
 Devolva um pet em troca de parte da quantia que gastou
