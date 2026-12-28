@@ -207,7 +207,8 @@ async def _give(day: str, people: list[str]) -> Optional[int]:
 
 async def fish(user_id: str) -> Optional[dict]:
     """O que esta pessoa pescou: {"known", "most", "minutes", "fish", "prize", "left", "wait"}. São até `most` peixes a cada
-    `minutes` minutos; `fish` é None para quem já pescou todos, `left` é quantos ainda dá e `wait`, os segundos até o próximo.
+    `minutes` minutos; `fish` é None para quem já pescou todos e, se não, traz o nome, a raridade, o
+    tamanho em cm (`size`) e a raridade do tamanho (`sized`); `left` é quantos ainda dá e `wait`, os segundos até o próximo.
     Só {"known": False} para quem não entrou no jogo com a Twitch, e None sem resposta."""
     try:
         async with ClientSession(timeout=ClientTimeout(total=3), raise_for_status=True) as session:
@@ -216,7 +217,7 @@ async def fish(user_id: str) -> Optional[dict]:
         if caught["known"]:
             one, _ = caught["fish"], (int(caught["most"]), int(caught["minutes"]), int(caught["left"]), int(caught["wait"]))
             if one:
-                _ = one[DEFAULT], one["rarity"], caught["prize"]
+                _ = one[DEFAULT], one["rarity"], caught["prize"], float(one.get("size", 0))
         return caught
     except NO_ANSWER:
         return None

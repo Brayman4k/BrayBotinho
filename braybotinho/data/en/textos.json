@@ -339,6 +339,7 @@
   "para pescar aqui, a sua Twitch precisa estar conectada ao jogo PetPat 🎣 Entre com ela em {site} e use {prefix}pescar de novo": "to fish here, your Twitch has to be connected to the game PetPat 🎣 Sign in with it at {site} and use {prefix}pescar again",
   "calma, os peixes estão descansando 🎣 São até {most} a cada {minutes} minutos, e você pode pescar de novo em {wait}. Enquanto isso, dá para pescar no jogo PetPat: {site}": "easy, the fish are resting 🎣 It's up to {most} every {minutes} minutes, and you can fish again in {wait}. Meanwhile, you can fish in the game PetPat: {site}",
   "você pescou: {fish} ({rarity})! 🎣": "you caught: {fish} ({rarity})! 🎣",
+  "Mede {size} cm, tamanho {rarity}.": "It is {size} cm long, {rarity} size.",
   "Dá para pescar mais {left} agora (até {most} a cada {minutes} minutos).": "You can catch {left} more now (up to {most} every {minutes} minutes).",
   "Você pode pescar de novo em {wait} (até {most} a cada {minutes} minutos).": "You can fish again in {wait} (up to {most} every {minutes} minutes).",
   "O peixe e as moedas vão para o seu abrigo no jogo PetPat: {site}": "The fish and the coins are on their way to your shelter in the game PetPat: {site}",

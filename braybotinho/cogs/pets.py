@@ -174,7 +174,12 @@ class Pet(Cog):
                 most=most, minutes=minutes, wait=wait, site=petpat.SITE,
             ))
         fish = found.get(current_language()) or found[DEFAULT]
-        rarity = {"common": tr("comum"), "uncommon": tr("incomum"), "rare": tr("raro"), "legendary": tr("lendário")}.get(found["rarity"], found["rarity"])
+        rarities = {"common": tr("comum"), "uncommon": tr("incomum"), "rare": tr("raro"), "legendary": tr("lendário")}
+        rarity = rarities.get(found["rarity"], found["rarity"])
+        catch = tr("você pescou: {fish} ({rarity})! 🎣", fish=fish, rarity=rarity)
+        if found.get("size"):  # o programa das contas de antes da 1.86 não mede
+            size = f'{found["size"]:g}'
+            catch += " " + tr("Mede {size} cm, tamanho {rarity}.", size=size if current_language() == "en" else size.replace(".", ","), rarity=rarities.get(found.get("sized"), rarities["common"]))
         if left:
             rest = tr("Dá para pescar mais {left} agora (até {most} a cada {minutes} minutos).", left=left, most=most, minutes=minutes)
         else:
@@ -183,7 +188,7 @@ class Pet(Cog):
             home = tr("O peixe e as moedas vão para o seu abrigo no jogo PetPat: {site}", site=petpat.SITE)
         else:
             home = tr("O peixe vai para o seu abrigo no jogo PetPat: {site}", site=petpat.SITE)
-        return await ctx.reply(tr("você pescou: {fish} ({rarity})! 🎣", fish=fish, rarity=rarity) + f" {rest} {home}")
+        return await ctx.reply(f"{catch} {rest} {home}")
 
     @helper("devolva um pet em troca de parte da quantia que gastou")
     @cooldown(rate=3, per=10, bucket=Bucket.member)

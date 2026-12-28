@@ -260,6 +260,17 @@ async def test_fishing_says_how_many_are_left_and_how_long_to_wait(bot, petpat, 
         assert "you can fish again in 1 second." in (await run(bot, "pescar", author_id="p1"))[0]
 
 
+async def test_fishing_says_how_long_it_is_and_how_rare_that_is(bot, petpat, http, monkeypatch):
+    monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
+    http.add("jogo.test", {**FISH, "fish": {**FISH["fish"], "size": 42.7, "sized": "uncommon"}})
+    [text] = await run(bot, "pescar", author_id="p1")
+    assert text.startswith("você pescou: Peixe-gato (raro)! 🎣 Mede 42,7 cm, tamanho incomum. Dá para pescar mais 2")
+    with language("en"):
+        assert "Catfish (rare)! 🎣 It is 42.7 cm long, uncommon size. You can catch 2 more" in (await run(bot, "pescar", author_id="p1"))[0]
+    http.add("jogo.test", {**FISH, "fish": {**FISH["fish"], "size": 1000.0, "sized": "legendary"}})
+    assert "Mede 1000 cm, tamanho lendário." in (await run(bot, "pescar", author_id="p1"))[0]
+
+
 async def test_fishing_needs_the_account_of_the_game(bot, petpat, http, monkeypatch):
     monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
     http.add("jogo.test", {"known": False})
@@ -268,7 +279,7 @@ async def test_fishing_needs_the_account_of_the_game(bot, petpat, http, monkeypa
     ]
 
 
-@pytest.mark.parametrize("status, body", [(503, {}), (200, {}), (200, {"known": True}), (200, {**FISH, "fish": {"rarity": "rare"}})])
+@pytest.mark.parametrize("status, body", [(503, {}), (200, {}), (200, {"known": True}), (200, {**FISH, "fish": {"rarity": "rare"}}), (200, {**FISH, "fish": {**FISH["fish"], "size": "grande"}})])
 async def test_fishing_without_an_answer_still_shows_the_game(bot, petpat, http, monkeypatch, status, body):
     monkeypatch.setattr(petpat, "FISHING", "http://jogo.test/pescada")
     http.add("jogo.test", body, status=status)

@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.66.0: tamanho do peixe no `%pescar`
+
+- **Tamanho e raridade:** o `%pescar` diz quanto o peixe mede e se esse tamanho é comum, incomum, raro ou lendário. Um peixe comum também pode vir com um tamanho lendário, mas é bem difícil.
+- **Ranking:** os peixes pescados no chat valem no ranking de maiores peixes do jogo [PetPat](https://petpat.braybotinho.com.br), para quem participa dele.
+
 ### v0.65.0 (28/12/2026): conquistas, rankings e evolução no perfil
 
 - **Conquistas:** 23 para ganhar usando o bot (comer cookies, subir na dungeon, juntar aura, adotar um pet...). As que faltam aparecem apagadas, com o que fazer e quanto falta. Conquista ganha não se perde, mesmo que o número volte atrás.
