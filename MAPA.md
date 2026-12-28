@@ -70,7 +70,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 
 - **Configuração:** modo WAL (leitura não bloqueia escrita), `synchronous = NORMAL`, chaves estrangeiras ligadas.
 - **Acesso:** uma conexão compartilhada, protegida por um `threading.RLock`. As consultas rodam fora do loop com `asyncio.to_thread`, para não travar o chat. Escritas em grupo usam `db.transaction()` (`BEGIN IMMEDIATE`).
-- **Esquema:** 32 tabelas, versão 15 (`PRAGMA user_version`).
+- **Esquema:** 32 tabelas, versão 16 (`PRAGMA user_version`).
 
 | Tabelas | O que guardam |
 |---|---|

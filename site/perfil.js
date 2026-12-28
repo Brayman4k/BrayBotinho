@@ -156,11 +156,13 @@
     };
     const conta = (v) => { const a = el("a", "placar__link", v.conta); a.href = v.link; a.target = "_blank"; a.rel = "noopener"; return a; };
     const saldo = (s) => (s ? `${s.vitorias}V ${s.derrotas}D${s.rr != null ? `, ${s.rr < 0 ? "−" : "+"}${Math.abs(s.rr)} RR` : ""}` : "sem partidas");
+    const valorant = (titulo, qual) => jogo(titulo, ["Conta", "Rank", "Maior rank", "K/D e HS", "Na semana"], dados && dados[qual], (v) => [conta(v), v.rank === "sem rank" ? v.rank : `${v.rank}, ${v.rr} RR`, v.maior || VAZIO,
+      v.kd != null ? `${decimal(v.kd)}${v.hs != null ? ` e ${v.hs}%` : ""}` : VAZIO, saldo(v.semana)], salvos[qual]);
     const cards = [
       jogo("Time do coração", ["Time", "No Brasileirão", "Campanha", "Últimos jogos", "Próximo jogo"], dados && dados.time, (t) => [t.nome, `${t.posicao}º, ${contar(t.pontos, "ponto", "pontos")}`,
         `${t.vitorias}V ${t.empates}E ${t.derrotas}D`, ultimos(t), proximo(t.proximo)], salvos.time),
-      jogo("Valorant", ["Conta", "Rank", "Maior rank", "K/D e HS", "Na semana"], dados && dados.valorant, (v) => [conta(v), v.rank === "sem rank" ? v.rank : `${v.rank}, ${v.rr} RR`, v.maior || VAZIO,
-        v.kd != null ? `${decimal(v.kd)}${v.hs != null ? ` e ${v.hs}%` : ""}` : VAZIO, saldo(v.semana)], salvos.valorant),
+      valorant("Valorant", "valorant"),
+      ...(salvos.smurf ? [valorant("Valorant, smurf", "smurf")] : []), // só para quem tem: a maioria não tem smurf
       jogo("Dead by Daylight", ["Horas de jogo", "Fugas", "Geradores", "Sacrifícios", "Partidas perfeitas"], dados && dados.dbd,
         (d) => [d.horas ? numero(d.horas) : VAZIO, numero(d.fugas), numero(d.geradores), numero(d.sacrificios), numero(d.perfeitas)], salvos.dbd),
     ];
@@ -170,6 +172,7 @@
       img.width = img.height = 24; img.alt = ""; img.onerror = () => img.remove(); img.src = escudo;
       cards[0].querySelector("h2").prepend(img);
     }
+    $("#perfil-jogos-cartoes").classList.toggle("perfil__cartoes--quatro", cards.length === 4);
     $("#perfil-jogos-cartoes").replaceChildren(...cards);
   }
   async function carregarJogos(p) {
@@ -177,6 +180,7 @@
     $("#perfil-jogos").hidden = !tem && !p.meu;
     $("#perfil-editar-contas").hidden = !p.meu;
     $("#perfil-valorant").value = p.conta_valorant || "";
+    $("#perfil-smurf").value = p.conta_smurf || "";
     $("#perfil-dbd").value = "";
     $("#perfil-dbd").placeholder = p.jogos.dbd ? "Já está salvo. Cole outro link para trocar" : "steamcommunity.com/id/nome";
     $("#perfil-tirar-dbd").hidden = !p.jogos.dbd;
@@ -190,7 +194,7 @@
       dados = await r.json();
     } catch {
       const fora = { situacao: "fora" };
-      dados = { time: fora, valorant: fora, dbd: fora };
+      dados = { time: fora, valorant: fora, smurf: fora, dbd: fora };
     }
     jogos(p.jogos, dados);
   }
@@ -203,7 +207,9 @@
   const salvarContas = (corpo) => salvando($("#perfil-contas"), $("#perfil-contas-erro"), async () => {
     if (Object.keys(corpo).length) {
       await enviar("/contas", corpo);
-      if ("valorant" in corpo) { atual.conta_valorant = corpo.valorant; atual.jogos.valorant = Boolean(corpo.valorant); }
+      for (const qual of ["valorant", "smurf"]) {
+        if (qual in corpo) { atual[`conta_${qual}`] = corpo[qual]; atual.jogos[qual] = Boolean(corpo[qual]); }
+      }
       if ("dbd" in corpo) atual.jogos.dbd = Boolean(corpo.dbd);
       carregarJogos(atual);
     }
@@ -336,8 +342,11 @@
   $("#perfil-editar-contas").addEventListener("click", () => abrirContas($("#perfil-contas").hidden));
   $("#perfil-contas").addEventListener("submit", (e) => {
     e.preventDefault();
-    const corpo = {}, valorant = $("#perfil-valorant").value.trim(), dbd = $("#perfil-dbd").value.trim();
-    if (valorant !== (atual.conta_valorant || "")) corpo.valorant = valorant;
+    const corpo = {}, dbd = $("#perfil-dbd").value.trim();
+    for (const qual of ["valorant", "smurf"]) {
+      const conta = $(`#perfil-${qual}`).value.trim();
+      if (conta !== (atual[`conta_${qual}`] || "")) corpo[qual] = conta;
+    }
     if (dbd) corpo.dbd = dbd;
     salvarContas(corpo);
   });

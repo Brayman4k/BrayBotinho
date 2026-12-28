@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.64.0 (28/12/2026): smurf do Valorant no perfil
+
+- **Smurf:** quem tem uma conta secundária do Valorant ganha um cartão só dela no perfil do site. Vale a do `%setvalorantsmurf` do canal ou a salva em "Editar contas", e dá para tirar do perfil deixando o campo vazio.
+
 ### v0.63.1 (28/12/2026): %time de volta
 
 - **`%time`:** o serviço de futebol passou a recusar a consulta de jogos por time, e o comando parava de responder. Agora ele usa os jogos do Brasileirão quando isso acontece, no chat e no perfil.

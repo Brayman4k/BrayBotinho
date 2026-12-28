@@ -618,6 +618,7 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .perfil__medida dd { font: 600 var(--text-2xl)/1.1 var(--font-display); }
 .perfil__medida .perfil__detalhe { font: 700 var(--text-sm)/1.4 var(--font-body); }
 .perfil__cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
+.perfil__cartoes--quatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .perfil__linhas { margin: 0; display: grid; }
 .perfil__linha { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
 .perfil__linha dt { flex: none; }
@@ -670,7 +671,7 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .perfil__campo .filtro__campo { width: 100%; min-width: 0; }
 .perfil__campo p, .perfil__dica { color: var(--color-muted); font-size: var(--text-sm); }
 .perfil__dica, .perfil__contas .perfil__acoes { grid-column: 1 / -1; }
-@media (max-width: 60rem) { .perfil__cartoes { grid-template-columns: minmax(0, 1fr); } .perfil__sobre { grid-column: auto; } }
+@media (max-width: 60rem) { .perfil__cartoes, .perfil__cartoes--quatro { grid-template-columns: minmax(0, 1fr); } .perfil__sobre { grid-column: auto; } }
 @media (max-width: 48rem) {
   .perfil__medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
   .perfil__destaques { flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); padding-top: var(--space-md); border-top: var(--rule-bar) dashed var(--color-rule); }

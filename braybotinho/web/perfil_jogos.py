@@ -60,8 +60,8 @@ class ProfileGames:
             self._cache[(service, key)] = (time.monotonic(), result)
             return result
 
-    async def load(self, team: str, riot_id: str, steam_id: str) -> dict:
-        """{"time", "valorant", "dbd"}; None no que a pessoa não salvou."""
+    async def load(self, team: str, riot_id: str, steam_id: str, smurf: str = "") -> dict:
+        """{"time", "valorant", "dbd", "smurf"}; None no que a pessoa não salvou."""
         async def nothing() -> None:
             return None
 
@@ -69,13 +69,15 @@ class ProfileGames:
             self.cached("time", team.lower(), lambda: self.team(team)) if team else nothing(),
             self.cached("valorant", riot_id.lower(), lambda: self.valorant(riot_id)) if riot_id else nothing(),
             self.cached("dbd", steam_id, lambda: self.dbd(steam_id)) if steam_id else nothing(),
+            self.cached("valorant", smurf.lower(), lambda: self.valorant(smurf)) if smurf else nothing(),
         )
-        result = dict(zip(("time", "valorant", "dbd"), found))
+        result = dict(zip(("time", "valorant", "dbd", "smurf"), found))
         # o nome salvo aparece mesmo quando a consulta falha
         if team:
             result["time"] = {"nome": team, **result["time"]}
-        if riot_id:
-            result["valorant"] = {"conta": riot_id, **result["valorant"]}
+        for key, account in (("valorant", riot_id), ("smurf", smurf)):
+            if account:
+                result[key] = {"conta": account, **result[key]}
         return result
 
     async def team(self, name: str) -> dict:

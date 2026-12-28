@@ -41,7 +41,7 @@ Página /perfil/<nick> (o login aqui também não pede permissão nenhuma na Twi
 - POST /painel/api/perfil          {"privado": bool}: fecha ou abre o perfil de quem está logado
 - GET  /painel/api/perfil/jogos    ?nome=<nick>: time, Valorant e Dead by Daylight (à parte, porque consulta outros serviços)
 - POST /painel/api/perfil/avatar   {"pele": 0, "cabelo": 2, ...}: o avatar da dungeon de quem está logado
-- POST /painel/api/perfil/contas   {"valorant": "nome#tag", "dbd": "link da Steam"}: as contas de jogos (vazio tira do perfil)
+- POST /painel/api/perfil/contas   {"valorant": "nome#tag", "smurf": "nome#tag", "dbd": "link da Steam"}: as contas de jogos (vazio tira do perfil)
 """
 import asyncio
 import base64
@@ -795,7 +795,7 @@ class Painel:
         result.update(situacao="ok", nome=name, privado=private, foto=photo, twitch_desde=created or None,
                       minecraft=self.minecraft_of(user_id), jogos={key: bool(value) for key, value in accounts.items()}, **details)
         if mine:  # para o formulário das contas; da Steam, só se está salva
-            result["conta_valorant"] = accounts["valorant"]
+            result["conta_valorant"], result["conta_smurf"] = accounts["valorant"], accounts["smurf"]
         return web.json_response(result, headers=headers)
 
     async def perfil_jogos(self, request: web.Request) -> web.Response:
@@ -807,7 +807,7 @@ class Painel:
         if not (data and str(data["id"]) == user_id) and await asyncio.to_thread(profile.is_private, user_id):
             raise web.HTTPNotFound()
         accounts = await asyncio.to_thread(profile.accounts, user_id)
-        result = await self.games.load(accounts["time"], accounts["valorant"], accounts["dbd"])
+        result = await self.games.load(accounts["time"], accounts["valorant"], accounts["dbd"], accounts["smurf"])
         return web.json_response(result, headers={"Cache-Control": "no-store"})
 
     async def own_profile_change(self, request: web.Request) -> tuple[dict, dict]:
@@ -834,15 +834,17 @@ class Painel:
 
     async def perfil_contas(self, request: web.Request) -> web.Response:
         data, body = await self.own_profile_change(request)
-        values = {key: body[key].strip() for key in ("valorant", "dbd") if isinstance(body.get(key), str) and len(body[key]) <= 200}
+        values = {key: body[key].strip() for key in ("valorant", "smurf", "dbd") if isinstance(body.get(key), str) and len(body[key]) <= 200}
         if not values or len(values) != len(body):
             raise web.HTTPBadRequest()
         changes = {}
-        if "valorant" in values:
-            parsed = parse_riot_id(values["valorant"]) if values["valorant"] else None
-            if values["valorant"] and not parsed:
+        for key, field in (("valorant", "valorant"), ("smurf", "valorant_smurf")):
+            if key not in values:
+                continue
+            parsed = parse_riot_id(values[key]) if values[key] else None
+            if values[key] and not parsed:
                 return web.json_response({"erro": "Use o Riot ID com a tag, como nome#tag."}, status=400)
-            changes["valorant"] = "#".join(parsed) if parsed else ""
+            changes[field] = "#".join(parsed) if parsed else ""
         if "dbd" in values:
             try:
                 changes["dbd_steam_id"] = await self.games.steam_id(values["dbd"]) if values["dbd"] else ""

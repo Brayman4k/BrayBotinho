@@ -202,9 +202,9 @@ async def test_accounts(site, bot, monkeypatch):
     assert (await site.post(url, json={"valorant": "nome#br1", "dbd": "naoexiste"}, headers=headers)).status == 400
     assert profile.accounts("8221")["valorant"] == ""
     assert (await site.post(url, json={"valorant": "nome#br1", "dbd": "steamcommunity.com/id/x"}, headers=headers)).status == 200
-    assert profile.accounts("8221") == {"time": "", "valorant": "nome#br1", "dbd": "76561190000000001"}
+    assert profile.accounts("8221") == {"time": "", "valorant": "nome#br1", "smurf": "", "dbd": "76561190000000001"}
     p = await ver(site, "gamer")
-    assert p["jogos"] == {"time": False, "valorant": True, "dbd": True} and p["conta_valorant"] == "nome#br1"
+    assert p["jogos"] == {"time": False, "valorant": True, "smurf": False, "dbd": True} and p["conta_valorant"] == "nome#br1"
     assert "7656" not in json.dumps(p)  # o perfil da Steam não aparece nem para o dono
     login(site, "8222", "outra")
     assert "conta_valorant" not in await ver(site, "gamer")
@@ -303,3 +303,28 @@ async def test_fan_position(site):
         UserModel.create(user_id, name=f"fa{user_id}")
         db.execute("INSERT INTO fan_uses VALUES ('1', ?, '2026-12-28', 'x', ?)", (user_id, count))
     assert (await ver(site, "fa8272"))["lugar"] == 1 and (await ver(site, "fa8271"))["lugar"] == 2
+
+
+async def test_smurf(site, bot, monkeypatch):
+    from braybotinho.ext.database import db
+
+    UserModel.create("8281", name="smurfada")
+    db.execute("INSERT INTO channels (id, name, created_on, updated_on, valorant_id, valorant_smurf_id) "
+               "VALUES ('8281', 'smurfada', '2026-01-01', '2026-01-01', 'main#br1', 'smurf#br1')")
+    monkeypatch.setattr(config, "henrik_key", "x")
+
+    async def riot(name, tag):
+        return {"name": name, "tag": tag, "tier": "Ouro 2", "rr": 40, "leaderboard": None, "peak": "", "performance": None, "week": None}
+
+    monkeypatch.setattr(bot.get_command("valorant").component.valorant_api, "profile", riot)
+    jogos = lambda: site.get("/painel/api/perfil/jogos", params={"nome": "smurfada"})
+    g = await (await jogos()).json()
+    assert g["valorant"]["conta"] == "main#br1" and g["smurf"]["conta"] == "smurf#br1" and g["smurf"]["rank"] == "Ouro 2"
+    assert "conta_smurf" not in await ver(site, "smurfada")
+    login(site, "8281", "smurfada")
+    url, headers = "/painel/api/perfil/contas", {"Origin": SITE}
+    assert (await site.post(url, json={"smurf": "semtag"}, headers=headers)).status == 400
+    assert (await site.post(url, json={"smurf": "outra#br2"}, headers=headers)).status == 200
+    assert (await ver(site, "smurfada"))["conta_smurf"] == "outra#br2"
+    assert (await site.post(url, json={"smurf": ""}, headers=headers)).status == 200
+    assert (await (await jogos()).json())["smurf"] is None  # tirou do perfil, mesmo com a do canal salva

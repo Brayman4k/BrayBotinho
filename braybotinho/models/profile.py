@@ -24,8 +24,8 @@ def valid_avatar(choice) -> bool:
 
 
 def save_choice(user_id: str, field: str, value: Optional[str]) -> None:
-    """Guarda uma escolha da página do perfil: "avatar", "valorant" ou "dbd_steam_id"."""
-    if field not in ("avatar", "valorant", "dbd_steam_id"):
+    """Guarda uma escolha da página do perfil: "avatar", "valorant", "valorant_smurf" ou "dbd_steam_id"."""
+    if field not in ("avatar", "valorant", "valorant_smurf", "dbd_steam_id"):
         raise ValueError(field)
     db.execute(
         f"INSERT INTO profile_choices (user_id, {field}, updated_on) VALUES (?, ?, ?) "
@@ -42,10 +42,11 @@ def avatar_of(user_id: str) -> Optional[dict]:
 
 
 def accounts(user_id: str) -> dict:
-    """{"time", "valorant", "dbd"}: o que a pessoa salvou, ou a conta que já está no canal dela (%setvalorant, %setdbd)."""
+    """{"time", "valorant", "smurf", "dbd"}: o que a pessoa salvou, ou a conta que já está no canal dela
+    (%setvalorant, %setvalorantsmurf, %setdbd)."""
     user_id = str(user_id)
-    row = db.fetchone("SELECT valorant, dbd_steam_id FROM profile_choices WHERE user_id = ?", (user_id,))
-    channel = db.fetchone("SELECT valorant_id, dbd_steam_id FROM channels WHERE id = ?", (user_id,))
+    row = db.fetchone("SELECT valorant, valorant_smurf, dbd_steam_id FROM profile_choices WHERE user_id = ?", (user_id,))
+    channel = db.fetchone("SELECT valorant_id, valorant_smurf_id, dbd_steam_id FROM channels WHERE id = ?", (user_id,))
     team = db.fetchone("SELECT team FROM user_settings WHERE user_id = ?", (user_id,))
 
     def pick(choice: str, saved: str) -> str:
@@ -54,7 +55,7 @@ def accounts(user_id: str) -> dict:
         return (channel[saved] if channel else "") or ""
 
     return {"time": (team["team"] if team else "") or "", "valorant": pick("valorant", "valorant_id"),
-            "dbd": pick("dbd_steam_id", "dbd_steam_id")}
+            "smurf": pick("valorant_smurf", "valorant_smurf_id"), "dbd": pick("dbd_steam_id", "dbd_steam_id")}
 
 
 def set_private(user_id: str, private: bool) -> None:
