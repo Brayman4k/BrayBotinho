@@ -570,3 +570,27 @@ kbd { font-family: var(--font-body); font-weight: 700; font-size: var(--text-sm)
 .apoiar__situacao[data-pago] { color: var(--color-success); }
 .apoiar__qr { width: 240px; height: 240px; border-radius: var(--radius-card); background: var(--color-white); }
 .apoiar__letra { max-width: 34rem; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* ---------- perfis ---------- */
+.perfil { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+.perfil[hidden] { display: none; }
+.perfil__barra, .perfil__busca, .perfil__dono { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
+.perfil__busca .filtro__campo { width: 16rem; max-width: 100%; }
+.perfil__aviso { background: var(--color-white); padding: var(--space-xl); display: grid; gap: var(--space-sm); max-width: 34rem; }
+.perfil__aviso[hidden], .perfil__dono[hidden], .perfil__barra [hidden] { display: none; }
+.perfil__aviso h2 { font: 600 var(--text-xl)/1.2 var(--font-display); overflow-wrap: anywhere; }
+.perfil__topo { background: var(--color-white); padding: var(--space-lg); display: flex; align-items: center; gap: var(--space-lg); max-width: 34rem; }
+.perfil__foto { flex: none; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; background: var(--color-slot); box-shadow: 0 0 0 4px var(--color-accent); }
+.perfil__quem { min-width: 0; display: grid; gap: var(--space-2xs); justify-items: start; }
+.perfil__nome { font: 600 var(--text-2xl)/1.1 var(--font-display); overflow-wrap: anywhere; min-width: 0; }
+.perfil__desde { color: var(--color-muted); font-size: var(--text-sm); font-weight: 700; }
+.perfil__dono { font-weight: 700; }
+.perfil__erro { color: var(--color-error); }
+.perfil__cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: var(--space-lg); align-items: start; }
+.perfil__cartao { min-width: 0; padding: var(--space-lg); background: var(--color-white); border: 2px solid var(--color-card-line); border-radius: var(--radius-card); display: grid; gap: var(--space-sm); }
+.perfil__cartao h2 { font: 600 var(--text-xl)/1.2 var(--font-display); }
+.perfil__linhas { margin: 0; display: grid; }
+.perfil__linha { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; border-top: var(--rule-bar) dashed var(--color-rule); }
+.perfil__linha dt { flex: none; color: var(--color-muted); }
+.perfil__linha dd { margin: 0; min-width: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .perfil__topo { gap: var(--space-md); padding: var(--space-md); } .perfil__foto { width: 80px; height: 80px; } }

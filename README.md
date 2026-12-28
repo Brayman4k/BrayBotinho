@@ -29,6 +29,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.62.0 (28/12/2026): perfis de quem usa o bot
+
+- **Perfil no site:** `braybotinho.com.br/perfil/<nick>` junta, com a foto da Twitch, o que a pessoa já tem no bot: medidas (%penis, %biceps, %boga e %grelo), aura, cookies, dungeon, pets, casamento, casa de Hogwarts e quantos comandos já usou.
+- **`%perfil`** manda o link do seu, e `%perfil fulano` o de outra pessoa. Os nomes nos rankings do site também levam ao perfil.
+- **Privado quando quiser:** `%perfil privar` no chat, ou um botão no próprio perfil depois de entrar com a Twitch (o login não pede nenhuma permissão). `%perfil abrir` volta atrás. Privar esconde o perfil, mas não tira o nome dos rankings.
+- **Só tem perfil quem já usou um comando.** Quem usou `%unmention` começa com o perfil privado.
+- **O que nunca aparece,** nem para o dono do perfil: cidade salva, mensagens, canais em que a pessoa fala, lembretes, Pix e sugestões. Os perfis também pedem para ficar fora do Google.
+
 ### v0.61.0 (28/12/2026): mais peixes no `%pescar` e visita sem mínimo de pessoas
 
 - **`%pescar`:** agora são até 3 peixes a cada 15 minutos por pessoa, em vez de um por dia. O bot diz quantos ainda dá para pescar e, depois do terceiro, quanto tempo falta.

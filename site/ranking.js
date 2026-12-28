@@ -153,7 +153,7 @@ async function desenhar() {
     const pagina = Math.min(paginas, Math.max(1, Number(params.get("pagina")) || 1));
     const visiveis = posicionadas.slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA);
     const vazio = busca ? `Ninguém com "${params.get("nome").trim()}" neste ranking` : typeof cfg.vazio === "function" ? cfg.vazio(tipo) : cfg.vazio;
-    lista.replaceChildren(...(visiveis.length ? visiveis.map(([pos, l]) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1], pos)) : [el("li", "placar__vazio", vazio)]));
+    lista.replaceChildren(...(visiveis.length ? visiveis.map(([pos, l]) => linha(l[0], cfg.valor(l, tipo), l[l.length - 1], pos, atual !== "apoiadores")) : [el("li", "placar__vazio", vazio)]));
     paginar(pagina, paginas, linhas.length > POR_PAGINA);
   }
   const hora = d.atualizado ? new Date(d.atualizado).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -174,13 +174,19 @@ function paginar(pagina, paginas, grande) {
   $("#pagina-proxima").onclick = () => ir(pagina + 1);
 }
 
-function linha(nome, valor, badge, pos) {
+function linha(nome, valor, badge, pos, perfil) {
   const li = el("li", "placar__linha");
   if (pos) {
     li.style.counterSet = `pos ${pos}`; // o número da posição segue o ranking inteiro, não a página
     if (pos <= 3) li.classList.add("placar__linha--podio");
   }
-  li.append(el("span", "placar__nome", badge ? `${nome} ${badge}` : nome), el("span", "placar__valor", valor));
+  const quem = el("span", "placar__nome", perfil ? null : badge ? `${nome} ${badge}` : nome);
+  if (perfil) { // o nome leva ao perfil da pessoa; os apoiadores ficam de fora, porque o nome deles pode não ser um nick
+    const a = el("a", "placar__link", nome);
+    a.href = `/perfil/${encodeURIComponent(nome)}`;
+    quem.append(a, badge ? ` ${badge}` : "");
+  }
+  li.append(quem, el("span", "placar__valor", valor));
   return li;
 }
 

@@ -1,10 +1,16 @@
 # -*- coding: utf-8 -*-
-from braybotinho.bot import BrayBotinho
+import asyncio
 import re
 
-from braybotinho.ext.commands import Bucket, Cog, Context, cooldown, command, helper, usage
+from braybotinho.bot import BrayBotinho
+
+from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, examples, helper, usage
+from braybotinho.ext.config import config
+from braybotinho.models import profile
 
 CLEAR_WORDS = ("remover", "limpar", "apagar", "nenhuma", "nenhum")
+PRIVATE_WORDS = ("privar", "privado", "privada", "fechar", "esconder")
+PUBLIC_WORDS = ("abrir", "aberto", "publico", "público", "mostrar")
 HEX_COLOR = re.compile(r"#?([0-9a-fA-F]{6})")
 
 
@@ -16,6 +22,40 @@ class Profile(Cog):
 
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
+
+    @helper("veja o seu perfil no site (ou o de alguém), com tudo o que você já juntou no bot, e escolha se ele fica privado")
+    @usage("para usar: %perfil <nome_do_usuario|privar|abrir>")
+    @examples(
+        ("%perfil", "o link do seu perfil no site"),
+        ("%perfil fulano", "o link do perfil do fulano"),
+        ("%perfil privar", "só você vê o seu perfil, entrando no site"),
+        ("%perfil abrir", "todo mundo pode ver o seu perfil"),
+    )
+    @cooldown(rate=3, per=10, bucket=Bucket.member)
+    @command(aliases=["profile"])
+    async def perfil(self, ctx: Context, name: Username = "") -> None:
+        site = config.site_url.rstrip("/")
+        if not site:
+            return await ctx.reply("os perfis ficam no site do bot, que não está ligado agora")
+        user_id = str(ctx.author.id)
+        if name in PRIVATE_WORDS:
+            await asyncio.to_thread(profile.set_private, user_id, True)
+            return await ctx.reply(f"seu perfil agora é privado, só você consegue ver 🔒 (para abrir: {ctx.prefix}perfil abrir)")
+        if name in PUBLIC_WORDS:
+            await asyncio.to_thread(profile.set_private, user_id, False)
+            return await ctx.reply(f"seu perfil agora é público: {site}/perfil/{ctx.author.name}")
+        if not name or name == ctx.author.name:
+            if await asyncio.to_thread(profile.is_private, user_id):
+                return await ctx.reply(f"seu perfil é privado 🔒 entre no site para ver: {site}/perfil/{ctx.author.name} (para abrir: {ctx.prefix}perfil abrir)")
+            return await ctx.reply(f"seu perfil: {site}/perfil/{ctx.author.name} (para deixar privado: {ctx.prefix}perfil privar)")
+        if name == self.bot.nick:
+            return await ctx.reply("meu perfil é o próprio site: " + site)
+        found = await asyncio.to_thread(profile.find, name)
+        if not found:
+            return await ctx.reply(f"@{name} ainda não tem perfil (não usou nenhum comando)")
+        if await asyncio.to_thread(profile.is_private, found[0]):
+            return await ctx.reply("esse perfil é privado 🔒")
+        return await ctx.reply(f"perfil de {name}: {site}/perfil/{name}")
 
     @helper("defina sua badge de apoiador")
     @usage("digite o comando e um emoji que quiser usar como badge")

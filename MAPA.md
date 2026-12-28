@@ -70,7 +70,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 
 - **Configuração:** modo WAL (leitura não bloqueia escrita), `synchronous = NORMAL`, chaves estrangeiras ligadas.
 - **Acesso:** uma conexão compartilhada, protegida por um `threading.RLock`. As consultas rodam fora do loop com `asyncio.to_thread`, para não travar o chat. Escritas em grupo usam `db.transaction()` (`BEGIN IMMEDIATE`).
-- **Esquema:** 30 tabelas, versão 13 (`PRAGMA user_version`).
+- **Esquema:** 31 tabelas, versão 14 (`PRAGMA user_version`).
 
 | Tabelas | O que guardam |
 |---|---|
@@ -82,6 +82,7 @@ O que está esperando na memória (mensagens no intervalo de 1,1s, lote de 5s) s
 | `supports`, `pix_payments` | apoios por Pix (Mercado Pago) e os cookies de recompensa |
 | `petpat_visits` | a visita do dia do jogo PetPat em cada canal (`%petpat`): até quando vai e se já acabou |
 | `petpat_people` | quem conversou durante a visita; apagado assim que o jogo fica sabendo |
+| `profile_privacy` | quem deixou o perfil do site privado ou aberto (`models/profile.py`, `%perfil` e `/perfil`) |
 | `suggestions` | `%bug` e `%sugestao`, que o dono vê no painel |
 
 - **Migrações:** sem ferramenta. Tabelas novas entram com `CREATE TABLE IF NOT EXISTS` toda vez que o bot liga; colunas novas entram pelo laço de `ALTER TABLE` em `_connect`, que confere `PRAGMA table_info`. Não há como desfazer uma mudança: o backup é a rede de segurança.

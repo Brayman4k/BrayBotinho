@@ -34,6 +34,11 @@ Página /apoiar (Pix pelo Mercado Pago que vira cookies de presente; o login aqu
 - POST /painel/api/apoio/pix      {"valor": "5,00"}: cria a cobrança e devolve o QR Code e o copia e cola
 - GET  /painel/api/apoio/pix/<ref>  situação da cobrança (confere no Mercado Pago e dá os cookies quando pagar)
 - POST /painel/api/apoio/aviso    aviso do Mercado Pago, tópico "Order" no painel da aplicação (sem login: só serve para conferir o pedido lá)
+
+Página /perfil/<nick> (o login aqui também não pede permissão nenhuma na Twitch):
+- GET  /painel/entrar?para=perfil  login só para saber quem é, e volta para o próprio perfil
+- GET  /painel/api/perfil          ?nome=<nick>: o perfil da pessoa, se for aberto ou de quem está logado
+- POST /painel/api/perfil          {"privado": bool}: fecha ou abre o perfil de quem está logado
 """
 import asyncio
 import base64
@@ -56,7 +61,7 @@ from braybotinho.ext.usage import channel_stats, usage
 from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
 from braybotinho.models.timer import INTERVALS, MAX_LINES, MAX_MESSAGE as TIMER_MAX_MESSAGE, MAX_PER_CHANNEL as TIMER_MAX, timers
 from braybotinho.models.suggestion import list_suggestions, mark_suggestion
-from braybotinho.models import pix_payment, support
+from braybotinho.models import pix_payment, profile, support
 from braybotinho.models.mixins import utcnow
 from braybotinho.models.user import UserModel
 from braybotinho.ext.database import to_db_datetime
@@ -68,6 +73,7 @@ SESSION_SECONDS = 30 * 24 * 60 * 60
 MAX_COOLDOWN = 3600  # uma hora
 MAX_DAILY = 10000
 PIX_CHECK_EVERY = 4  # segundos entre consultas ao Mercado Pago para a mesma cobrança, quando a página pergunta
+PHOTO_SECONDS = 6 * 60 * 60  # por quanto tempo a foto de cada perfil fica guardada antes de perguntar à Twitch de novo
 PIX_CLOSED = ("cancelled",)  # situação que o serviço do Mercado Pago devolve para pedido cancelado, expirado ou devolvido
 
 
@@ -99,6 +105,7 @@ class Painel:
         self.runner: web.AppRunner | None = None
         self._mp: MercadoPago | None = None
         self._pix_checked: dict[str, float] = {}
+        self._photos: dict[str, tuple[float, str]] = {}  # id -> (até quando vale, endereço da foto)
         app = web.Application()
         app.add_routes([
             web.get("/painel/entrar", self.entrar),
@@ -126,6 +133,8 @@ class Painel:
             web.post("/painel/api/apoio/pix", self.apoio_pix),
             web.get("/painel/api/apoio/pix/{ref}", self.apoio_situacao),
             web.post("/painel/api/apoio/aviso", self.apoio_aviso),
+            web.get("/painel/api/perfil", self.perfil),
+            web.post("/painel/api/perfil", self.perfil_privacidade),
         ])
         kick = getattr(bot, "kick", None)
         if kick is not None:  # Kick (em teste): webhooks do chat e o login da conta do bot
@@ -238,14 +247,15 @@ class Painel:
     # ------------------------------------------------------------------ #
 
     async def entrar(self, request: web.Request) -> web.Response:
-        # ?para=apoio: login da página /apoiar, que só precisa saber quem é (não pede permissão nenhuma)
-        apoio = request.query.get("para") == "apoio"
-        state = secrets.token_urlsafe(24) + ("-apoio" if apoio else "")
+        # ?para=apoio e ?para=perfil: logins das páginas /apoiar e /perfil, que só precisam saber quem é (sem permissões)
+        purpose = request.query.get("para")
+        simple = purpose in ("apoio", "perfil")
+        state = secrets.token_urlsafe(24) + (f"-{purpose}" if simple else "")
         url = "https://id.twitch.tv/oauth2/authorize?" + urlencode({
             "client_id": config.client_id,
             "redirect_uri": self.redirect_uri,
             "response_type": "code",
-            "scope": "" if apoio else " ".join(PAINEL_SCOPES),
+            "scope": "" if simple else " ".join(PAINEL_SCOPES),
             "state": state,
         })
         response = web.HTTPFound(url)
@@ -257,7 +267,8 @@ class Painel:
         if not state or not hmac.compare_digest(state, request.cookies.get(STATE_COOKIE, "")):
             raise web.HTTPFound(f"{self.site}/painel?erro=sessao")
         if "error" in request.query or "code" not in request.query:
-            raise web.HTTPFound(f"{self.site}/painel?erro=negado")
+            page = "perfil" if state.endswith("-perfil") else "painel"
+            raise web.HTTPFound(f"{self.site}/{page}?erro=negado")
         async with ClientSession() as session:
             async with session.post("https://id.twitch.tv/oauth2/token", data={
                 "client_id": config.client_id,
@@ -270,14 +281,17 @@ class Painel:
                     logger.error(f"painel: a Twitch recusou o código ({resp.status})")
                     raise web.HTTPFound(f"{self.site}/painel?erro=twitch")
                 tokens = await resp.json()
-            if state.endswith("-apoio"):
-                # login da página /apoiar: o token sem permissões só serve para saber quem é, e não é guardado
+            if state.endswith(("-apoio", "-perfil")):
+                page = "/apoiar" if state.endswith("-apoio") else "/perfil"
+                # login das páginas /apoiar e /perfil: o token sem permissões só serve para saber quem é, e não é guardado
                 async with session.get("https://id.twitch.tv/oauth2/validate",
                                        headers={"Authorization": f"OAuth {tokens['access_token']}"}) as resp:
                     if resp.status != 200:
-                        raise web.HTTPFound(f"{self.site}/apoiar?erro=twitch")
+                        raise web.HTTPFound(f"{self.site}{page}?erro=twitch")
                     who = await resp.json()
-                user_id, login, destination = str(who["user_id"]), who["login"], "/apoiar"
+                user_id, login, destination = str(who["user_id"]), who["login"], page
+                if page == "/perfil":
+                    destination = f"/perfil/{login}"
             else:
                 user_id = login = None
                 destination = "/painel"
@@ -286,7 +300,7 @@ class Painel:
             validated = await self.bot.add_token(tokens["access_token"], tokens["refresh_token"])
             await self.bot.save_tokens()
             user_id, login = str(validated.user_id), validated.login
-        logger.info(f"painel: {login} entrou{' (apoio)' if destination == '/apoiar' else ''}")
+        logger.info(f"painel: {login} entrou{f' ({destination})' if destination != '/painel' else ''}")
         response = web.HTTPFound(f"{self.site}{destination}")
         self.cookie(response, SESSION_COOKIE, sign({"id": user_id, "login": login, "exp": int(time.time()) + SESSION_SECONDS}, self.secret), SESSION_SECONDS)
         response.del_cookie(STATE_COOKIE, path="/painel")
@@ -719,3 +733,55 @@ class Painel:
         if payment["ref"].startswith("apoio-"):
             await self.settle(payment["ref"], payment)
         return web.json_response({"ok": True})
+
+    # ------------------------------------------------------------------ #
+    # página /perfil
+    # ------------------------------------------------------------------ #
+
+    async def photo(self, user_id: str) -> str:
+        """Endereço da foto na Twitch (vazio se não der para saber agora)."""
+        until, url = self._photos.get(user_id, (0.0, ""))
+        if until > time.time():
+            return url
+        found = await self.bot.fetch_user(id=user_id)
+        if found:
+            url = str(found.profile_image or "")
+            self._photos[user_id] = (time.time() + PHOTO_SECONDS, url)
+        return url
+
+    async def perfil(self, request: web.Request) -> web.Response:
+        data = self.session(request)
+        result = {"logado": data["login"] if data else None, "situacao": None, "meu": False}
+        name = request.query.get("nome", "").strip().lstrip("@").lower()
+        headers = {"Cache-Control": "no-store"}  # quem fecha o perfil não pode continuar aparecendo por causa de cópia guardada
+        if not name:
+            return web.json_response(result, headers=headers)
+        found = await asyncio.to_thread(profile.find, name)
+        if not found or found[0] == str(config.bot_id):
+            result.update(situacao="nao_existe", meu=bool(data and data["login"] == name))
+            return web.json_response(result, headers=headers)
+        user_id, name = found
+        mine = bool(data and str(data["id"]) == user_id)
+        private = await asyncio.to_thread(profile.is_private, user_id)
+        result.update(meu=mine)
+        if private and not mine:
+            result.update(situacao="privado")
+            return web.json_response(result, headers=headers)
+        details = await asyncio.to_thread(profile.profile_data, user_id)
+        result.update(situacao="ok", nome=name, privado=private, foto=await self.photo(user_id), **details)
+        return web.json_response(result, headers=headers)
+
+    async def perfil_privacidade(self, request: web.Request) -> web.Response:
+        if not self.same_origin(request):
+            raise web.HTTPForbidden()
+        data = self.session(request)
+        if not data:
+            raise web.HTTPUnauthorized()
+        try:
+            body = await request.json()
+        except Exception:
+            raise web.HTTPBadRequest()
+        if not isinstance(body, dict) or not isinstance(body.get("privado"), bool):
+            raise web.HTTPBadRequest()
+        await asyncio.to_thread(profile.set_private, data["id"], body["privado"])
+        return web.json_response({"privado": body["privado"]})

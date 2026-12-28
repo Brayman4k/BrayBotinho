@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 14
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -320,6 +320,14 @@ CREATE TABLE IF NOT EXISTS petpat_people (
     channel_id  TEXT NOT NULL,
     user_id     TEXT NOT NULL,
     PRIMARY KEY (day, channel_id, user_id)
+);
+
+-- perfil no site (v0.62.0): a escolha de quem deixou o perfil privado ou aberto. Fica fora do user_settings porque
+-- a ficha inteira é regravada quando a pessoa usa um comando, e a escolha feita no site poderia se perder
+CREATE TABLE IF NOT EXISTS profile_privacy (
+    user_id     TEXT PRIMARY KEY,
+    private     INTEGER NOT NULL,
+    updated_on  TEXT NOT NULL
 );
 """
 

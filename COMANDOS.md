@@ -213,6 +213,7 @@ Comandos para salvar seus dados ou customizar seu perfil no bot
 | Comando | Atalhos | O que faz |
 |---|---|---|
 | `%mention` | - | permita que utilizem comandos direcionados a você novamente |
+| `%perfil` | `%profile` | veja o seu perfil no site (ou o de alguém), com tudo o que você já juntou no bot, e escolha se ele fica privado <br>_uso: %perfil <nome_do_usuario\|privar\|abrir>_ <br>exemplos: `%perfil` (o link do seu perfil no site); `%perfil fulano` (o link do perfil do fulano); `%perfil privar` (só você vê o seu perfil, entrando no site); `%perfil abrir` (todo mundo pode ver o seu perfil) |
 | `%savebadge` | `%setbadge` | defina sua badge de apoiador <br>_uso: digite o comando e um emoji que quiser usar como badge_ |
 | `%savecity` | `%setcity` | salve sua cidade: o %wt, o %previsao e o %hora passam a funcionar sem digitar nada <br>_uso: digite o comando e o nome da sua cidade para agilizar a previsão do tempo_ |
 | `%savecolor` | `%setcolor` | salve um código hexadecimal de cor <br>_uso: digite o comando e um código de cor hexadecimal (ex: #FF0000)_ |
