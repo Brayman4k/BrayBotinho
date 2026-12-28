@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.63.1 (28/12/2026): %time de volta
+
+- **`%time`:** o serviço de futebol passou a recusar a consulta de jogos por time, e o comando parava de responder. Agora ele usa os jogos do Brasileirão quando isso acontece, no chat e no perfil.
+- **Avatar:** o cabelo aparece debaixo do chapéu do mago, do elmo e do capuz.
+
 ### v0.63.0 (28/12/2026): avatar da dungeon, time e jogos no perfil
 
 - **Avatar da dungeon:** o perfil no site mostra um boneco desenhado conforme a classe, com o nível, a barra de XP e a próxima classe. O equipamento muda a cada 10 níveis, e guerreiros, arqueiros e magos ganham asas diferentes conforme o ramo escolhido no nível 30.

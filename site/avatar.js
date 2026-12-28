@@ -43,7 +43,8 @@ window.Avatar = (() => {
   function cabeloFrente(i, cor, coberto) {
     const brilho = linha("M88 68Q98 58 112 57", claro(cor), 5);
     if (i === 6) return coberto ? "" : linha("M92 68Q100 61 110 60", "#ffffff", 5);
-    if (coberto) return i === 5 ? "" : p(FRANJA, cor);
+    // debaixo do chapéu, capuz ou elmo: a franja e as laterais descem um pouco, para aparecer cabelo
+    if (coberto) return i === 5 ? "" : p("M69 112Q60 66 120 62Q180 66 171 112Q160 108 158 94Q138 102 120 92Q102 102 82 94Q80 108 69 112Z", cor);
     if (i === 2) return p("M68 104L52 78L74 74L66 46L94 54L106 26L126 48L152 30L154 56L184 58L172 104Q164 82 146 78Q134 90 116 80Q98 92 84 80Q74 86 68 104Z", cor) + brilho;
     if (i === 3) return p(FRANJA, cor, SEM) + [[76, 78], [90, 60], [112, 50], [134, 52], [154, 64], [166, 82]].map(([x, y]) => c(x, y, 16, cor)).join("")
       + p("M78 88Q84 58 120 54Q156 58 164 88Q150 76 120 78Q92 76 78 88Z", cor, SEM) + brilho;

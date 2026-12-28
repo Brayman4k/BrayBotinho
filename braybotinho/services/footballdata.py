@@ -88,14 +88,21 @@ class FootballData:
         return sorted(data.get("matches") or [], key=lambda match: match["utcDate"])
 
     async def team_matches(self, team_id: int, limit: int = 5) -> tuple[list[dict], Optional[dict]]:
-        """(últimos `limit` jogos, próximo jogo) do time, num pedido só. ([], None) se estourar o limite da API."""
+        """(últimos `limit` jogos, próximo jogo) do time. ([], None) se estourar o limite da API.
+
+        O plano grátis às vezes recusa (403) os jogos por time; aí valem os do Brasileirão, que ele sempre mostra."""
         try:
-            data = await self.get(f"teams/{team_id}/matches")
+            try:
+                data = await self.get(f"teams/{team_id}/matches")
+                matches = sorted(data.get("matches") or [], key=lambda match: match["utcDate"])
+            except ClientResponseError as error:
+                if error.status != 403:
+                    raise
+                matches = [m for m in await self.matches("BSA") if team_id in (m["homeTeam"].get("id"), m["awayTeam"].get("id"))]
         except ClientResponseError as error:
-            if error.status == 429:
+            if error.status in (403, 429):  # sem os jogos, a posição na tabela ainda aparece
                 return [], None
             raise
-        matches = sorted(data.get("matches") or [], key=lambda match: match["utcDate"])
         finished = [match for match in matches if match["status"] == "FINISHED"]
         upcoming = [match for match in matches if match["status"] in ("SCHEDULED", "TIMED")]
         return finished[-limit:], (upcoming[0] if upcoming else None)

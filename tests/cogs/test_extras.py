@@ -55,6 +55,18 @@ async def test_time_with_nickname(bot, football):
     assert await run(bot, "time", name="barcelona") == ["não achei esse time na Série A do Brasileirão"]
 
 
+async def test_time_when_the_team_games_are_refused(bot, football):
+    """O plano grátis recusou os jogos por time (403): valem os do Brasileirão, só os daquele time."""
+    fla, cha, cru = ({"id": i, "name": n, "shortName": n} for i, n in ((1, "Flamengo"), (10, "Chapecoense"), (3, "Cruzeiro")))
+    football.add("teams/1/matches", {"message": "restricted"}, status=403)
+    football.add("competitions/BSA/matches", {"matches": [
+        {"utcDate": "2026-12-03T00:00:00Z", "status": "FINISHED", "homeTeam": fla, "awayTeam": cha, "score": {"winner": "AWAY_TEAM"}},
+        {"utcDate": "2026-11-29T00:00:00Z", "status": "FINISHED", "homeTeam": cru, "awayTeam": cha, "score": {"winner": "DRAW"}},
+    ]})
+    reply = (await run(bot, "time", name="flamengo"))[0]
+    assert reply.startswith("Flamengo: 1º lugar") and "últimos: ❌ ⚽" in reply
+
+
 async def test_time_without_key(bot, monkeypatch):
     from braybotinho.ext.config import config
 
