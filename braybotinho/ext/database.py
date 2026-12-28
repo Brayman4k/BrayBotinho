@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -339,6 +339,22 @@ CREATE TABLE IF NOT EXISTS profile_choices (
     dbd_steam_id  TEXT,
     updated_on    TEXT NOT NULL
 );
+
+-- conquistas ganhas (v0.65.0): ficam mesmo que o número volte atrás (models/achievements.py)
+CREATE TABLE IF NOT EXISTS achievements (
+    user_id      TEXT NOT NULL,
+    key          TEXT NOT NULL,
+    unlocked_on  TEXT NOT NULL,
+    PRIMARY KEY (user_id, key)
+);
+-- como a aura e o XP da dungeon terminaram cada dia em que mudaram (v0.65.0), para o gráfico do perfil
+CREATE TABLE IF NOT EXISTS profile_history (
+    user_id  TEXT NOT NULL,
+    day      TEXT NOT NULL,
+    aura     INTEGER,
+    xp       INTEGER,
+    PRIMARY KEY (user_id, day)
+);
 """
 
 
@@ -411,6 +427,7 @@ class Database:
             ("channels", "valorant_smurf_id", "TEXT"),  # conta secundária, para o %valorantsmurf (v0.49.0)
             ("channels", "dbd_steam_id", "TEXT"),  # Steam ID do streamer para o %dbd (v0.50.0)
             ("profile_choices", "valorant_smurf", "TEXT"),  # a smurf no perfil do site (v0.64.0), como a coluna valorant
+            ("profile_choices", "title", "TEXT"),  # a conquista escolhida como título do perfil (v0.65.0)
             ("channels", "language", "TEXT NOT NULL DEFAULT 'pt'"),  # língua das respostas (v0.55.0)
         ):
             if column not in [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]:

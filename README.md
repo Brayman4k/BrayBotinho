@@ -29,6 +29,16 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.65.0 (28/12/2026): conquistas, rankings e evolução no perfil
+
+- **Conquistas:** 23 para ganhar usando o bot (comer cookies, subir na dungeon, juntar aura, adotar um pet...). As que faltam aparecem apagadas, com o que fazer e quanto falta. Conquista ganha não se perde, mesmo que o número volte atrás.
+- **Título:** cada conquista vira um título, e a pessoa escolhe qual aparece embaixo do nome.
+- **Nos rankings:** a posição em cookies, dungeon, aura, medidas e entre os fãs do bot, com link para o ranking completo. Quem usou `%unmention` continua fora deles.
+- **Ao vivo agora:** se a pessoa estiver em live, o perfil mostra o jogo e leva ao canal.
+- **Últimos 30 dias:** gráfico de comandos por dia, da aura e do XP da dungeon. A aura e o XP começam a ser guardados nesta versão.
+- **Dead by Daylight:** o cartão agora alterna entre total, hoje e semana.
+- **Compartilhar:** uma imagem com o avatar, o título e os números, pronta para o Discord e as redes, além do link do perfil.
+
 ### v0.64.0 (28/12/2026): smurf do Valorant no perfil
 
 - **Smurf:** quem tem uma conta secundária do Valorant ganha um cartão só dela no perfil do site. Vale a do `%setvalorantsmurf` do canal ou a salva em "Editar contas", e dá para tirar do perfil deixando o campo vazio.

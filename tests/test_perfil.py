@@ -31,6 +31,16 @@ async def site(bot, monkeypatch):
         return NS(id=id, name=name, profile_image=f"https://foto.test/{id}.png")
 
     monkeypatch.setattr(bot, "fetch_user", fetch_user)
+    monkeypatch.setattr(profile, "RANKING_SECONDS", 0)  # cada teste vê o banco como está
+    monkeypatch.setattr(profile, "_rankings", (0.0, {}))
+    bot.streams = {}
+
+    async def fetch_streams(user_ids, **_):
+        for user_id in user_ids:
+            if user_id in bot.streams:
+                yield bot.streams[user_id]
+
+    monkeypatch.setattr(bot, "fetch_streams", fetch_streams)
     client = TestClient(TestServer(Painel(bot, secret="segredo", site_url=SITE, port=0).app))
     await client.start_server()
     yield client
@@ -328,3 +338,137 @@ async def test_smurf(site, bot, monkeypatch):
     assert (await ver(site, "smurfada"))["conta_smurf"] == "outra#br2"
     assert (await site.post(url, json={"smurf": ""}, headers=headers)).status == 200
     assert (await (await jogos()).json())["smurf"] is None  # tirou do perfil, mesmo com a do canal salva
+
+
+# ---------------------------------------------------------------------- #
+# conquistas, títulos, rankings, evolução e ao vivo (v0.65.0)
+# ---------------------------------------------------------------------- #
+
+def ganhas(p):
+    return {item["chave"] for item in p["conquistas"] if item["tem"]}
+
+
+async def test_achievements_stay_after_the_number_goes_back(site):
+    user = UserModel.create("8301", name="premiada")
+    p = await ver(site, "premiada")
+    assert ganhas(p) == {"comandos1"} and p["titulo"] == ""
+    user.update_cookie(earnings=60)
+    user.update_cookie(eat=50)
+    user.cookies.streak = 7
+    user.save()
+    assert ganhas(await ver(site, "premiada")) == {"comandos1", "cookie1", "cookie50", "sequencia7"}
+    user.cookies.streak = 0
+    user.save()
+    p = await ver(site, "premiada")
+    assert "sequencia7" in ganhas(p)
+    assert next(i for i in p["conquistas"] if i["chave"] == "cookie250")["tenho"] == 50
+
+
+async def test_title_only_from_an_earned_achievement(site):
+    user = UserModel.create("8311", name="titulada")
+    url, headers = "/painel/api/perfil/titulo", {"Origin": SITE}
+    assert (await site.post(url, json={"titulo": "cookie1"}, headers=headers)).status == 401
+    login(site, "8311", "titulada")
+    for wrong in ({}, {"titulo": "inventado"}, {"titulo": ["cookie1"]}, {"titulo": None}):
+        assert (await site.post(url, json=wrong, headers=headers)).status == 400
+    assert (await site.post(url, json={"titulo": "cookie1"}, headers=headers)).status == 400
+    user.update_cookie(earnings=1)
+    user.update_cookie(eat=1)
+    await ver(site, "titulada")
+    assert (await site.post(url, json={"titulo": "cookie1"}, headers=headers)).status == 200
+    p = await ver(site, "titulada")
+    assert p["titulo"] == "Primeira mordida" and p["titulo_chave"] == "cookie1"
+    assert (await site.post(url, json={"titulo": ""}, headers=headers)).status == 200
+    assert (await ver(site, "titulada"))["titulo"] == ""
+
+
+async def test_positions_match_the_rankings(site):
+    for user_id, name, eaten in (("8321", "comilona", 900_002), ("8322", "gulosa", 900_001)):
+        user = UserModel.create(user_id, name=name)
+        user.update_cookie(earnings=eaten)
+        user.update_cookie(eat=eaten)
+    assert (await ver(site, "comilona"))["rankings"]["cookies"]["lugar"] == 1
+    p = (await ver(site, "gulosa"))["rankings"]
+    assert p["cookies"]["lugar"] == 2 and p["dungeon"] is None and p["penis"] is None
+    user.update_settings(mention=False)  # quem usou %unmention sai dos rankings
+    profile.set_private("8322", False)
+    assert (await ver(site, "gulosa"))["rankings"]["cookies"] is None
+
+
+async def test_live(site, bot):
+    from datetime import datetime, timezone
+
+    UserModel.create("8331", name="aovivo")
+    UserModel.create("8332", name="offline")
+    bot.streams["8331"] = NS(game_name="VALORANT", started_at=datetime(2026, 12, 28, 20, tzinfo=timezone.utc))
+    assert (await ver(site, "aovivo"))["ao_vivo"] == {"jogo": "VALORANT", "desde": "2026-12-28T20:00:00+00:00"}
+    assert (await ver(site, "offline"))["ao_vivo"] is None
+
+
+async def test_live_failure_does_not_break_the_profile(site, bot, monkeypatch):
+    async def broken(**_):
+        raise RuntimeError("fora do ar")
+        yield
+
+    monkeypatch.setattr(bot, "fetch_streams", broken)
+    UserModel.create("8333", name="semtwitch")
+    p = await ver(site, "semtwitch")
+    assert p["situacao"] == "ok" and p["ao_vivo"] is None
+
+
+def test_history():
+    from braybotinho.ext.database import db
+    from braybotinho.models import profile_history
+
+    user = UserModel.create("8341", name="evoluida")
+    farm_aura("8341", "evoluida", "canal", 500)
+    profile_history.snapshot("2026-12-20")
+    profile_history.snapshot("2026-12-21")  # nada mudou: não guarda outra linha
+    user.update_dungeon(main_class="GX1")
+    user.update_dungeon(win=True, experience=70)
+    profile_history.snapshot("2026-12-22")
+    assert db.fetchone("SELECT COUNT(*) AS n FROM profile_history WHERE user_id = '8341'")["n"] == 2
+    db.execute("INSERT INTO fan_uses VALUES ('1', '8341', '2026-12-23', 'evoluida', 4), ('2', '8341', '2026-12-23', 'evoluida', 3)")
+    h = profile_history.series("8341", "2026-12-23", days=5)
+    assert h == {"dias": [f"2026-12-{d}" for d in range(19, 24)], "comandos": [0, 0, 0, 0, 7],
+                 "aura": [None, 500, 500, 500, 500], "xp": [None, None, None, 70, 70]}
+    # o saldo de antes do período continua valendo no primeiro dia
+    assert profile_history.series("8341", "2026-12-28", days=3)["aura"] == [500, 500, 500]
+
+
+async def test_routine_saves_history_and_achievements(bot):
+    from braybotinho.ext.database import db
+    from braybotinho.ext.usage import usage
+    from braybotinho.models import achievements
+
+    UserModel.create("8351", name="ativa")
+    farm_aura("8351", "ativa", "canal", -6000)
+    db.execute("INSERT INTO fan_uses VALUES ('1', '8351', ?, 'ativa', 1), ('1', 'kick:1', ?, 'k', 1)", (usage.today(), usage.today()))
+    bot.get_command("perfil").component.save_history()
+    assert achievements.unlocked("8351") == {"comandos1", "aura_negativa"}
+    assert db.fetchone("SELECT aura FROM profile_history WHERE user_id = '8351'")["aura"] == -6000
+
+
+async def test_dbd_periods(bot, monkeypatch):
+    from datetime import timedelta
+
+    from braybotinho.models import dbd_snapshot
+    from braybotinho.models.mixins import utcnow
+    from braybotinho.web.perfil_jogos import ProfileGames
+
+    api, steam_id = bot.get_command("dbd").component.dbd_api, "76561190000000009"
+
+    async def steam(text):
+        return {"id": text, "name": "x", "public": True}
+
+    async def stats(_):
+        return {"playtime": 690, "survivor.escaped": 9}, "steam"
+
+    monkeypatch.setattr(api, "profile", steam)
+    monkeypatch.setattr(api, "stats", stats)
+    first = await ProfileGames(bot).dbd(steam_id)
+    assert first["hoje"]["fugas"] == 0 and first["hoje"]["desde"]  # começou a acompanhar agora
+    assert dbd_snapshot.tracked().count(steam_id) == 1
+    dbd_snapshot.save(steam_id, {"playtime": 600, "survivor.escaped": 5}, now=utcnow() - timedelta(days=10))
+    later = await ProfileGames(bot).dbd(steam_id)
+    assert later["horas"] == 12 and later["semana"] == {"horas": 1.5, "fugas": 4, "geradores": 0, "sacrificios": 0, "perfeitas": 0, "desde": ""}

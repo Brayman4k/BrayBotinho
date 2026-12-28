@@ -41,6 +41,7 @@ Página /perfil/<nick> (o login aqui também não pede permissão nenhuma na Twi
 - POST /painel/api/perfil          {"privado": bool}: fecha ou abre o perfil de quem está logado
 - GET  /painel/api/perfil/jogos    ?nome=<nick>: time, Valorant e Dead by Daylight (à parte, porque consulta outros serviços)
 - POST /painel/api/perfil/avatar   {"pele": 0, "cabelo": 2, ...}: o avatar da dungeon de quem está logado
+- POST /painel/api/perfil/titulo   {"titulo": "cookie50"}: a conquista que aparece como título (vazio tira)
 - POST /painel/api/perfil/contas   {"valorant": "nome#tag", "smurf": "nome#tag", "dbd": "link da Steam"}: as contas de jogos (vazio tira do perfil)
 """
 import asyncio
@@ -65,7 +66,7 @@ from braybotinho.ext.usage import channel_stats, usage
 from braybotinho.models.custom_command import MAX_COOLDOWN as CUSTOM_MAX_COOLDOWN, MAX_PER_CHANNEL, MAX_RESPONSE, VARIABLES, custom_commands, valid_name
 from braybotinho.models.timer import INTERVALS, MAX_LINES, MAX_MESSAGE as TIMER_MAX_MESSAGE, MAX_PER_CHANNEL as TIMER_MAX, timers
 from braybotinho.models.suggestion import list_suggestions, mark_suggestion
-from braybotinho.models import pix_payment, profile, support
+from braybotinho.models import achievements, pix_payment, profile, support
 from braybotinho.models.mixins import utcnow
 from braybotinho.models.user import UserModel
 from braybotinho.ext.database import to_db_datetime
@@ -81,6 +82,7 @@ MAX_COOLDOWN = 3600  # uma hora
 MAX_DAILY = 10000
 PIX_CHECK_EVERY = 4  # segundos entre consultas ao Mercado Pago para a mesma cobrança, quando a página pergunta
 PHOTO_SECONDS = 6 * 60 * 60  # por quanto tempo a foto de cada perfil fica guardada antes de perguntar à Twitch de novo
+LIVE_SECONDS = 60  # idem, para saber se a pessoa está ao vivo
 PIX_CLOSED = ("cancelled",)  # situação que o serviço do Mercado Pago devolve para pedido cancelado, expirado ou devolvido
 
 
@@ -113,6 +115,7 @@ class Painel:
         self._mp: MercadoPago | None = None
         self._pix_checked: dict[str, float] = {}
         self._photos: dict[str, tuple[float, str, str]] = {}  # id -> (até quando vale, endereço da foto, conta criada em)
+        self._live: dict[str, tuple[float, dict | None]] = {}
         self.games = ProfileGames(bot)
         app = web.Application()
         app.add_routes([
@@ -145,6 +148,7 @@ class Painel:
             web.post("/painel/api/perfil", self.perfil_privacidade),
             web.get("/painel/api/perfil/jogos", self.perfil_jogos),
             web.post("/painel/api/perfil/avatar", self.perfil_avatar),
+            web.post("/painel/api/perfil/titulo", self.perfil_titulo),
             web.post("/painel/api/perfil/contas", self.perfil_contas),
         ])
         kick = getattr(bot, "kick", None)
@@ -762,6 +766,23 @@ class Painel:
             self._photos[user_id] = (time.time() + PHOTO_SECONDS, url, created)
         return url, created
 
+    async def live(self, user_id: str) -> dict | None:
+        """{"jogo", "desde"} se a pessoa estiver ao vivo na Twitch agora."""
+        until, result = self._live.get(user_id, (0.0, None))
+        if until > time.time():
+            return result
+        result = None
+        try:
+            async for stream in self.bot.fetch_streams(user_ids=[user_id], type="live", first=1):
+                result = {"jogo": stream.game_name or "", "desde": stream.started_at.isoformat()}
+                break
+        except Exception as error:  # sem essa resposta, o perfil abre do mesmo jeito
+            logger.warning(f"perfil: não deu para ver se está ao vivo ({type(error).__name__})")
+        if len(self._live) > 1000:
+            self._live.clear()
+        self._live[user_id] = (time.time() + LIVE_SECONDS, result)
+        return result
+
     def minecraft_of(self, user_id: str) -> str:
         """O servidor do %setmc do canal da pessoa. Um endereço só de números pode ser o da casa dela: esse não aparece."""
         server = getattr(self.channel_of({"id": user_id}), "mc_server", None) or ""
@@ -791,10 +812,12 @@ class Painel:
             return web.json_response(result, headers=headers)
         details = await asyncio.to_thread(profile.profile_data, user_id)
         accounts = await asyncio.to_thread(profile.accounts, user_id)
-        photo, created = await self.photo(user_id)
-        result.update(situacao="ok", nome=name, privado=private, foto=photo, twitch_desde=created or None,
+        (photo, created), live = await asyncio.gather(self.photo(user_id), self.live(user_id))
+        result.update(situacao="ok", nome=name, privado=private, foto=photo, twitch_desde=created or None, ao_vivo=live,
                       minecraft=self.minecraft_of(user_id), jogos={key: bool(value) for key, value in accounts.items()}, **details)
-        if mine:  # para o formulário das contas; da Steam, só se está salva
+        if mine:
+            result["titulo_chave"] = await asyncio.to_thread(profile.title_of, user_id)
+            # para o formulário das contas; da Steam, só se está salva
             result["conta_valorant"], result["conta_smurf"] = accounts["valorant"], accounts["smurf"]
         return web.json_response(result, headers=headers)
 
@@ -831,6 +854,16 @@ class Painel:
             raise web.HTTPBadRequest()
         await asyncio.to_thread(profile.save_choice, data["id"], "avatar", json.dumps(body))
         return web.json_response(body)
+
+    async def perfil_titulo(self, request: web.Request) -> web.Response:
+        data, body = await self.own_profile_change(request)
+        title = body.get("titulo")
+        if title != "" and (title not in achievements.BY_KEY if isinstance(title, str) else True):
+            raise web.HTTPBadRequest()
+        if title and title not in await asyncio.to_thread(achievements.unlocked, data["id"]):
+            return web.json_response({"erro": "Você ainda não tem essa conquista."}, status=400)
+        await asyncio.to_thread(profile.save_choice, data["id"], "title", title)
+        return web.json_response({"titulo": achievements.BY_KEY[title].name if title else ""})
 
     async def perfil_contas(self, request: web.Request) -> web.Response:
         data, body = await self.own_profile_change(request)

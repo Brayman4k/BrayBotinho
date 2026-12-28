@@ -53,7 +53,7 @@
     if (p.cores.length) cores.append(...p.cores.map((cor) => { const c = el("span", "perfil__cor"); c.style.background = cor; c.title = cor; c.append(el("span", "visually-hidden", cor)); return c; }));
     const sobre = cartao("Sobre", [["Casa de Hogwarts", p.casa || VAZIO], ["Sabre de luz", p.sabre], ["Pets", lista(p.pets.map((x) => `${x.nome} ${x.emoji}`.trim()))],
       ["Casamento", lista(p.casamentos.map((c) => `${c.nome ? `${c.nome}, ` : ""}desde ${data(c.desde)}`))], ["Badge", p.badge || VAZIO],
-      ["Lugar entre os fãs do bot", p.lugar ? `${numero(p.lugar)}º` : VAZIO], ["Cores salvas", cores], ["Servidor de Minecraft", p.minecraft || VAZIO],
+      ["Conquistas", `${p.conquistas.filter((c) => c.tem).length} de ${p.conquistas.length}`], ["Cores salvas", cores], ["Servidor de Minecraft", p.minecraft || VAZIO],
       ["Na Twitch desde", p.twitch_desde ? data(p.twitch_desde) : VAZIO], ["No bot desde", data(p.desde)]]);
     sobre.classList.add("perfil__sobre");
     return [
@@ -129,6 +129,129 @@
     botoes.forEach((b) => { b.disabled = false; });
   }
 
+  /* ---------- conquistas e título ---------- */
+  function conquistas(p) {
+    const item = (c) => {
+      const li = el("li", `perfil__conquista${c.tem ? "" : " perfil__conquista--falta"}`), texto = el("div");
+      const emoji = el("span", "perfil__conquista-emoji", c.emoji);
+      emoji.setAttribute("aria-hidden", "true");
+      texto.append(el("strong", "", c.nome), el("span", "", c.tem || c.alvo === 1 ? c.como : `${c.como} (${numero(c.tenho)} de ${numero(c.alvo)})`));
+      li.append(emoji, texto);
+      return li;
+    };
+    const tem = p.conquistas.filter((c) => c.tem), falta = p.conquistas.filter((c) => !c.tem);
+    falta.sort((a, b) => b.tenho / b.alvo - a.tenho / a.alvo); // as mais perto de sair primeiro
+    $("#perfil-conquistas").replaceChildren(...tem.map(item));
+    $("#perfil-conquistas-faltam").replaceChildren(...falta.map(item));
+    $("#perfil-faltam").hidden = !falta.length;
+    $("#perfil-faltam-titulo").textContent = `Ver ${falta.length === 1 ? "a que falta" : `as ${falta.length} que faltam`}`;
+    $("#perfil-escolher-titulo").hidden = !p.meu;
+    if (!p.meu) return;
+    $("#perfil-titulo-campo").replaceChildren(new Option("Nenhum", ""), ...tem.map((c) => new Option(c.nome, c.chave)));
+    $("#perfil-titulo-campo").value = p.titulo ? p.titulo_chave : "";
+  }
+  function titulo(p) {
+    $("#perfil-titulo-ganho").hidden = !p.titulo;
+    $("#perfil-titulo-ganho").textContent = p.titulo;
+  }
+  function aoVivo(p) {
+    const link = $("#perfil-ao-vivo");
+    link.hidden = !p.ao_vivo;
+    if (!p.ao_vivo) return;
+    link.href = $("#perfil-twitch").href;
+    link.textContent = p.ao_vivo.jogo ? `Ao vivo agora: ${p.ao_vivo.jogo}` : "Ao vivo agora";
+  }
+
+  /* ---------- rankings e evolução ---------- */
+  const RANKINGS = [["cookies", "Cookies"], ["dungeon", "Dungeon"], ["aura", "Aura"], ["fas", "Fãs do bot"], ["penis", "%penis"], ["biceps", "%biceps"], ["boga", "%boga"], ["grelo", "%grelo"]];
+  const rankings = (p) => RANKINGS.map(([chave, nome]) => {
+    const r = chave === "fas" ? (p.lugar ? { lugar: p.lugar } : null) : p.rankings[chave];
+    if (!r) return par("perfil__medida", nome, VAZIO, "fora do ranking");
+    let valor = `${numero(r.lugar)}º`;
+    if (chave !== "fas") { valor = el("a", "placar__link", valor); valor.href = `/ranking/${chave}`; }
+    return par("perfil__medida", nome, valor, r.de ? `de ${contar(r.de, "pessoa", "pessoas")}` : "de quem mais usa o bot");
+  });
+
+  const MEDIDAS = {
+    comandos: ["Comandos", (v) => contar(v, "comando", "comandos")],
+    aura: ["Aura", (v) => `${pontos(v)} de aura`],
+    xp: ["XP da dungeon", (v) => `${numero(v)} XP`],
+  };
+  let medida = "comandos";
+  function evolucao() {
+    const h = atual.historia, valores = h[medida], [nome, escrever] = MEDIDAS[medida], caixa = $("#perfil-grafico");
+    $("#perfil-evolucao-abas").replaceChildren(...Object.entries(MEDIDAS).map(([chave, [rotulo]]) => {
+      const b = el("button", "chip", rotulo);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(chave === medida));
+      b.addEventListener("click", () => { medida = chave; evolucao(); $(`#perfil-evolucao-abas [aria-pressed="true"]`).focus(); });
+      return b;
+    }));
+    const saldo = medida !== "comandos", com = valores.filter((v) => v != null);
+    if (saldo && com.length < 2) return caixa.replaceChildren(el("p", "perfil__dica", com.length ? "O bot começou a guardar esse saldo agora. O gráfico aparece a partir de amanhã." : `Ainda não há histórico de ${nome}.`));
+    if (!saldo && !com.some(Boolean)) return caixa.replaceChildren(el("p", "perfil__dica", "Nenhum comando nesse período."));
+    // barras partem do zero; os saldos são uma linha, que pode ficar abaixo dele
+    let min = saldo ? Math.min(...com) : 0, max = Math.max(...com);
+    if (min === max) { min -= 1; max += 1; }
+    const area = el("div", "estat__area perfil__area"), dica = el("div", "estat__dica"), barras = el("div", "estat__barras");
+    area.style.setProperty("--colunas", String(valores.length));
+    dica.setAttribute("aria-hidden", "true");
+    dica.hidden = true;
+    const altura = (v) => ((v - min) / (max - min)) * 100;
+    valores.forEach((v, i) => {
+      const col = el("div", "estat__coluna"), texto = `${data(h.dias[i]).slice(0, 5)}: ${v == null ? "ainda não era guardado" : escrever(v)}`;
+      col.tabIndex = 0;
+      col.setAttribute("role", "img");
+      col.setAttribute("aria-label", texto);
+      if (!saldo) { const b = el("span", "estat__barra"); b.style.blockSize = v ? `max(2px, ${altura(v)}%)` : "0"; col.append(b); }
+      const mostrar = () => {
+        dica.textContent = texto; dica.hidden = false;
+        const c = col.getBoundingClientRect(), a = area.getBoundingClientRect();
+        dica.style.insetInlineStart = `${Math.min(Math.max(c.left - a.left + c.width / 2, 80), a.width - 80)}px`;
+      };
+      for (const ev of ["pointerenter", "focus"]) col.addEventListener(ev, mostrar);
+      for (const ev of ["pointerleave", "blur"]) col.addEventListener(ev, () => { dica.hidden = true; });
+      barras.append(col);
+    });
+    area.append(el("span", "estat__guia", saldo && min < max ? `${escrever(max)} no ponto mais alto` : escrever(max)), barras);
+    if (saldo) {
+      const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), linha = document.createElementNS(NS, "polyline");
+      svg.setAttribute("class", "perfil__linha-grafico"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+      linha.setAttribute("points", valores.map((v, i) => (v == null ? "" : `${((i + 0.5) / valores.length) * 100},${100 - altura(v)}`)).filter(Boolean).join(" "));
+      svg.append(linha);
+      area.append(svg);
+    }
+    area.append(dica);
+    const eixo = el("div", "estat__eixo");
+    for (const i of [0, Math.floor((valores.length - 1) / 2), valores.length - 1]) eixo.append(el("span", "", data(h.dias[i]).slice(0, 5)));
+    caixa.replaceChildren(area, eixo);
+  }
+
+  /* ---------- compartilhar ---------- */
+  async function compartilhar() {
+    const p = atual, d = p.dungeon, janela = $("#perfil-imagem"), erro = $("#perfil-imagem-erro");
+    erro.textContent = "";
+    try {
+      const tela = await PerfilImagem.gerar({
+        nome: p.nome, titulo: p.titulo, classe: d && d.classe, nivel: d && d.nivel, svg: Avatar.desenhar(d ? d.codigo : "", d ? d.fase : 0, avatarDe(p)),
+        numeros: [["Aura", p.aura ? pontos(p.aura.saldo) : VAZIO], ["Cookies comidos", p.cookies ? numero(p.cookies.comidos) : VAZIO], ["Comandos", numero(p.comandos)],
+          ["Vitórias", d ? numero(d.vitorias) : VAZIO], ["Conquistas", `${p.conquistas.filter((c) => c.tem).length} de ${p.conquistas.length}`], ["%biceps", p.medidas.biceps ? `${p.medidas.biceps.cm}cm` : VAZIO]],
+      });
+      const blob = await new Promise((ok) => { tela.toBlob(ok, "image/png"); });
+      const arquivo = new File([blob], `${p.nome}-braybotinho.png`, { type: "image/png" });
+      const previa = $("#perfil-imagem-previa"), baixar = $("#perfil-imagem-baixar"), enviarBotao = $("#perfil-imagem-enviar");
+      if (previa.src.startsWith("blob:")) URL.revokeObjectURL(previa.src);
+      previa.src = baixar.href = URL.createObjectURL(blob);
+      baixar.download = arquivo.name;
+      enviarBotao.hidden = !(navigator.canShare && navigator.canShare({ files: [arquivo] }));
+      enviarBotao.onclick = () => navigator.share({ files: [arquivo], url: location.origin + `/perfil/${encodeURIComponent(p.nome)}` }).catch(() => {}); // fechar sem enviar não é erro
+    } catch {
+      erro.textContent = "Não consegui montar a imagem neste navegador. O link do perfil continua funcionando.";
+    }
+    $("#perfil-imagem-link").textContent = "Copiar link";
+    janela.showModal();
+  }
+
   /* ---------- time e jogos ---------- */
   const SITUACAO = { fora: "Sem resposta agora, tente mais tarde", nao_achei: "Não encontrado", privado: "O perfil da Steam está privado" };
   const decimal = (n) => new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -139,6 +262,27 @@
     const card = cartao(titulo, nomes.map((nome, i) => [nome, ok ? valores(dados)[i] ?? VAZIO : i === 0 && dados && (dados.nome || dados.conta) || VAZIO]));
     const nota = !salvo ? "Ainda não salvou" : !dados ? "Consultando…" : SITUACAO[dados.situacao];
     if (nota) card.querySelector("h2").append(el("span", "perfil__nota", nota));
+    return card;
+  }
+  let periodo = "total";
+  function dbd(dados, salvo) {
+    const ok = dados && dados.situacao === "ok", parte = ok && periodo !== "total" ? dados[periodo] : dados;
+    const card = jogo("Dead by Daylight", ["Horas de jogo", "Fugas", "Geradores", "Sacrifícios", "Partidas perfeitas"], ok ? { ...parte, situacao: "ok" } : dados,
+      (d) => [d.horas || periodo !== "total" ? numero(d.horas) : VAZIO, numero(d.fugas), numero(d.geradores), numero(d.sacrificios), numero(d.perfeitas)], salvo);
+    if (!ok || !dados.hoje) return card;
+    const abas = el("span", "perfil__periodos");
+    abas.setAttribute("role", "group");
+    abas.setAttribute("aria-label", "Período do Dead by Daylight");
+    abas.append(...[["total", "Total"], ["hoje", "Hoje"], ["semana", "Semana"]].map(([chave, rotulo]) => {
+      const b = el("button", "perfil__periodo", rotulo);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(chave === periodo));
+      if (chave !== "total" && dados[chave].desde) b.title = `Contando desde ${dados[chave].desde}, quando o bot começou a acompanhar`;
+      b.addEventListener("click", () => { periodo = chave; const novo = dbd(dados, salvo); card.replaceWith(novo); novo.querySelector('[aria-pressed="true"]').focus(); });
+      return b;
+    }));
+    card.querySelector("h2").after(abas);
+    card.classList.add("perfil__cartao--periodos");
     return card;
   }
   function jogos(salvos, dados) {
@@ -163,8 +307,7 @@
         `${t.vitorias}V ${t.empates}E ${t.derrotas}D`, ultimos(t), proximo(t.proximo)], salvos.time),
       valorant("Valorant", "valorant"),
       ...(salvos.smurf ? [valorant("Valorant, smurf", "smurf")] : []), // só para quem tem: a maioria não tem smurf
-      jogo("Dead by Daylight", ["Horas de jogo", "Fugas", "Geradores", "Sacrifícios", "Partidas perfeitas"], dados && dados.dbd,
-        (d) => [d.horas ? numero(d.horas) : VAZIO, numero(d.fugas), numero(d.geradores), numero(d.sacrificios), numero(d.perfeitas)], salvos.dbd),
+      dbd(dados && dados.dbd, salvos.dbd),
     ];
     const escudo = dados && dados.time && dados.time.escudo;
     if (escudo && /^https:\/\/crests\.football-data\.org\//.test(escudo)) {
@@ -254,6 +397,11 @@
     $("#perfil-medidas").replaceChildren(...medidas(p));
     $("#perfil-cartoes").replaceChildren(...cartoes(p));
     dungeon(p);
+    titulo(p);
+    aoVivo(p);
+    conquistas(p);
+    $("#perfil-rankings").replaceChildren(...rankings(p));
+    evolucao();
     carregarJogos(p);
     $("#perfil-falta").hidden = !p.meu || !falta.length;
     $("#perfil-falta").textContent = `Para completar o seu perfil, use no chat: ${falta.join(", ")}`;
@@ -335,9 +483,36 @@
     e.preventDefault();
     salvando($("#perfil-editor"), $("#perfil-editor-erro"), async () => {
       atual.avatar = await enviar("/avatar", escolhas);
+      const estilo = atual.conquistas.find((c) => c.chave === "avatar"); // o próprio salvamento dá a conquista
+      if (!estilo.tem) { estilo.tem = true; conquistas(atual); $("#perfil-cartoes").replaceChildren(...cartoes(atual)); }
       abrirEditor(false);
       $("#perfil-personalizar").focus();
     });
+  });
+  $("#perfil-titulo-campo").addEventListener("change", async (e) => {
+    const campo = e.target, erro = $("#perfil-titulo-erro");
+    erro.textContent = "";
+    campo.disabled = true;
+    try {
+      atual.titulo = (await enviar("/titulo", { titulo: campo.value })).titulo;
+      atual.titulo_chave = campo.value;
+      titulo(atual);
+    } catch (falha) {
+      erro.textContent = falha instanceof TypeError ? "Sem conexão com o site. Tente de novo." : falha.message;
+      campo.value = atual.titulo ? atual.titulo_chave : "";
+    }
+    campo.disabled = false;
+    campo.focus();
+  });
+  $("#perfil-compartilhar").addEventListener("click", compartilhar);
+  const imagem = $("#perfil-imagem");
+  $("#perfil-imagem-fechar").addEventListener("click", () => imagem.close());
+  imagem.addEventListener("click", (e) => { if (e.target === imagem) imagem.close(); });
+  $("#perfil-imagem-link").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/perfil/${encodeURIComponent(atual.nome)}`);
+      $("#perfil-imagem-link").textContent = "Link copiado";
+    } catch { $("#perfil-imagem-erro").textContent = "O navegador não deixou copiar. Copie o endereço da página."; }
   });
   $("#perfil-editar-contas").addEventListener("click", () => abrirContas($("#perfil-contas").hidden));
   $("#perfil-contas").addEventListener("submit", (e) => {

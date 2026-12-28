@@ -10,12 +10,15 @@ O nome e o link do perfil da Steam não saem daqui: a página da Steam costuma t
 import asyncio
 import time
 from collections import deque
+from datetime import timezone
 from typing import Awaitable, Callable
+from zoneinfo import ZoneInfo
 
 from braybotinho import config, logger
+from braybotinho.models import dbd_snapshot
 from braybotinho.services import dbd
 from braybotinho.services.footballdata import find_team, team_name
-from braybotinho.services.henrikdev import NotFound as RiotNotFound, parse_riot_id, tracker_link
+from braybotinho.services.henrikdev import NotFound as RiotNotFound, day_start, parse_riot_id, tracker_link, week_start
 
 CACHE_SECONDS = 15 * 60
 MAX_CACHE = 500
@@ -129,15 +132,34 @@ class ProfileGames:
         try:
             if not (await cog.dbd_api.profile(steam_id))["public"]:
                 return {"situacao": "privado"}
-            raw, _ = await cog.dbd_api.stats(steam_id)
+            raw, source = await cog.dbd_api.stats(steam_id)
         except dbd.NotFound:
             return {"situacao": "nao_achei"}
         stats = dbd.summary(raw)
+        result = {"situacao": "ok", **self.dbd_numbers(stats), "hoje": None, "semana": None}
+        result["horas"] = round(stats["hours"])
+        if source == "steam":  # guardar a foto também faz a rotina do %dbd passar a acompanhar o perfil
+            await asyncio.to_thread(dbd_snapshot.save, steam_id, raw)
+            for period, start in (("hoje", day_start(config.timezone)), ("semana", week_start(config.timezone))):
+                result[period] = await asyncio.to_thread(self.dbd_period, steam_id, stats, start)
+        return result
+
+    @staticmethod
+    def dbd_numbers(stats: dict) -> dict:
         killer, survivor = stats["killer"], stats["survivor"]
         return {
-            "situacao": "ok", "horas": round(stats["hours"]), "fugas": survivor["escaped"], "geradores": survivor["generators"],
+            "horas": round(stats["hours"], 1), "fugas": survivor["escaped"], "geradores": survivor["generators"],
             "sacrificios": killer["sacrificed"], "perfeitas": killer["perfect"] + survivor["perfect"],
         }
+
+    def dbd_period(self, steam_id: str, stats: dict, start) -> dict | None:
+        """Os números desde `start`; "desde" vem preenchido se o bot começou a acompanhar no meio do período."""
+        base = dbd_snapshot.baseline(steam_id, start.astimezone(timezone.utc).replace(tzinfo=None))
+        if not base:
+            return None
+        taken_on, before, complete = base
+        since = taken_on.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(config.timezone))
+        return {**self.dbd_numbers(dbd.difference(stats, dbd.summary(before))), "desde": "" if complete else f"{since:%d/%m %H:%M}"}
 
     async def steam_id(self, text: str) -> str:
         """O número da Steam a partir de um link ou nome (dbd.NotFound se não existir)."""

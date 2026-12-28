@@ -7,6 +7,7 @@ Pix e sugestões ficam de fora de propósito, até para o dono do perfil.
 from __future__ import annotations
 
 import json
+import time
 from typing import Optional
 
 from braybotinho.ext.database import db, to_db_datetime
@@ -24,8 +25,8 @@ def valid_avatar(choice) -> bool:
 
 
 def save_choice(user_id: str, field: str, value: Optional[str]) -> None:
-    """Guarda uma escolha da página do perfil: "avatar", "valorant", "valorant_smurf" ou "dbd_steam_id"."""
-    if field not in ("avatar", "valorant", "valorant_smurf", "dbd_steam_id"):
+    """Guarda uma escolha da página do perfil: "avatar", "valorant", "valorant_smurf", "dbd_steam_id" ou "title"."""
+    if field not in ("title", "avatar", "valorant", "valorant_smurf", "dbd_steam_id"):
         raise ValueError(field)
     db.execute(
         f"INSERT INTO profile_choices (user_id, {field}, updated_on) VALUES (?, ?, ?) "
@@ -100,6 +101,49 @@ def fan_position(user_id: str, total: int) -> Optional[int]:
     return row["n"] + 1
 
 
+def title_of(user_id: str) -> str:
+    """A chave da conquista escolhida como título ("" se nenhuma)."""
+    row = db.fetchone("SELECT title FROM profile_choices WHERE user_id = ?", (str(user_id),))
+    return (row["title"] if row else "") or ""
+
+
+RANKING_SECONDS = 300  # os rankings do site também são refeitos de tempos em tempos
+_rankings: tuple[float, dict[str, list[str]]] = (0.0, {})
+
+
+def rankings() -> dict[str, list[str]]:
+    """Os nomes de cada ranking geral, em ordem, com as mesmas contas das páginas /ranking do site."""
+    global _rankings
+    from braybotinho.cogs import interact
+    from braybotinho.cogs.zoeira import aura_ranking
+    from braybotinho.ext.config import config
+
+    until, saved = _rankings
+    if time.monotonic() < until:
+        return saved
+    everyone = 10**9
+    result = {
+        "cookies": [name for name, _ in UserModel.top_cookies(everyone, "count")],
+        "dungeon": [row[0] for row in UserModel.top_dungeons(everyone, "level")],
+        "aura": [name for name, _ in aura_ranking(limit=everyone)],
+    }
+    for kind, measure in (("penis", interact.penis_length), ("biceps", interact.biceps_size),
+                          ("boga", interact.boga_diameter), ("grelo", interact.grelo_length)):
+        if kind in interact.BASE_MEASURES:
+            measure = interact.with_bonuses(kind, measure)
+        result[kind] = sorted(UserModel.ranking_names(kind), key=lambda name: (-measure(name), name))
+    bot = db.fetchone("SELECT name FROM users WHERE id = ?", (str(config.bot_id),))
+    if bot:  # o próprio bot não compete
+        result = {kind: [name for name in names if name != bot["name"]] for kind, names in result.items()}
+    _rankings = (time.monotonic() + RANKING_SECONDS, result)
+    return result
+
+
+def positions(name: str) -> dict:
+    """{"cookies": {"lugar": 3, "de": 35}, ...}; None nos rankings em que a pessoa não está."""
+    return {kind: {"lugar": names.index(name) + 1, "de": len(names)} if name in names else None for kind, names in rankings().items()}
+
+
 def level_xp(level: int) -> int:
     """O XP que é preciso passar para sair desse nível (a mesma conta do %ed)."""
     return 100 * level + 25 * sum(range(1, level + 1))
@@ -128,7 +172,8 @@ def profile_data(user_id: str) -> Optional[dict]:
     """O que aparece no perfil, com as mesmas contas do chat. O que a pessoa ainda não tem vem como None."""
     # os cogs só são importados aqui: eles dependem do bot, que depende dos modelos
     from braybotinho.cogs import fandom, interact, pets, zoeira
-    from braybotinho.models import shop
+    from braybotinho.ext.usage import usage
+    from braybotinho.models import achievements, profile_history, shop
 
     user = UserModel.get_or_none(user_id)
     if not user:
@@ -160,7 +205,13 @@ def profile_data(user_id: str) -> Optional[dict]:
         # o nome de quem deixou o perfil privado não aparece no perfil do par
         visible = partner is not None and not is_private(partner.id)
         partners.append({"nome": partner.name if visible else None, "desde": wedding.created_on.date().isoformat()})
+    earned = achievements.listing(user)
+    title = title_of(user.id)
     return {
+        "titulo": next((item["nome"] for item in earned if item["chave"] == title and item["tem"]), ""),
+        "conquistas": earned,
+        "rankings": positions(user.name),
+        "historia": profile_history.series(user.id, usage.today()),
         "badge": (user.settings.badge if user.settings else None) or "",
         "desde": user.created_on.date().isoformat(),
         "medidas": measures,

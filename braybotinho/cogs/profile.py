@@ -1,12 +1,17 @@
 # -*- coding: utf-8 -*-
 import asyncio
 import re
+from datetime import timedelta
 
+from braybotinho import logger
 from braybotinho.bot import BrayBotinho
 
-from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, examples, helper, usage
+from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, examples, helper, routine, usage
 from braybotinho.ext.config import config
-from braybotinho.models import profile
+from braybotinho.ext.database import db
+from braybotinho.ext.usage import usage as counter
+from braybotinho.models import achievements, profile, profile_history
+from braybotinho.models.user import UserModel
 
 CLEAR_WORDS = ("remover", "limpar", "apagar", "nenhuma", "nenhum")
 PRIVATE_WORDS = ("privar", "privado", "privada", "fechar", "esconder")
@@ -22,6 +27,29 @@ class Profile(Cog):
 
     def __init__(self, bot: BrayBotinho) -> None:
         self.bot = bot
+
+    async def component_load(self) -> None:
+        self.routine_history.start()
+
+    async def component_teardown(self) -> None:
+        self.routine_history.cancel()
+
+    @routine(delta=timedelta(minutes=10), wait_first=True)
+    async def routine_history(self) -> None:
+        try:
+            await asyncio.to_thread(self.save_history)
+        except Exception as error:  # uma falha não pode parar a rotina
+            logger.error(f"perfil: histórico falhou ({type(error).__name__}: {error})")
+
+    @staticmethod
+    def save_history() -> None:
+        """Guarda a aura e o XP do dia (para o gráfico) e as conquistas de quem usou o bot hoje."""
+        day = counter.today()
+        profile_history.snapshot(day)
+        for row in db.fetchall("SELECT DISTINCT user_id FROM fan_uses WHERE day = ? AND user_id NOT LIKE 'kick:%'", (day,)):
+            user = UserModel.get_or_none(row["user_id"])
+            if user:
+                achievements.sync(user)
 
     @helper("veja o seu perfil no site (ou o de alguém), com tudo o que você já juntou no bot, e escolha se ele fica privado")
     @usage("para usar: %perfil <nome_do_usuario|privar|abrir>")

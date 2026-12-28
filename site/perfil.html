@@ -66,9 +66,12 @@
       <button class="perfil__ampliar" id="perfil-ampliar" type="button" tabindex="-1" aria-hidden="true"><img class="perfil__foto" id="perfil-foto" src="/img/favicon.png" width="112" height="112" alt=""></button>
       <div class="perfil__quem">
         <h2 class="perfil__nome" id="perfil-nome"></h2>
+        <p class="perfil__titulo-ganho" id="perfil-titulo-ganho" hidden></p>
+        <a class="perfil__ao-vivo" id="perfil-ao-vivo" target="_blank" rel="noopener" hidden></a>
         <div class="perfil__links">
           <a class="placar__link" id="perfil-twitch" href="https://www.twitch.tv" target="_blank" rel="noopener">Ver na Twitch</a>
           <button class="perfil__ver-foto placar__link" id="perfil-ver-foto" type="button">Ver foto maior</button>
+          <button class="perfil__ver-foto placar__link" id="perfil-compartilhar" type="button">Compartilhar</button>
         </div>
       </div>
       <dl class="perfil__destaques" id="perfil-destaques"></dl>
@@ -101,9 +104,35 @@
         </div>
       </form>
     </section>
+    <section class="perfil__cartao" aria-labelledby="perfil-conquistas-titulo">
+      <div class="perfil__jogos-topo">
+        <h2 id="perfil-conquistas-titulo">Conquistas</h2>
+        <div class="perfil__escolher-titulo" id="perfil-escolher-titulo" hidden>
+          <label for="perfil-titulo-campo">Título embaixo do nome</label>
+          <select class="filtro__campo" id="perfil-titulo-campo"></select>
+          <p class="perfil__erro" id="perfil-titulo-erro" role="alert"></p>
+        </div>
+      </div>
+      <ul class="perfil__conquistas" id="perfil-conquistas"></ul>
+      <details class="perfil__faltam" id="perfil-faltam">
+        <summary id="perfil-faltam-titulo"></summary>
+        <ul class="perfil__conquistas" id="perfil-conquistas-faltam"></ul>
+      </details>
+    </section>
     <section class="perfil__cartao" aria-labelledby="perfil-medidas-titulo">
       <h2 id="perfil-medidas-titulo">Medidas</h2>
       <dl class="perfil__medidas" id="perfil-medidas"></dl>
+    </section>
+    <section class="perfil__cartao" aria-labelledby="perfil-rankings-titulo">
+      <h2 id="perfil-rankings-titulo">Nos rankings</h2>
+      <dl class="perfil__medidas" id="perfil-rankings"></dl>
+    </section>
+    <section class="perfil__cartao" aria-labelledby="perfil-evolucao-titulo">
+      <div class="perfil__jogos-topo">
+        <h2 id="perfil-evolucao-titulo">Últimos 30 dias</h2>
+        <div class="chips" id="perfil-evolucao-abas" role="group" aria-label="O que mostrar no gráfico"></div>
+      </div>
+      <div class="estat__grafico" id="perfil-grafico"></div>
     </section>
     <section class="perfil__jogos" id="perfil-jogos" aria-labelledby="perfil-jogos-titulo" hidden>
       <div class="perfil__jogos-topo">
@@ -142,6 +171,16 @@
     <img class="perfil__zoom-foto" id="perfil-zoom-foto" width="600" height="600" alt="">
     <button class="chip" id="perfil-zoom-fechar" type="button">Fechar</button>
   </dialog>
+  <dialog class="perfil__zoom" id="perfil-imagem" aria-label="Compartilhar o perfil">
+    <img class="perfil__previa" id="perfil-imagem-previa" width="1200" height="630" alt="Imagem com o avatar e os números do perfil">
+    <div class="perfil__acoes">
+      <a class="chip perfil__botao perfil__salvar" id="perfil-imagem-baixar">Baixar imagem</a>
+      <button class="chip" id="perfil-imagem-enviar" type="button" hidden>Enviar</button>
+      <button class="chip" id="perfil-imagem-link" type="button">Copiar link</button>
+      <button class="chip" id="perfil-imagem-fechar" type="button">Fechar</button>
+    </div>
+    <p class="perfil__erro" id="perfil-imagem-erro" role="alert"></p>
+  </dialog>
   <noscript><p class="aviso">Ative o JavaScript para ver os perfis.</p></noscript>
 </main>
 
@@ -160,6 +199,7 @@
 </footer>
 
 <script src="/avatar.js" defer></script>
+<script src="/perfil-imagem.js" defer></script>
 <script src="/perfil.js" defer></script>
 <script src="/join.js" defer></script>
 <script src="/tema.js" defer></script>
