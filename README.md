@@ -29,6 +29,14 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.63.0 (28/12/2026): avatar da dungeon, time e jogos no perfil
+
+- **Avatar da dungeon:** o perfil no site mostra um boneco desenhado conforme a classe, com o nível, a barra de XP e a próxima classe. O equipamento muda a cada 10 níveis, e guerreiros, arqueiros e magos ganham asas diferentes conforme o ramo escolhido no nível 30.
+- **Personalizável:** quem entra com a Twitch escolhe pele, cabelo, olhos, rosto, o que vai na cabeça, cor da roupa e fundo.
+- **Time e jogos:** o time do `%saveteam` (posição, últimos jogos e o próximo), o rank do Valorant e os números do Dead by Daylight. As contas são salvas na própria página, em "Editar contas"; para streamers, já valem as do `%setvalorant` e do `%setdbd`.
+- **Mais no "Sobre":** sabre de luz, cores salvas, lugar entre os fãs do bot, servidor de Minecraft do canal e desde quando a conta da Twitch existe.
+- **Privacidade:** o perfil da Steam nunca aparece, só os números do jogo, e um servidor de Minecraft com endereço numérico também fica de fora.
+
 ### v0.62.1 (28/12/2026): perfis mais organizados
 
 - **Todo perfil tem a mesma estrutura:** topo com foto, aura e comandos usados; as quatro medidas; e os cartões de cookies, dungeon e "Sobre", com o mesmo tamanho. O que a pessoa ainda não tem aparece como um traço, em vez de sumir e mudar tudo de lugar.

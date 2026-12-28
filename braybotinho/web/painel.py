@@ -39,11 +39,15 @@ Página /perfil/<nick> (o login aqui também não pede permissão nenhuma na Twi
 - GET  /painel/entrar?para=perfil  login só para saber quem é, e volta para o próprio perfil
 - GET  /painel/api/perfil          ?nome=<nick>: o perfil da pessoa, se for aberto ou de quem está logado
 - POST /painel/api/perfil          {"privado": bool}: fecha ou abre o perfil de quem está logado
+- GET  /painel/api/perfil/jogos    ?nome=<nick>: time, Valorant e Dead by Daylight (à parte, porque consulta outros serviços)
+- POST /painel/api/perfil/avatar   {"pele": 0, "cabelo": 2, ...}: o avatar da dungeon de quem está logado
+- POST /painel/api/perfil/contas   {"valorant": "nome#tag", "dbd": "link da Steam"}: as contas de jogos (vazio tira do perfil)
 """
 import asyncio
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import secrets
 import time
@@ -65,7 +69,10 @@ from braybotinho.models import pix_payment, profile, support
 from braybotinho.models.mixins import utcnow
 from braybotinho.models.user import UserModel
 from braybotinho.ext.database import to_db_datetime
+from braybotinho.services import dbd
+from braybotinho.services.henrikdev import parse_riot_id
 from braybotinho.services.mercadopago import MercadoPago
+from braybotinho.web.perfil_jogos import ProfileGames
 
 SESSION_COOKIE = "painel"
 STATE_COOKIE = "painel_estado"
@@ -105,7 +112,8 @@ class Painel:
         self.runner: web.AppRunner | None = None
         self._mp: MercadoPago | None = None
         self._pix_checked: dict[str, float] = {}
-        self._photos: dict[str, tuple[float, str]] = {}  # id -> (até quando vale, endereço da foto)
+        self._photos: dict[str, tuple[float, str, str]] = {}  # id -> (até quando vale, endereço da foto, conta criada em)
+        self.games = ProfileGames(bot)
         app = web.Application()
         app.add_routes([
             web.get("/painel/entrar", self.entrar),
@@ -135,6 +143,9 @@ class Painel:
             web.post("/painel/api/apoio/aviso", self.apoio_aviso),
             web.get("/painel/api/perfil", self.perfil),
             web.post("/painel/api/perfil", self.perfil_privacidade),
+            web.get("/painel/api/perfil/jogos", self.perfil_jogos),
+            web.post("/painel/api/perfil/avatar", self.perfil_avatar),
+            web.post("/painel/api/perfil/contas", self.perfil_contas),
         ])
         kick = getattr(bot, "kick", None)
         if kick is not None:  # Kick (em teste): webhooks do chat e o login da conta do bot
@@ -738,16 +749,27 @@ class Painel:
     # página /perfil
     # ------------------------------------------------------------------ #
 
-    async def photo(self, user_id: str) -> str:
-        """Endereço da foto na Twitch (vazio se não der para saber agora)."""
-        until, url = self._photos.get(user_id, (0.0, ""))
+    async def photo(self, user_id: str) -> tuple[str, str]:
+        """(endereço da foto, dia em que a conta foi criada) na Twitch; vazios se não der para saber agora."""
+        until, url, created = self._photos.get(user_id, (0.0, "", ""))
         if until > time.time():
-            return url
+            return url, created
         found = await self.bot.fetch_user(id=user_id)
         if found:
             url = str(found.profile_image or "")
-            self._photos[user_id] = (time.time() + PHOTO_SECONDS, url)
-        return url
+            created_at = getattr(found, "created_at", None)
+            created = created_at.date().isoformat() if created_at else ""
+            self._photos[user_id] = (time.time() + PHOTO_SECONDS, url, created)
+        return url, created
+
+    def minecraft_of(self, user_id: str) -> str:
+        """O servidor do %setmc do canal da pessoa. Um endereço só de números pode ser o da casa dela: esse não aparece."""
+        server = getattr(self.channel_of({"id": user_id}), "mc_server", None) or ""
+        try:
+            ipaddress.ip_address(server.split(" ")[0].rsplit(":", 1)[0])
+            return ""
+        except ValueError:
+            return server
 
     async def perfil(self, request: web.Request) -> web.Response:
         data = self.session(request)
@@ -768,10 +790,28 @@ class Painel:
             result.update(situacao="privado")
             return web.json_response(result, headers=headers)
         details = await asyncio.to_thread(profile.profile_data, user_id)
-        result.update(situacao="ok", nome=name, privado=private, foto=await self.photo(user_id), **details)
+        accounts = await asyncio.to_thread(profile.accounts, user_id)
+        photo, created = await self.photo(user_id)
+        result.update(situacao="ok", nome=name, privado=private, foto=photo, twitch_desde=created or None,
+                      minecraft=self.minecraft_of(user_id), jogos={key: bool(value) for key, value in accounts.items()}, **details)
+        if mine:  # para o formulário das contas; da Steam, só se está salva
+            result["conta_valorant"] = accounts["valorant"]
         return web.json_response(result, headers=headers)
 
-    async def perfil_privacidade(self, request: web.Request) -> web.Response:
+    async def perfil_jogos(self, request: web.Request) -> web.Response:
+        data = self.session(request)
+        found = await asyncio.to_thread(profile.find, request.query.get("nome", "").strip().lstrip("@").lower())
+        if not found or found[0] == str(config.bot_id):
+            raise web.HTTPNotFound()
+        user_id = found[0]
+        if not (data and str(data["id"]) == user_id) and await asyncio.to_thread(profile.is_private, user_id):
+            raise web.HTTPNotFound()
+        accounts = await asyncio.to_thread(profile.accounts, user_id)
+        result = await self.games.load(accounts["time"], accounts["valorant"], accounts["dbd"])
+        return web.json_response(result, headers={"Cache-Control": "no-store"})
+
+    async def own_profile_change(self, request: web.Request) -> tuple[dict, dict]:
+        """Para os POSTs do perfil: confere a origem e a sessão e devolve (quem está logado, corpo)."""
         if not self.same_origin(request):
             raise web.HTTPForbidden()
         data = self.session(request)
@@ -781,7 +821,42 @@ class Painel:
             body = await request.json()
         except Exception:
             raise web.HTTPBadRequest()
-        if not isinstance(body, dict) or not isinstance(body.get("privado"), bool):
+        if not isinstance(body, dict):
+            raise web.HTTPBadRequest()
+        return data, body
+
+    async def perfil_avatar(self, request: web.Request) -> web.Response:
+        data, body = await self.own_profile_change(request)
+        if not profile.valid_avatar(body):
+            raise web.HTTPBadRequest()
+        await asyncio.to_thread(profile.save_choice, data["id"], "avatar", json.dumps(body))
+        return web.json_response(body)
+
+    async def perfil_contas(self, request: web.Request) -> web.Response:
+        data, body = await self.own_profile_change(request)
+        values = {key: body[key].strip() for key in ("valorant", "dbd") if isinstance(body.get(key), str) and len(body[key]) <= 200}
+        if not values or len(values) != len(body):
+            raise web.HTTPBadRequest()
+        changes = {}
+        if "valorant" in values:
+            parsed = parse_riot_id(values["valorant"]) if values["valorant"] else None
+            if values["valorant"] and not parsed:
+                return web.json_response({"erro": "Use o Riot ID com a tag, como nome#tag."}, status=400)
+            changes["valorant"] = "#".join(parsed) if parsed else ""
+        if "dbd" in values:
+            try:
+                changes["dbd_steam_id"] = await self.games.steam_id(values["dbd"]) if values["dbd"] else ""
+            except dbd.NotFound:
+                return web.json_response({"erro": "Não achei esse perfil na Steam. Cole o link, como steamcommunity.com/id/nome."}, status=400)
+            except Exception:
+                return web.json_response({"erro": "A Steam não respondeu agora. Tente de novo daqui a pouco."}, status=503)
+        for field, value in changes.items():  # só depois de conferir tudo
+            await asyncio.to_thread(profile.save_choice, data["id"], field, value)
+        return web.json_response({"ok": True})
+
+    async def perfil_privacidade(self, request: web.Request) -> web.Response:
+        data, body = await self.own_profile_change(request)
+        if not isinstance(body.get("privado"), bool):
             raise web.HTTPBadRequest()
         await asyncio.to_thread(profile.set_private, data["id"], body["privado"])
         return web.json_response({"privado": body["privado"]})

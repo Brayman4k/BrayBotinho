@@ -17,7 +17,7 @@ from braybotinho.ext.config import config
 
 __all__ = ("db", "Database", "to_db_datetime", "from_db_datetime")
 
-SCHEMA_VERSION = 14
+SCHEMA_VERSION = 15
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS channels (
@@ -328,6 +328,16 @@ CREATE TABLE IF NOT EXISTS profile_privacy (
     user_id     TEXT PRIMARY KEY,
     private     INTEGER NOT NULL,
     updated_on  TEXT NOT NULL
+);
+
+-- o que a pessoa escolhe na página do perfil (v0.63.0): o avatar da dungeon (JSON) e as contas de jogos.
+-- valorant e dbd_steam_id: NULL = nunca escolheu (vale a conta salva no canal dela), '' = tirou do perfil
+CREATE TABLE IF NOT EXISTS profile_choices (
+    user_id       TEXT PRIMARY KEY,
+    avatar        TEXT,
+    valorant      TEXT,
+    dbd_steam_id  TEXT,
+    updated_on    TEXT NOT NULL
 );
 """
 

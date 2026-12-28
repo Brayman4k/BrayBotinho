@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Perfis do BrayBotinho</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="O perfil de quem usa o BrayBotinho: medidas, aura, cookies, dungeon, pets e mais.">
+<meta name="description" content="O perfil de quem usa o BrayBotinho: avatar da dungeon, medidas, aura, cookies, pets e mais.">
 <meta property="og:title" content="BrayBotinho">
 <meta property="og:description" content="Bot brasileiro e gratuito para o chat da sua live. Digite %join no chat do braybotinho.">
 <meta property="og:image" content="https://braybotinho.com.br/img/perfil.webp">
@@ -78,11 +78,59 @@
       <button class="chip" type="button" id="perfil-privar">Deixar privado</button>
       <p class="perfil__erro" id="perfil-erro" role="alert"></p>
     </div>
+    <section class="perfil__cartao perfil__dungeon" aria-labelledby="perfil-dungeon-titulo">
+      <div class="perfil__avatar" id="perfil-avatar" role="img" aria-label="Avatar da dungeon"></div>
+      <div class="perfil__heroi">
+        <h2 id="perfil-dungeon-titulo">Dungeon</h2>
+        <p class="perfil__classe" id="perfil-classe"></p>
+        <div class="perfil__xp" id="perfil-xp">
+          <progress class="perfil__xp-barra" id="perfil-xp-barra" max="100" value="0" aria-labelledby="perfil-xp-texto"></progress>
+          <p class="perfil__xp-texto" id="perfil-xp-texto"></p>
+        </div>
+        <dl class="perfil__batalhas" id="perfil-batalhas"></dl>
+        <p class="perfil__proxima" id="perfil-proxima"></p>
+        <button class="chip perfil__botao" id="perfil-personalizar" type="button" aria-expanded="false" aria-controls="perfil-editor" hidden>Personalizar avatar</button>
+      </div>
+      <form class="perfil__editor" id="perfil-editor" aria-label="Personalizar o avatar" hidden>
+        <div class="perfil__partes" id="perfil-partes"></div>
+        <div class="perfil__acoes">
+          <button class="chip perfil__salvar" type="submit">Salvar avatar</button>
+          <button class="chip" id="perfil-sortear" type="button">Sortear</button>
+          <button class="chip" id="perfil-cancelar" type="button">Cancelar</button>
+          <p class="perfil__erro" id="perfil-editor-erro" role="alert"></p>
+        </div>
+      </form>
+    </section>
     <section class="perfil__cartao" aria-labelledby="perfil-medidas-titulo">
       <h2 id="perfil-medidas-titulo">Medidas</h2>
       <dl class="perfil__medidas" id="perfil-medidas"></dl>
     </section>
-    <div class="perfil__cartoes" id="perfil-cartoes"></div>
+    <section class="perfil__jogos" id="perfil-jogos" aria-labelledby="perfil-jogos-titulo" hidden>
+      <div class="perfil__jogos-topo">
+        <h2 id="perfil-jogos-titulo">Time e jogos</h2>
+        <button class="chip" id="perfil-editar-contas" type="button" aria-expanded="false" aria-controls="perfil-contas" hidden>Editar contas</button>
+      </div>
+      <form class="perfil__cartao perfil__contas" id="perfil-contas" aria-label="Contas de jogos" hidden>
+        <div class="perfil__campo">
+          <label for="perfil-valorant">Riot ID do Valorant</label>
+          <input class="filtro__campo" id="perfil-valorant" type="text" maxlength="60" placeholder="nome#tag" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <p>Deixe vazio para tirar do perfil.</p>
+        </div>
+        <div class="perfil__campo">
+          <label for="perfil-dbd">Perfil da Steam, para o Dead by Daylight</label>
+          <input class="filtro__campo" id="perfil-dbd" type="text" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <p>O link não aparece para ninguém, só os números. O perfil precisa ser público na Steam.</p>
+        </div>
+        <p class="perfil__dica">O time é o que você salvou no chat com <code>%saveteam</code>.</p>
+        <div class="perfil__acoes">
+          <button class="chip perfil__salvar" type="submit">Salvar contas</button>
+          <button class="chip" id="perfil-tirar-dbd" type="button" hidden>Tirar o Dead by Daylight</button>
+          <p class="perfil__erro" id="perfil-contas-erro" role="alert"></p>
+        </div>
+      </form>
+      <div class="perfil__cartoes" id="perfil-jogos-cartoes" aria-live="polite"></div>
+    </section>
+    <div class="perfil__cartoes perfil__cartoes--fim" id="perfil-cartoes"></div>
     <p class="aviso" id="perfil-falta" hidden></p>
   </article>
   <dialog class="perfil__zoom" id="perfil-zoom" aria-label="Foto de perfil">
@@ -106,6 +154,7 @@
   </div>
 </footer>
 
+<script src="/avatar.js" defer></script>
 <script src="/perfil.js" defer></script>
 <script src="/join.js" defer></script>
 <script src="/tema.js" defer></script>
