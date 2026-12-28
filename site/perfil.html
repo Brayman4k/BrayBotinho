@@ -43,19 +43,17 @@
 </header>
 
 <main class="pagina container" aria-labelledby="pagina-titulo">
-  <div class="pagina__cabeca">
-    <h1 id="pagina-titulo">Perfis</h1>
-    <p class="lead">Tudo o que cada pessoa já juntou no bot, num lugar só.</p>
-  </div>
-
-  <div class="perfil__barra">
-    <form class="perfil__busca" id="perfil-busca" role="search">
-      <label class="visually-hidden" for="perfil-nick">Nick da Twitch</label>
-      <input class="filtro__campo" id="perfil-nick" name="nick" type="search" placeholder="Nick da Twitch" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="26" required>
-      <button class="chip" type="submit">Ver perfil</button>
-    </form>
-    <a class="btn btn--fantasma btn--curto" id="perfil-entrar" href="/painel/entrar?para=perfil" hidden>Entrar com a Twitch</a>
-    <a class="btn btn--fantasma btn--curto" id="perfil-meu" href="/perfil" hidden>Meu perfil</a>
+  <div class="perfil__cabeca">
+    <h1 class="perfil__titulo" id="pagina-titulo">Perfis</h1>
+    <div class="perfil__barra">
+      <form class="perfil__busca" id="perfil-busca" role="search">
+        <label class="visually-hidden" for="perfil-nick">Nick da Twitch</label>
+        <input class="filtro__campo" id="perfil-nick" name="nick" type="search" placeholder="Nick da Twitch" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="26" required>
+        <button class="chip" type="submit">Ver perfil</button>
+      </form>
+      <a class="chip perfil__botao" id="perfil-entrar" href="/painel/entrar?para=perfil" hidden>Entrar com a Twitch</a>
+      <a class="chip perfil__botao" id="perfil-meu" href="/perfil" hidden>Meu perfil</a>
+    </div>
   </div>
 
   <div class="perfil__aviso diecut" id="perfil-aviso" aria-live="polite">
@@ -65,22 +63,32 @@
 
   <article class="perfil" id="perfil-ficha" aria-labelledby="perfil-nome" hidden>
     <header class="perfil__topo diecut">
-      <img class="perfil__foto" id="perfil-foto" src="/img/favicon.png" width="112" height="112" alt="">
+      <button class="perfil__ampliar" id="perfil-ampliar" type="button" tabindex="-1" aria-hidden="true"><img class="perfil__foto" id="perfil-foto" src="/img/favicon.png" width="112" height="112" alt=""></button>
       <div class="perfil__quem">
         <h2 class="perfil__nome" id="perfil-nome"></h2>
-        <p class="perfil__desde" id="perfil-desde"></p>
-        <a class="placar__link" id="perfil-twitch" href="https://www.twitch.tv" target="_blank" rel="noopener">Ver na Twitch</a>
+        <div class="perfil__links">
+          <a class="placar__link" id="perfil-twitch" href="https://www.twitch.tv" target="_blank" rel="noopener">Ver na Twitch</a>
+          <button class="perfil__ver-foto placar__link" id="perfil-ver-foto" type="button">Ver foto maior</button>
+        </div>
       </div>
+      <dl class="perfil__destaques" id="perfil-destaques"></dl>
     </header>
     <div class="perfil__dono" id="perfil-dono" hidden>
       <p id="perfil-privado-estado" role="status"></p>
       <button class="chip" type="button" id="perfil-privar">Deixar privado</button>
       <p class="perfil__erro" id="perfil-erro" role="alert"></p>
     </div>
+    <section class="perfil__cartao" aria-labelledby="perfil-medidas-titulo">
+      <h2 id="perfil-medidas-titulo">Medidas</h2>
+      <dl class="perfil__medidas" id="perfil-medidas"></dl>
+    </section>
     <div class="perfil__cartoes" id="perfil-cartoes"></div>
-    <p class="aviso" id="perfil-vazio" hidden>Nada por aqui ainda.</p>
     <p class="aviso" id="perfil-falta" hidden></p>
   </article>
+  <dialog class="perfil__zoom" id="perfil-zoom" aria-label="Foto de perfil">
+    <img class="perfil__zoom-foto" id="perfil-zoom-foto" width="600" height="600" alt="">
+    <button class="chip" id="perfil-zoom-fechar" type="button">Fechar</button>
+  </dialog>
   <noscript><p class="aviso">Ative o JavaScript para ver os perfis.</p></noscript>
 </main>
 

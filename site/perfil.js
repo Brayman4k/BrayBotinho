@@ -16,40 +16,52 @@
     try { return decodeURIComponent(location.pathname.split("/").filter(Boolean)[1] || "").replace(/^@/, "").toLowerCase(); } catch { return ""; }
   };
 
-  // um cartão com título e linhas de [nome, valor]
+  const VAZIO = "—"; // o que a pessoa ainda não tem: todo perfil mostra os mesmos campos, nos mesmos lugares
+
+  // um par nome/valor; o que falta fica apagado e os leitores de tela ouvem "ainda não tem"
+  const par = (cls, nome, valor, extra) => {
+    const div = el("div", cls), dd = el("dd", "", valor);
+    if (valor === VAZIO) { dd.className = "perfil__nada"; dd.replaceChildren(el("span", "visually-hidden", "ainda não tem")); dd.dataset.vazio = VAZIO; }
+    div.append(el("dt", "", nome), dd);
+    if (extra) div.append(el("dd", "perfil__detalhe", extra));
+    return div;
+  };
+
   const cartao = (titulo, linhas) => {
     const sec = el("section", "perfil__cartao"), dl = el("dl", "perfil__linhas");
-    for (const [nome, valor] of linhas) {
-      const div = el("div", "perfil__linha");
-      div.append(el("dt", "", nome), el("dd", "", valor));
-      dl.append(div);
-    }
+    dl.append(...linhas.map(([nome, valor]) => par("perfil__linha", nome, valor)));
     sec.append(el("h2", "", titulo), dl);
     return sec;
   };
 
+  const destaques = (p) => [
+    ["Aura", p.aura ? pontos(p.aura.saldo) : VAZIO],
+    ["Aura de hoje", p.aura && p.aura.hoje != null ? pontos(p.aura.hoje) : VAZIO],
+    ["Comandos usados", p.comandos ? numero(p.comandos) : VAZIO],
+  ].map(([nome, valor]) => par("perfil__destaque", nome, valor));
+
+  const medidas = (p) => Object.entries(p.medidas).map(([nome, m]) => (m
+    ? par("perfil__medida", `%${nome}`, `${m.cm}cm`, `${m.titulo}${m.loja ? ` (${m.loja > 0 ? "+" : "−"}${Math.abs(m.loja)}cm da loja)` : ""}`)
+    : par("perfil__medida", `%${nome}`, VAZIO, "ainda não usou")));
+
   function cartoes(p) {
-    const lista = [], falta = [];
-    const medidas = Object.entries(p.medidas).filter(([, m]) => m);
-    for (const [nome, m] of Object.entries(p.medidas)) if (!m) falta.push(`%${nome}`);
-    if (medidas.length) lista.push(cartao("Medidas", medidas.map(([nome, m]) =>
-      [`%${nome}`, `${m.cm}cm ${m.titulo}${m.loja ? ` (${m.loja > 0 ? "+" : "−"}${Math.abs(m.loja)}cm da loja)` : ""}`])));
-    if (p.aura) lista.push(cartao("Aura", [["Saldo", pontos(p.aura.saldo)], ["Hoje", p.aura.hoje == null ? "ainda não farmou" : pontos(p.aura.hoje)]]));
-    else falta.push("%aura");
-    if (p.cookies) lista.push(cartao("Cookies", [["Guardados", numero(p.cookies.guardados)], ["Comidos", numero(p.cookies.comidos)],
-      ["Doados", numero(p.cookies.doados)], ["Recebidos", numero(p.cookies.recebidos)], ["Sequência", contar(p.cookies.sequencia, "dia", "dias")]]));
-    else falta.push("%cookie");
-    if (p.dungeon) lista.push(cartao("Dungeon", [["Classe", p.dungeon.classe], ["Nível", numero(p.dungeon.nivel)], ["Experiência", `${numero(p.dungeon.xp)} XP`],
-      ["Vitórias", numero(p.dungeon.vitorias)], ["Derrotas", numero(p.dungeon.derrotas)]]));
-    else falta.push("%ed");
-    const resto = [];
-    if (p.casa) resto.push(["Casa de Hogwarts", p.casa]); else falta.push("%chapeu");
-    if (p.pets.length) resto.push([p.pets.length === 1 ? "Pet" : "Pets", p.pets.map((x) => `${x.nome} ${x.emoji}`.trim()).join(", ")]); else falta.push("%petlist");
-    for (const c of p.casamentos) resto.push(["Casamento", `${c.nome ? `com ${c.nome}, ` : ""}desde ${data(c.desde)}`]);
-    if (p.comandos) resto.push(["Comandos usados", numero(p.comandos)]);
-    if (resto.length) lista.push(cartao("Mais", resto));
-    return [lista, falta];
+    const de = (grupo, campo) => (p[grupo] ? numero(p[grupo][campo]) : VAZIO);
+    const lista = (itens) => itens.join(", ") || VAZIO;
+    return [
+      cartao("Cookies", [["Guardados", de("cookies", "guardados")], ["Comidos", de("cookies", "comidos")], ["Doados", de("cookies", "doados")],
+        ["Recebidos", de("cookies", "recebidos")], ["Sequência", p.cookies ? contar(p.cookies.sequencia, "dia", "dias") : VAZIO]]),
+      cartao("Dungeon", [["Classe", p.dungeon ? p.dungeon.classe : VAZIO], ["Nível", de("dungeon", "nivel")],
+        ["Experiência", p.dungeon ? `${numero(p.dungeon.xp)} XP` : VAZIO], ["Vitórias", de("dungeon", "vitorias")], ["Derrotas", de("dungeon", "derrotas")]]),
+      cartao("Sobre", [["Casa de Hogwarts", p.casa || VAZIO], ["Pets", lista(p.pets.map((x) => `${x.nome} ${x.emoji}`.trim()))],
+        ["Casamento", lista(p.casamentos.map((c) => `${c.nome ? `${c.nome}, ` : ""}desde ${data(c.desde)}`))], ["Badge", p.badge || VAZIO], ["No bot desde", data(p.desde)]]),
+    ];
   }
+
+  // os comandos que completam o perfil, para quem está vendo o próprio
+  const faltando = (p) => [
+    ...Object.entries(p.medidas).filter(([, m]) => !m).map(([nome]) => `%${nome}`),
+    ...[[p.aura, "%aura"], [p.cookies, "%cookie"], [p.dungeon, "%ed"], [p.casa, "%chapeu"], [p.pets.length, "%petlist"]].filter(([tem]) => !tem).map(([, c]) => c),
+  ];
 
   const aviso = (titulo, texto) => {
     $("#perfil-ficha").hidden = true;
@@ -70,13 +82,17 @@
     $("#perfil-ficha").hidden = false;
     const foto = $("#perfil-foto");
     foto.src = p.foto || "/img/favicon.png";
-    foto.alt = p.foto ? `Foto de ${p.nome}` : "";
+    foto.alt = "";
+    // sem foto não há o que ampliar
+    $("#perfil-ampliar").disabled = !p.foto;
+    $("#perfil-ver-foto").hidden = !p.foto;
+    $("#perfil-zoom-foto").alt = `Foto de ${p.nome}`;
     $("#perfil-nome").textContent = p.badge ? `${p.nome} ${p.badge}` : p.nome;
-    $("#perfil-desde").textContent = `No bot desde ${data(p.desde)}`;
     $("#perfil-twitch").href = `https://www.twitch.tv/${encodeURIComponent(p.nome)}`;
-    const [lista, falta] = cartoes(p);
-    $("#perfil-cartoes").replaceChildren(...lista);
-    $("#perfil-vazio").hidden = lista.length > 0;
+    const falta = faltando(p);
+    $("#perfil-destaques").replaceChildren(...destaques(p));
+    $("#perfil-medidas").replaceChildren(...medidas(p));
+    $("#perfil-cartoes").replaceChildren(...cartoes(p));
     $("#perfil-falta").hidden = !p.meu || !falta.length;
     $("#perfil-falta").textContent = `Para completar o seu perfil, use no chat: ${falta.join(", ")}`;
     $("#perfil-dono").hidden = !p.meu;
@@ -114,6 +130,19 @@
     const nome = $("#perfil-nick").value.trim().replace(/^@/, "").toLowerCase();
     if (nome) location.href = `/perfil/${encodeURIComponent(nome)}`;
   });
+
+  const zoom = $("#perfil-zoom");
+  function ampliar() {
+    const grande = $("#perfil-zoom-foto"), normal = $("#perfil-foto").src;
+    // a Twitch manda o endereço da foto de 300 px e costuma ter também a de 600; se não tiver, fica a de 300
+    grande.onerror = () => { grande.onerror = null; grande.src = normal; };
+    grande.src = normal.replace("300x300", "600x600");
+    zoom.showModal();
+  }
+  $("#perfil-ampliar").addEventListener("click", ampliar);
+  $("#perfil-ver-foto").addEventListener("click", ampliar);
+  $("#perfil-zoom-fechar").addEventListener("click", () => zoom.close());
+  zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); }); // clicar fora também fecha
 
   $("#perfil-privar").addEventListener("click", async () => {
     const botao = $("#perfil-privar"), erro = $("#perfil-erro");

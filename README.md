@@ -29,6 +29,12 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.62.1 (28/12/2026): perfis mais organizados
+
+- **Todo perfil tem a mesma estrutura:** topo com foto, aura e comandos usados; as quatro medidas; e os cartões de cookies, dungeon e "Sobre", com o mesmo tamanho. O que a pessoa ainda não tem aparece como um traço, em vez de sumir e mudar tudo de lugar.
+- **Foto maior:** clicar na foto, ou em "Ver foto maior", abre a imagem grande.
+- **Topo do site:** o botão "Adicionar ao meu canal" não fica mais cortado em janelas de largura média.
+
 ### v0.62.0 (28/12/2026): perfis de quem usa o bot
 
 - **Perfil no site:** `braybotinho.com.br/perfil/<nick>` junta, com a foto da Twitch, o que a pessoa já tem no bot: medidas (%penis, %biceps, %boga e %grelo), aura, cookies, dungeon, pets, casamento, casa de Hogwarts e quantos comandos já usou.
