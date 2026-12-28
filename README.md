@@ -29,7 +29,7 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
-### v0.66.0: tamanho do peixe no `%pescar`
+### v0.66.0 (28/12/2026): tamanho do peixe no `%pescar`
 
 - **Tamanho e raridade:** o `%pescar` diz quanto o peixe mede e se esse tamanho é comum, incomum, raro ou lendário. Um peixe comum também pode vir com um tamanho lendário, mas é bem difícil.
 - **Ranking:** os peixes pescados no chat valem no ranking de maiores peixes do jogo [PetPat](https://petpat.braybotinho.com.br), para quem participa dele.
