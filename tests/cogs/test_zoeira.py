@@ -84,16 +84,30 @@ async def test_aura_adds_once_a_day_and_keeps_a_balance(bot, monkeypatch):
 
     monkeypatch.setattr(bot, "fetch_user", fetch_user)
     zoeira = module(bot)
-    monkeypatch.setitem(zoeira, "aura_points", lambda name: {"2026-12-01": 500, "2026-12-02": -200}[zoeira["today"]()])
-    monkeypatch.setitem(zoeira, "today", lambda: "2026-12-01")
+    monkeypatch.setitem(zoeira, "next_batch", lambda: ("21h", "2h15min"))
+    monkeypatch.setitem(zoeira, "aura_points", lambda name: {"2026-12-01": 500, "2026-12-02": -200}[zoeira["aura_day"]()])
+    monkeypatch.setitem(zoeira, "aura_day", lambda: "2026-12-01")
     first = (await run(bot, "aura", name="ana"))[0]
     assert first.startswith("@ana ganhou +500 de aura hoje") and first.endswith("saldo: +500 de aura")
-    assert (await run(bot, "aura", name="ana"))[0] == "@ana já farmou +500 de aura hoje, volte amanhã | saldo: +500 de aura"
-    monkeypatch.setitem(zoeira, "today", lambda: "2026-12-02")
+    assert (await run(bot, "aura", name="ana"))[0] == "@ana já farmou +500 de aura hoje, a próxima sai às 21h (daqui 2h15min) ⌛ | saldo: +500 de aura"
+    monkeypatch.setitem(zoeira, "aura_day", lambda: "2026-12-02")
     second = (await run(bot, "aura", name="ana"))[0]
     assert second.startswith("@ana perdeu 200 de aura hoje") and second.endswith("saldo: +300 de aura")
-    assert (await run(bot, "aura", name="ana"))[0] == "@ana já perdeu 200 de aura hoje, volte amanhã | saldo: +300 de aura"
+    assert (await run(bot, "aura", name="ana"))[0] == "@ana já perdeu 200 de aura hoje, a próxima sai às 21h (daqui 2h15min) ⌛ | saldo: +300 de aura"
     reply = (await run(bot, "rankaura", channel="canal"))[0]
     assert reply.startswith("mais aura do canal: 1º ") and "º ana +300" in reply
     assert "º ana +300" in (await run(bot, "rankaura", order="geral", channel="outro"))[0]
     assert (await run(bot, "rankaura", channel="outro"))[0] == "ninguém deste canal farmou aura ainda, use %aura"
+
+
+def test_aura_day_changes_at_21h_like_the_cookie(bot, monkeypatch):
+    from datetime import datetime
+
+    zoeira = module(bot)
+    days, points = [], []
+    for now in (datetime(2026, 12, 30, 2, 0), datetime(2026, 12, 30, 23, 59), datetime(2026, 12, 31, 0, 0)):  # UTC
+        monkeypatch.setitem(zoeira, "utcnow", lambda now=now: now)
+        days.append(zoeira["aura_day"]())
+        points.append([zoeira["aura_points"](f"pessoa{i}") for i in range(10)])
+    assert days == ["2026-12-30", "2026-12-30", "2026-12-31"]  # 23h, 20h59 e 21h de Brasília
+    assert points[0] == points[1] != points[2]

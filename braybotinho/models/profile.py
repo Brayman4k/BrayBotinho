@@ -215,7 +215,7 @@ def profile_data(user_id: str) -> Optional[dict]:
         "badge": (user.settings.badge if user.settings else None) or "",
         "desde": user.created_on.date().isoformat(),
         "medidas": measures,
-        "aura": {"saldo": aura["total"], "hoje": aura["last_points"] if aura["last_day"] == zoeira.today() else None} if aura else None,
+        "aura": {"saldo": aura["total"], "hoje": aura["last_points"] if aura["last_day"] == zoeira.aura_day() else None} if aura else None,
         "cookies": {"guardados": user.cookies.stocked, "comidos": user.cookies.count, "doados": user.cookies.donated,
                     "recebidos": user.cookies.received, "sequencia": user.cookies.streak} if user.cookies else None,
         "dungeon": dungeon_data(user.dungeons),

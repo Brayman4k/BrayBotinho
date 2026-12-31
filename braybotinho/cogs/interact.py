@@ -50,9 +50,9 @@ def today() -> str:
     return datetime.now(ZoneInfo(config.timezone)).date().isoformat()
 
 
-def daily_percentage(key: str) -> int:
+def daily_percentage(key: str, day: str = "") -> int:
     """0 a 100, fixo durante o dia para a mesma chave e bem diferente de um dia para o outro."""
-    digest = hashlib.sha256(f"{key}:{today()}".encode()).hexdigest()
+    digest = hashlib.sha256(f"{key}:{day or today()}".encode()).hexdigest()
     return int(digest, 16) % 101
 
 

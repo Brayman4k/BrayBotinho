@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
 """Comandos de zoeira no estilo do %love e do %hate: o resultado de cada pessoa fica fixo durante o dia
-e muda à meia-noite, para o chat poder zoar a mesma resposta o dia inteiro."""
+e muda à meia-noite, para o chat poder zoar a mesma resposta o dia inteiro. O %aura vira junto com o cookie, às 21h."""
 import asyncio
 import hashlib
 import random
 from collections import deque
 
 from braybotinho.bot import BrayBotinho
+from braybotinho.cogs.cookie import next_batch
 from braybotinho.cogs.interact import RANKING_GLOBAL, RANKING_LARGEST, RANKING_SMALLEST, daily_percentage, ranking_link, today
 from braybotinho.ext.database import db, to_db_datetime
+from braybotinho.models.mixins import utcnow
 from braybotinho.utils.time import datetime
 from braybotinho.ext.commands import Bucket, Cog, Context, Username, cooldown, command, examples, helper, usage
 
@@ -309,20 +311,25 @@ SIGMA_REASONS = [
 ]
 
 
-def daily_pick(key: str, options: list):
+def daily_pick(key: str, options: list, day: str = ""):
     """Um item da lista, fixo durante o dia para a mesma chave (como o %love e o %hate)."""
-    digest = hashlib.sha256(f"{key}:{today()}".encode()).hexdigest()
+    digest = hashlib.sha256(f"{key}:{day or today()}".encode()).hexdigest()
     return options[int(digest, 16) % len(options)]
+
+
+def aura_day() -> str:
+    """O dia do %aura: vira à meia-noite UTC (21h de Brasília), junto com o cookie diário."""
+    return utcnow().date().isoformat()
 
 
 def aura_points(name: str) -> int:
     """Os pontos de aura do dia: de -10.000 a +10.000, em passos de 50, fixos durante o dia."""
-    return (daily_percentage(f"aura:{name}") * 200 - 10_000) // 50 * 50
+    return (daily_percentage(f"aura:{name}", aura_day()) * 200 - 10_000) // 50 * 50
 
 
 def farm_aura(user_id: str, name: str, channel: str, points: int) -> tuple[int, bool]:
     """Soma os pontos do dia ao saldo, só na primeira vez do dia. Devolve (saldo, se já tinha farmado hoje)."""
-    day = today()
+    day = aura_day()
     row = db.fetchone("SELECT total, last_day FROM aura WHERE user_id = ?", (user_id,))
     now = to_db_datetime(datetime.utcnow())
     db.execute("INSERT OR IGNORE INTO aura_channels (user_id, channel) VALUES (?, ?)", (user_id, channel))
@@ -439,11 +446,14 @@ class Zoeira(Cog):
         total_text = f"saldo: {aura_text(total)} de aura"
         if already:
             done = "farmou" if points >= 0 else "perdeu"
-            return await ctx.reply(f"{who} já {done} {aura_text(points, sign=points >= 0)} de aura hoje, volte amanhã | {total_text}")
+            hour, left = next_batch()
+            return await ctx.reply(
+                f"{who} já {done} {aura_text(points, sign=points >= 0)} de aura hoje, a próxima sai às {hour} (daqui {left}) ⌛ | {total_text}"
+            )
         if points >= 0:
-            reason = daily_pick(f"aura-motivo:{name}", AURA_UP)
+            reason = daily_pick(f"aura-motivo:{name}", AURA_UP, aura_day())
             return await ctx.reply(f"{who} ganhou {aura_text(points)} de aura hoje ✨ ({reason}) | {total_text}")
-        reason = daily_pick(f"aura-motivo:{name}", AURA_DOWN)
+        reason = daily_pick(f"aura-motivo:{name}", AURA_DOWN, aura_day())
         return await ctx.reply(f"{who} perdeu {aura_text(points, sign=False)} de aura hoje 📉 ({reason}) | {total_text}")
 
     @helper("veja quem tem mais (ou menos) aura no canal ou em todos os canais")

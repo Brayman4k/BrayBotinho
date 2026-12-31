@@ -29,6 +29,11 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.67.0 (30/12/2026): o `%aura` volta às 21h
+
+- **Quanto falta:** quem já farmou no dia vê a hora e o tempo que falta para a próxima aura, ex.: "a próxima sai às 21h (daqui 2h15min)".
+- **Mesma hora do cookie:** o `%aura` agora vira às 21h de Brasília, junto com o cookie diário do `%sm`, e não mais à meia-noite.
+
 ### v0.66.0 (28/12/2026): tamanho do peixe no `%pescar`
 
 - **Tamanho e raridade:** o `%pescar` diz quanto o peixe mede e se esse tamanho é comum, incomum, raro ou lendário. Um peixe comum também pode vir com um tamanho lendário, mas é bem difícil.
