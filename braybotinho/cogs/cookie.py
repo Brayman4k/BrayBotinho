@@ -29,6 +29,27 @@ def daily_used_message() -> str:
     return tr("você já usou seu cookie diário, a próxima fornada sai às {hour} (daqui {left}) ⌛", hour=hour, left=left)
 
 
+OWNER_GIFT_MAX = 1_000_000  # por presente, só para um zero a mais não estragar o ranking
+
+
+def is_owner(author) -> bool:
+    """O dono do bot. Vale o ID da Twitch, que não muda com o nick; sem DEV_ID no .env, vale o nick."""
+    return str(author.id) == str(config.dev_id) if config.dev_id else author.name == config.dev
+
+
+def gift_bucket(ctx: Context):
+    """Um %gift a cada 30 segundos por pessoa; o dono do bot não espera (None = sem limite)."""
+    return None if is_owner(ctx.author) else Bucket.member(ctx)
+
+
+def gift_amount(text: str) -> int:
+    """Quantos cookies o dono quer dar: "50" ou "1.000". Sem número é 1; 0 se o número não valer."""
+    word = (text.split() or [""])[0].replace(".", "")
+    if not word.lstrip("-").isdecimal():
+        return 1
+    return int(word) if not word.startswith("-") and len(word) <= 7 and int(word) <= OWNER_GIFT_MAX else 0
+
+
 class Cookie(Cog):
     """Cookie
 
@@ -80,9 +101,9 @@ class Cookie(Cog):
 
     @helper("presenteie alguém com seu cookie diário")
     @usage("para usar: %gift <nome_do_usuario>")
-    @cooldown(rate=1, per=30, bucket=Bucket.member)
+    @cooldown(rate=1, per=30, bucket=gift_bucket)
     @command(aliases=["give", "presente"])
-    async def gift(self, ctx: Context, name: Username) -> None:
+    async def gift(self, ctx: Context, name: Username, *, amount: str = "") -> None:
         if name == self.bot.nick:
             return await ctx.reply(tr("eu não quero seu cookie"))
         if name == ctx.author.name:
@@ -93,6 +114,15 @@ class Cookie(Cog):
                 return await ctx.reply(tr("@{name} ainda não foi registrado (não usou nenhum comando)", name=name))
         if user_to.settings and not user_to.settings.mention:
             return await ctx.reply(tr("esse usuário optou por não permitir ser mencionado"))
+        if is_owner(ctx.author):
+            # não gasta o cookie diário nem o estoque, e não conta como doado para não distorcer o ranking de doadores
+            total = gift_amount(amount)
+            if not total:
+                return await ctx.reply(tr("dá para dar de 1 a {max} cookies por vez", max=f"{OWNER_GIFT_MAX:,}".replace(",", ".")))
+            user_to.update_cookie(receive=total)
+            if total > 1:
+                return await ctx.reply(tr("você presenteou @{name} com {total} cookies 🎁", name=name, total=total))
+            return await ctx.reply(tr("você presenteou @{name} com um cookie 🎁", name=name))
         if ctx.user.update_cookie(daily=True, donate=1):
             user_to.update_cookie(receive=1)
             return await ctx.reply(tr("você presenteou @{name} com um cookie 🎁", name=name))

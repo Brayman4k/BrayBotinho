@@ -29,6 +29,10 @@ Todo o crédito pelo bot original é do autor do Bobotinho. Este repositório ma
 
 ## 🆕 Versões
 
+### v0.68.0 (31/12/2026): presentes sem limite para o dono do bot
+
+- **`%give` do dono:** o dono do bot dá quantos cookies quiser, ex.: `%give fulano 50`, sem gastar o cookie diário e sem esperar entre um presente e outro. Esses presentes não contam no ranking de doadores. Para as outras pessoas, nada muda.
+
 ### v0.67.0 (30/12/2026): o `%aura` volta às 21h
 
 - **Quanto falta:** quem já farmou no dia vê a hora e o tempo que falta para a próxima aura, ex.: "a próxima sai às 21h (daqui 2h15min)".

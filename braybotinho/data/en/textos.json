@@ -26,6 +26,8 @@
   "eu não quero seu cookie": "I don't want your cookie",
   "você presenteou você mesmo, uau!": "you gave yourself a gift, wow!",
   "você presenteou @{name} com um cookie 🎁": "you gave @{name} a cookie 🎁",
+  "você presenteou @{name} com {total} cookies 🎁": "you gave @{name} {total} cookies 🎁",
+  "dá para dar de 1 a {max} cookies por vez": "you can give 1 to {max} cookies at a time",
   "[{x}{y}{z}] você usou seu cookie diário e ganhou 10 cookies! PogChamp": "[{x}{y}{z}] you bet your daily cookie and won 10 cookies! PogChamp",
   "[{x}{y}{z}] você usou seu cookie diário e ganhou 3 cookies!": "[{x}{y}{z}] you bet your daily cookie and won 3 cookies!",
   "[{x}{y}{z}] você perdeu seu cookie diário...": "[{x}{y}{z}] you lost your daily cookie...",
